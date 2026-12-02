@@ -7452,21 +7452,26 @@ console.log('== 2026-10-21 全店点検（神田さん「うその数値や根�
 
 console.log('== 2026-10-21 神田さん「店の数字をもう少し詳細に＝3か月平均＋今月の日別＋Google口コミ＋サーベイ」（テスト＝体験版のみ） ==');
 {
-  const S = '牛カツ世桜 富士山店'; const D = 86400e3; const now = new Date(); const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const S = '牛カツ世桜 富士山店'; const D = 86400e3;
+  /* ★2026-12-02 この節は「今月＝きのうと8日前（＝きのうの先週同曜日）」「アンケート＝2日前・3日前」を今月の分として入れる。月の1〜8日に回すと前の月に入って6件落ちた（アプリは正常・12/2 に気づいた）。
+     ＝この節だけ、時計を「今月15日の正午」に合わせる（見本データを作る側と、アプリが見る Date の両方）。ほかの節の時計は変えない */
+  const OFF_ = new Date(new Date().getFullYear(), new Date().getMonth(), 15, 12).getTime() - Date.now(); const NOW = () => Date.now() + OFF_;
+  class FixedDate extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW()); } static now() { return NOW(); } }
+  const now = new Date(NOW()); const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   // 体験版（接続先なし）として動かす＝本番ではこの画面を出さないため
   const taikenCode = code.replace(code.match(/ {2}const API_URL_DEFAULT = '[^']*';/)[0], "  const API_URL_DEFAULT = '';");
   const runTaiken = (setup) => { store.clear(); registry.app = makeEl('div'); Object.keys(registry).forEach(k => { if (k !== 'app') delete registry[k]; }); Object.keys(winHandlers).forEach(k => delete winHandlers[k]); hashVal = ''; setup();
-    const box = Object.assign({}, sandbox); box.window = Object.assign({}, windowObj); box.globalThis = box; box.self = box; vm.runInContext(taikenCode, vm.createContext(box), { filename:'app-taiken.js' }); return registry.app; };
+    const box = Object.assign({}, sandbox); box.window = Object.assign({}, windowObj); box.globalThis = box; box.self = box; box.Date = FixedDate; vm.runInContext(taikenCode, vm.createContext(box), { filename:'app-taiken.js' }); return registry.app; };
   const ymN = (k) => { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
-  const dayOf = (ym, d) => ym + '-' + String(d).padStart(2, '0'); const y = new Date(Date.now() - D).toLocaleDateString('en-CA');
+  const dayOf = (ym, d) => ym + '-' + String(d).padStart(2, '0'); const y = new Date(NOW() - D).toLocaleDateString('en-CA');
   const sk = [];
   // 前月まで3か月＝各2日ずつ（純売上あり）。3か月前だけ1日は純売上なし（税込で入る）
-  [3, 2, 1].forEach(k => { sk.push({ store:S, date:dayOf(ymN(k), 5), sales:1100000, net:1000000, guests:200, src:'usen', t: Date.now() - 40 * D }); sk.push({ store:S, date:dayOf(ymN(k), 12), sales:1100000, net:1000000, guests:200, src:'usen', t: Date.now() - 40 * D }); });
+  [3, 2, 1].forEach(k => { sk.push({ store:S, date:dayOf(ymN(k), 5), sales:1100000, net:1000000, guests:200, src:'usen', t: NOW() - 40 * D }); sk.push({ store:S, date:dayOf(ymN(k), 12), sales:1100000, net:1000000, guests:200, src:'usen', t: NOW() - 40 * D }); });
   // 今月＝きのう（USEN）と8日前（総括表）
-  sk.push({ store:S, date:y, sales:220000, net:200000, guests:40, src:'usen', t: Date.now() - 3600e3 });
-  const y8 = new Date(Date.now() - 8 * D).toLocaleDateString('en-CA'); sk.push({ store:S, date:y8, sales:110000, net:100000, guests:25, src:'drive', t: Date.now() - 8 * D });
-  const gs = []; [3, 2, 1, 0].forEach(k => { const m = ymN(k); gs.push({ id:'g' + k + 'a', kind:'gsnap', store:S, item:dayOf(m, 1), note:JSON.stringify({ src:'places', total: 100 + (3 - k) * 10, rating: 4.8 }), t: Date.now() - (k * 30 + 25) * D }); gs.push({ id:'g' + k + 'b', kind:'gsnap', store:S, item:dayOf(m, 20), note:JSON.stringify({ src:'places', total: 100 + (3 - k) * 10 + 8, rating: 4.9 }), t: Date.now() - (k * 30 + 5) * D }); });
-  const sv = [{ store:S, sat:5, t: Date.now() - 2 * D }, { store:S, sat:3, t: Date.now() - 3 * D }, { store:S, sat:4, t: Date.now() - 40 * D }, { store:S, sat:5, t: Date.now() - 70 * D }];
+  sk.push({ store:S, date:y, sales:220000, net:200000, guests:40, src:'usen', t: NOW() - 3600e3 });
+  const y8 = new Date(NOW() - 8 * D).toLocaleDateString('en-CA'); sk.push({ store:S, date:y8, sales:110000, net:100000, guests:25, src:'drive', t: NOW() - 8 * D });
+  const gs = []; [3, 2, 1, 0].forEach(k => { const m = ymN(k); gs.push({ id:'g' + k + 'a', kind:'gsnap', store:S, item:dayOf(m, 1), note:JSON.stringify({ src:'places', total: 100 + (3 - k) * 10, rating: 4.8 }), t: NOW() - (k * 30 + 25) * D }); gs.push({ id:'g' + k + 'b', kind:'gsnap', store:S, item:dayOf(m, 20), note:JSON.stringify({ src:'places', total: 100 + (3 - k) * 10 + 8, rating: 4.9 }), t: NOW() - (k * 30 + 5) * D }); });
+  const sv = [{ store:S, sat:5, t: NOW() - 2 * D }, { store:S, sat:3, t: NOW() - 3 * D }, { store:S, sat:4, t: NOW() - 40 * D }, { store:S, sat:5, t: NOW() - 70 * D }];
   const SEEDV = (code.match(/const APP_BUILD = '([^']+)'/) || [])[1]; const markAll = () => { (code.match(/seedMark\('([a-z]+)'\)/g) || []).forEach(x => localStorage.setItem('yosakura_demo_seed_ver:' + x.match(/'([a-z]+)'/)[1], SEEDV)); };   // 体験版の見本データで上書きされないように
   runTaiken(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); markAll(); localStorage.setItem('yosakura_demo_soukatsu', JSON.stringify(sk)); localStorage.setItem('yosakura_demo_reports', JSON.stringify(gs)); localStorage.setItem('yosakura_demo_survey', JSON.stringify(sv)); });
   location.hash = '#/home?tab=num';
