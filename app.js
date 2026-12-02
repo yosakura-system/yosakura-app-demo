@@ -3518,7 +3518,8 @@
         <h3>${L({ ja:'この店の気づき（直近2か月）', en:'This store’s insights (last 2 months)', vi:'Ghi nhận của cửa hàng (2 tháng)' })} <span class="muted" style="font-weight:400">${recent.length}${L({ ja:'件', en:'', vi:'' })}</span></h3>
         <p class="hint" style="display:block;margin:-2px 0 8px">${L({ ja:'仕事の前に目を通してください。いいね・コメントは、この店と本部にだけ見えます。', en:'Please read before your shift. Likes and comments are seen only by this store and HQ.', vi:'Hãy đọc trước ca làm. Thích và bình luận chỉ cửa hàng này và HQ xem được.' })}</p>
         <div id="kzList">${recent.length ? recent.map(kzRow).join('') : `<div class="muted">${L({ ja:'まだありません', en:'None yet', vi:'Chưa có' })}</div>`}</div>
-      </div>`;
+      </div>
+      ${kzSharedCard_()}`;
     const ph = L({
       ja:'例）「写真を撮りましょうか」と声をかけたら、すごく喜ばれた／お箸の持ち方の紙があると、もっと喜ばれるかも／ランチの後半で器が足りなくて困った',
       en:'e.g. Offered to take a photo — guests loved it / A chopsticks guide card might help / Ran short of bowls late in lunch',
@@ -3558,6 +3559,7 @@
         <div class="l2">${esc(r.store)}${r.who ? ' ・ ' + esc(r.who) : ''} ・ ${timeAgo(r.t)}</div>
         ${hqAckLine('kizuki', r.t, r.store)}
         ${kzInFaq(ackKey('kizuki', r.t, r.store)) ? `<div class="l2" style="color:#2a7">${L({ ja:'この気づきは、全店のよくある質問に載りました', en:'This insight is now in the shared FAQ', vi:'Ghi nhận này đã được đưa vào FAQ chung' })}</div>` : ''}
+        ${kzShareLine_(r)}
         ${(r.photos && r.photos.length) ? `<div class="rep-photos">${r.photos.map(p=>`<img class="rep-photo" src="${photoThumb(p)}" alt="" data-full="${photoFull(p)}" loading="lazy">`).join('')}</div>` : ''}${kzFbBlock_(r)}
       </div>
     </div>`;
@@ -11470,7 +11472,7 @@
         <div class="kzgp-note">${esc(r.note)}</div>
         ${r.photos && r.photos.length ? `<div class="photo-thumbs">${r.photos.slice(0, 3).map(p => `<img class="rep-photo" src="${esc(photoThumb(p))}" data-full="${esc(photoFull(p))}" alt="" loading="lazy">`).join('')}</div>` : ''}
         <div class="l2 muted">${esc(kzCatLabel(r.cat))} ・ ${show ? `${esc(storeShort(r.store))}${r.who ? ' ・ ' + esc(r.who) : ''}` : L({ja:'店名・お名前は締め切りまで伏せています',en:'Store and name hidden until the deadline',vi:'Ẩn cửa hàng và tên đến hạn chót'})} ・ ${esc(mdLabel(dateKeyFor(r.store, r.t)))}</div>
-        <div class="kzgp-vote">${closed ? '' : `<button class="mini${mine.includes(k) ? ' pri' : ''}" data-kzvote="${esc(k)}" data-kzvoteym="${esc(ym)}">${mine.includes(k) ? L({ja:'投票済み（押すと取り消し）',en:'Voted (tap to undo)',vi:'Đã bỏ phiếu (bấm để bỏ)'}) : L({ja:'この投稿に投票',en:'Vote for this',vi:'Bỏ phiếu'})}</button> `}<b>${vs.length}</b>${L({ja:'票',en:' vote(s)',vi:' phiếu'})} ${facKz.has(k) ? `<span class="kzgp-top">${L({ja:'FACに載せ済み',en:'In FAC',vi:'Đã vào FAC'})}</span>` : `<button class="mini" data-kzfac="${esc(k)}">${L({ja:'FACに流す',en:'Send to FAC',vi:'Đưa vào FAC'})}</button>`}</div></div>`; }).join('');
+        <div class="kzgp-vote">${closed ? '' : `<button class="mini${mine.includes(k) ? ' pri' : ''}" data-kzvote="${esc(k)}" data-kzvoteym="${esc(ym)}">${mine.includes(k) ? L({ja:'投票済み（押すと取り消し）',en:'Voted (tap to undo)',vi:'Đã bỏ phiếu (bấm để bỏ)'}) : L({ja:'この投稿に投票',en:'Vote for this',vi:'Bỏ phiếu'})}</button> `}<b>${vs.length}</b>${L({ja:'票',en:' vote(s)',vi:' phiếu'})} ${facKz.has(k) ? `<span class="kzgp-top">${L({ja:'FACに載せ済み',en:'In FAC',vi:'Đã vào FAC'})}</span>` : `<button class="mini" data-kzfac="${esc(k)}">${L({ja:'FACに流す',en:'Send to FAC',vi:'Đưa vào FAC'})}</button>`} ${!closed ? '' : kzSharedSet_().has(k) ? `<span class="kzgp-top">${L({ja:'全店へ共有済み',en:'Shared',vi:'Đã chia sẻ'})}</span>` : (closed ? `<button class="mini" data-kzshare="${esc(k)}">${L({ja:'全店へ共有',en:'Share with all stores',vi:'Chia sẻ toàn hệ thống'})}</button>` : '')}</div></div>`; }).join('');
     const status = closed
       ? (mvps.length
           ? `<b>${L({ja:'締め切り済み・MVP 確定',en:'Closed · MVP decided',vi:'Đã đóng · MVP đã chốt'})}</b> <span class="muted">（${L({ja:'締め切り ',en:'deadline ',vi:'hạn chót '})}${dlLab} ・ ${topN}${L({ja:'票',en:' votes',vi:' phiếu'})}${mvps.length > 1 ? ' ・ ' + L({ja:'同数のため',en:'tie: ',vi:'đồng phiếu: '}) + mvps.length + L({ja:'件',en:' posts',vi:' bài'}) : ''}）</span>`
@@ -12698,6 +12700,37 @@
       </div>
     </div>`;
   };
+  /* ★2026-12-02 定期MTG・本部MTG（高原社長）＝全店へ共有するのは MVP だけではない。本部が気づきを読んで、良いものを「店舗名＋イニシャル」で全店へ。
+     神田さん「A」＝月間MVP の投票は今のまま（前月分を全部・店名とお名前を伏せて）。全店への共有は投票とは別に、本部がそのつど選んで出す。
+     作り＝新しい置き場は作らない。気づきの「全店へ共有」→「お知らせを投稿」に下書きが入る → 本部が文とイニシャルを確かめて配信（お知らせ＝全店に届く既存の道）。
+     お知らせの note に kz（気づきの印＝店||時刻）を持たせ、共有済みの印と、店の「みんなの気づき」に出す分の見分けに使う。
+     イニシャル＝神田さん 12/2「神田であればＫさん、松田であればＭさん」。英字・かなは自動、漢字は読めないので「○さん」で下書きに入れ、本部が直す（最後は人の目）。
+     グランプリの画面では、締め切り前は「全店へ共有」を出さない（店名を伏せて投票する決まりを崩さない）。締め切り前に共有するのは、店名が見える「気づき」の一覧から */
+  let newsPrefill = null;
+  /* ★Codex（12/2）＝投稿の画面からほかの画面へ移ったら下書きを捨てる（戻ってきて別のお知らせを書いたときに、前の気づきの印が付かないように） */
+  try { window.addEventListener('hashchange', () => { if (newsPrefill && !/\/app\/news/.test(String(location.hash || ''))) newsPrefill = null; }); } catch (e) {}
+  /* ★Codex（12/2）＝「全店へ共有済み」と数えるのは全店宛てだけ（気づきから作ったお知らせは、配信のときに全店宛てに固定する） */
+  const kzSharedSet_ = () => new Set(getNews().filter(n => n && n.kz && (n.target || 'all') === 'all').map(n => String(n.kz)));
+  const KZ_INI_ = { A:'あア', I:'いイ', U:'うウ', E:'えエ', O:'おオ', K:'かきくけこカキクケコ', G:'がぎぐげごガギグゲゴ', S:'さしすせそサシスセソ', Z:'ざずぜぞザズゼゾ', J:'じジ', T:'たつてとタツテト', C:'ちチ', D:'だぢづでどダヂヅデド',
+    N:'なにぬねのナニヌネノ', H:'はひへほハヒヘホ', F:'ふフ', B:'ばびぶべぼバビブベボ', P:'ぱぴぷぺぽパピプペポ', M:'まみむめもマミムメモ', Y:'やゆよヤユヨ', R:'らりるれろラリルレロ', W:'わをワヲ' };
+  const kzInitial_ = (who) => {
+    const c = String(who || '').trim().normalize('NFKC').charAt(0); if (!c) return '';
+    if (/[A-Za-z]/.test(c)) return c.toUpperCase();
+    return Object.keys(KZ_INI_).find(k => KZ_INI_[k].includes(c)) || '';
+  };
+  const kzShareLine_ = (r) => {
+    if (getRole() !== 'hq' || !r || !r.note) return '';
+    const k = `${r.store}||${r.t}`;
+    return kzSharedSet_().has(k)
+      ? `<div class="l2" style="color:#2a7">${L({ ja:'全店へ共有済み', en:'Shared with all stores', vi:'Đã chia sẻ toàn hệ thống' })}</div>`
+      : `<div class="l2"><button type="button" class="mini" data-kzshare="${esc(k)}">${L({ ja:'全店へ共有', en:'Share with all stores', vi:'Chia sẻ toàn hệ thống' })}</button></div>`;
+  };
+  const kzSharedCard_ = () => {
+    const sh = newsVisible(getNews()).filter(n => n && n.kz && (n.target || 'all') === 'all').sort((a, b) => b.t - a.t).slice(0, 20);
+    if (!sh.length) return '';
+    return `<div class="card"><h3>${L({ ja:'全店の良い気づき', en:'Good insights from all stores', vi:'Ghi nhận hay từ các cửa hàng' })} <span class="muted" style="font-weight:400">${L({ ja:'本部が選びました', en:'picked by HQ', vi:'HQ chọn' })}</span></h3>
+      ${sh.map(n => `<div class="rep"><div class="body"><div class="l1">${esc(n.body || '')}</div><div class="l2">${esc(String(n.title || '').replace(/^みんなの気づき｜/, ''))} ・ ${timeAgo(n.t)}</div></div></div>`).join('')}</div>`;
+  };
   APP_VIEWS.news = () => {
     const list = newsVisible(getNews()).sort((a, b) => b.t - a.t);
     const isHq = getRole() === 'hq';
@@ -12711,21 +12744,23 @@
     const nwTab = !isHq ? 'list'
       : NWT.some(o => o.v === urlNwTab) ? urlNwTab
       : NWT.some(o => o.v === localStorage.getItem('yosakura_news_tab')) ? localStorage.getItem('yosakura_news_tab') : 'list';
+    if (nwTab !== 'post') newsPrefill = null;   // ★2026-12-02 気づきの下書きは、投稿のタブを離れたら捨てる（次の投稿に残さない）
     const nwTabSeg = isHq ? `<div class="card" style="text-align:center;padding:10px 14px"><div class="seg" data-seg="nwtab">${NWT.map(o => `<button type="button" data-nwtab="${o.v}" class="${o.v === nwTab ? 'on' : ''}">${L(o.t)}</button>`).join('')}</div></div>` : '';
     const form = (isHq && nwTab === 'post') ? `
       <div class="card" id="newsForm">
         <h3>${L({ ja:'お知らせを投稿', en:'Post an announcement', vi:'Đăng thông báo' })}</h3>
+        ${newsPrefill ? `<p class="hint" style="display:block">${L({ ja:'気づきを下書きに入れました。文を確かめ、お名前は頭文字（例：神田さん → Kさん）にしてから配信してください。' + (newsPrefill.needIni ? '頭文字が分からなかったので「○さん」と入れています。' : ''), en:'Insight loaded as a draft. Check the text and use an initial for the name (e.g. K-san) before publishing.', vi:'Đã đưa ghi nhận vào bản nháp. Kiểm tra nội dung và chỉ ghi chữ cái đầu của tên trước khi gửi.' })}</p>` : ''}
         <label class="fld"><span>${L({ ja:'タイトル', en:'Title', vi:'Tiêu đề' })}</span>
-          <input type="text" id="news_title" placeholder="${esc(L({ ja:'例）お盆期間の発注前倒しのお願い', en:'e.g. Early ordering for the holiday', vi:'vd: Đặt hàng sớm dịp lễ' }))}"></label>
+          <input type="text" id="news_title" value="${esc(newsPrefill ? newsPrefill.title : '')}" placeholder="${esc(L({ ja:'例）お盆期間の発注前倒しのお願い', en:'e.g. Early ordering for the holiday', vi:'vd: Đặt hàng sớm dịp lễ' }))}"></label>
         <label class="fld"><span>${L({ ja:'本文', en:'Body', vi:'Nội dung' })}</span>
-          <textarea id="news_body" placeholder="${esc(L({ ja:'お知らせの内容を入力', en:'Enter the announcement', vi:'Nhập nội dung' }))}"></textarea></label>
+          <textarea id="news_body" placeholder="${esc(L({ ja:'お知らせの内容を入力', en:'Enter the announcement', vi:'Nhập nội dung' }))}">${esc(newsPrefill ? newsPrefill.body : '')}</textarea></label>
         <label class="fld"><span>${L({ ja:'画像（任意・複数可）', en:'Images (optional)', vi:'Ảnh (tùy chọn)' })}</span>
           <div class="photo-drop" id="photoDrop"><div class="ph-ico">${svg('camera')}</div><div><b style="font-size:13px">${L({ ja:'画像を追加', en:'Add images', vi:'Thêm ảnh' })}</b></div><input type="file" accept="image/*" multiple id="f_photo" hidden></div>
           <div class="photo-thumbs" id="photoThumbs"></div></label>
         <label class="fld"><span>${L({ ja:'動画リンク（任意・YouTube等）', en:'Video link (optional)', vi:'Link video (tùy chọn)' })}</span>
           <input type="url" id="news_video" placeholder="https://..."></label>
         <label class="fld"><span>${L({ ja:'配信先', en:'Deliver to', vi:'Gửi đến' })}</span>
-          <select id="news_target"><option value="all">${L({ ja:'全店', en:'All stores', vi:'Toàn bộ' })}</option>${STORES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></label>
+          <select id="news_target"${newsPrefill ? ' disabled' : ''}><option value="all">${L({ ja:'全店', en:'All stores', vi:'Toàn bộ' })}</option>${STORES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></label>
         <label class="check-inline"><input type="checkbox" id="news_important"> ${L({ ja:'重要なお知らせとして目立たせる', en:'Mark as important', vi:'Đánh dấu quan trọng' })}</label>
         <button class="btn-primary" id="newsPost" style="margin-top:12px">${L({ ja:'配信する', en:'Publish', vi:'Gửi' })}</button>
         <div class="hint">${L({ ja:'配信すると各店のホームに届きます', en:'Delivered to each store’s home', vi:'Sẽ hiển thị trên trang chủ mỗi cửa hàng' })}</div>
@@ -13400,6 +13435,15 @@
       go('/app/fac');
     });
     document.querySelectorAll('[data-facclear]').forEach(b => b.onclick = () => { facPrefill = null; render(true); });
+    /* ★2026-12-02 「全店へ共有」＝気づきを「お知らせを投稿」の下書きに入れて開く（配信するまで、どこにも出ない） */
+    document.querySelectorAll('[data-kzshare]').forEach(b => b.onclick = () => {
+      if (getRole() !== 'hq') return;
+      const key = String(b.dataset.kzshare || ''); const r = getKz().find(x => x && `${x.store}||${x.t}` === key); if (!r) return;
+      if (kzSharedSet_().has(key)) { toast(L({ ja:'この気づきは、すでに全店へ共有されています', en:'This insight has already been shared', vi:'Ghi nhận này đã được chia sẻ' })); render(true); return; }
+      const ini = kzInitial_(r.who);
+      newsPrefill = { title: `みんなの気づき｜${storeShort(r.store)} ${ini || '○'}さん`, body: String(r.note || ''), kz: key, needIni: !ini };
+      localStorage.setItem('yosakura_news_tab', 'post'); go('/app/news?tab=post');
+    });
     /* ★2026-11-13 提出物の設定（本部）＝押した区分を保存して、その行のボタンの色だけ変える */
     document.querySelectorAll('[data-sob]').forEach(b => b.onclick = () => {
       if (getRole() !== 'hq' || !sobSel_) return;
@@ -13607,6 +13651,7 @@
 
     // お知らせ：本部が配信（全端末へ）
     const newsPost = byId('newsPost');
+    if (newsPrefill) { ['title', 'body'].forEach(k => { const el = byId('news_' + k); if (el) el.oninput = () => { if (newsPrefill) newsPrefill[k] = el.value; }; }); }   // ★Codex（12/2）
     if (newsPost) newsPost.onclick = () => {
       const title = (byId('news_title') && byId('news_title').value.trim()) || '';
       const body = (byId('news_body') && byId('news_body').value.trim()) || '';
@@ -13617,14 +13662,19 @@
       const thumbsEl = byId('photoThumbs');
       const photos = thumbsEl ? Array.from(thumbsEl.querySelectorAll('.pt')).map(w => w.dataset.thumb).filter(Boolean).slice(0, 6) : [];
       const t = Date.now();
-      const arr = getNews(); arr.push({ title, body, level, target, video, photos, t });
+      const kz = (newsPrefill && newsPrefill.kz) ? String(newsPrefill.kz) : '';   // ★2026-12-02 気づきから作ったお知らせの印
+      /* ★Codex（12/2）＝同じ気づきを2回出さない（別のタブで先に配信済みのとき）。気づきの共有は必ず全店宛て */
+      if (kz && kzSharedSet_().has(kz)) { newsPrefill = null; toast(L({ ja:'この気づきは、すでに全店へ共有されています', en:'This insight has already been shared', vi:'Ghi nhận này đã được chia sẻ' })); go('/app/news?tab=list'); return; }
+      newsPrefill = null;
+      const tgt = kz ? 'all' : target;
+      const arr = getNews(); arr.push(Object.assign({ title, body, level, target: tgt, video, photos, t }, kz ? { kz } : {}));
       try { saveNews(arr.slice(-100)); } catch (e) { saveNews(arr.slice(-40)); }
       lastSync = t;
       toast(L({ ja:'お知らせを配信しました', en:'Announcement published', vi:'Đã đăng thông báo' }));
       // 配信したら「一覧」タブへ＝配信結果がすぐ確かめられる（2026-09-08 タブ分離とセット）
       localStorage.setItem('yosakura_news_tab', 'list');
       go('/app/news?tab=list');
-      postReport({ kind:'news', store:'', note: JSON.stringify({ title, body, level, target, video }), photos, t });
+      postReport({ kind:'news', store:'', note: JSON.stringify(Object.assign({ title, body, level, target: tgt, video }, kz ? { kz } : {})), photos, t });
     };
 
     // 勉強会：本部が登録／削除（全端末へ同期）
@@ -15108,7 +15158,7 @@
         case 'video': video.push({ store, url:r.item, note:r.note, t, id }); break;
         case 'emg': { const p=pj(r.note); if (!emg[store] || t >= emg[store].t) emg[store] = { slots: p.slots || {}, t }; } break; // 店舗ごとに最新版が正
         case 'whistle': { const p=pj(r.note); whistle.push({ store, cat:p.cat||'other', body:p.body||'', anon:!!p.anon, t, id }); } break;
-        case 'news': { if (NEWS_RETIRED_.includes(String(id))) break; const p=pj(r.note); news.push({ title:p.title||'', body:p.body||'', level:p.level||'normal', target:p.target||'all', video:p.video||'', photos:r.photos||[], t, id }); } break;
+        case 'news': { if (NEWS_RETIRED_.includes(String(id))) break; const p=pj(r.note); news.push({ title:p.title||'', body:p.body||'', level:p.level||'normal', target:p.target||'all', video:p.video||'', kz:String(p.kz||''), photos:r.photos||[], t, id }); } break;
         case 'ckitem': { const p=pj(r.note); const k=`${store}||${p.mode||'open'}`; if (ckitemT[k]==null || t>=ckitemT[k]) { ckitem[k]=Array.isArray(p.items)?p.items:[]; ckitemT[k]=t; } } break; // 店舗×モード（定期衛生は×曜日）ごと最新版が正
         // 見本写真＋注意書き＝店舗×提出物ごと最新版が正（2026-08-30 長田さんのご提案）
         case 'phsample': { const p=pj(r.note); const k=`${store}||${r.item||'openphoto'}`; if (phsT[k]==null || t>=phsT[k]) { phs[k]={ photos: r.photos||[], memo: p.memo||'', by: p.by||'', t }; phsT[k]=t; } } break;

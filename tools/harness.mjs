@@ -8559,6 +8559,44 @@ console.log('== 2026-11-11 構築MTG（社長）＋神田さん＝気づきを�
     location.hash = '#/app/kzgp?ym=' + ymNowJ + '&n=6'; x = registry.app.innerHTML;
     ok(/FACに載せ済み/.test(x) && (x.match(/data-kzfac=/g) || []).length === 1, 'グランプリ＝載せた投稿は「FACに載せ済み」・残りはボタンのまま');
     run(() => { localStorage.removeItem('yosakura_demo_faq'); }); }
+  /* 2026-12-02 定期MTG・本部MTG（高原社長）＋神田さん「A」＝気づきを「全店へ共有」。投票の画面は今のまま・共有は「お知らせ」に畳む（店舗名＋イニシャル） */
+  console.log('== 2026-12-02 気づきを全店へ共有（高原社長・神田さん「A」＝投票は今のまま・共有はお知らせへ・店舗名＋イニシャル） ==');
+  run(kzSeed);
+  location.hash = '#/app/kzgp?ym=' + ymNowJ + '&s=1'; x = registry.app.innerHTML;
+  ok(/今月の気づきC/.test(x) && !/data-kzshare=/.test(x) && !/全店へ共有/.test(x), '全店へ共有＝グランプリの画面は、締め切り前はボタンも印も出さない（店名を伏せて投票する決まりを崩さない）');
+  location.hash = '#/app/kzgp?ym=' + ym2 + '&s=2'; x = registry.app.innerHTML;
+  ok((x.match(/data-kzshare=/g) || []).length === 2 && /全店へ共有/.test(x), '全店へ共有＝グランプリの画面は、締め切り後に投稿ごとのボタン');
+  location.hash = '#/app/kizuki?tab=list&s=3'; x = registry.app.innerHTML;
+  ok(/data-kzshare=/.test(x) && /全店へ共有/.test(x) && !/全店へ共有済み/.test(x), '全店へ共有＝本部の気づきの一覧に、行ごとのボタン');
+  { const key = S + '||' + tN; const g = (id) => doc.getElementById(id);
+    const press = (n) => { const sb = { dataset: { kzshare: key }, onclick: null }; const qsa0 = doc.querySelectorAll; doc.querySelectorAll = (sel) => (sel === '[data-kzshare]' ? [sb] : []);
+      location.hash = '#/app/kizuki?tab=list&s=' + n; doc.querySelectorAll = qsa0; return sb; };
+    const sb = press(4);
+    ok(typeof sb.onclick === 'function', '全店へ共有＝ボタンが押せる'); if (sb.onclick) sb.onclick(); x = registry.app.innerHTML;
+    ok(/app\/news\?tab=post/.test(location.hash) && /value="みんなの気づき｜[^"]* Cさん"/.test(x) && />今月の気づきC<\/textarea>/.test(x) && /id="news_target" disabled/.test(x) && /気づきを下書きに入れました/.test(x) && !/頭文字が分からなかった/.test(x),
+      '全店へ共有＝「お知らせを投稿」に下書き（題＝店名＋頭文字・本文＝気づきの文）・配信先は全店に固定');
+    ok(!JSON.parse(localStorage.getItem('yosakura_demo_news') || '[]').some(n => n && n.kz), '全店へ共有＝配信するまでは、お知らせに出ない');
+    if (g('news_title')) g('news_title').value = 'みんなの気づき｜長堀橋店 Cさん'; if (g('news_body')) g('news_body').value = '今月の気づきC'; if (g('news_target')) g('news_target').value = S;   // 配信先を1店にしてあっても
+    if (g('newsPost')) g('newsPost').onclick();
+    let nw = JSON.parse(localStorage.getItem('yosakura_demo_news') || '[]').filter(n => n && n.kz === key);
+    ok(nw.length === 1 && nw[0].target === 'all' && nw[0].body === '今月の気づきC' && /Cさん/.test(nw[0].title), '全店へ共有＝配信すると元の気づきの印（kz）が付き、全店宛てになる（Codex）');
+    location.hash = '#/app/kizuki?tab=list&s=5'; x = registry.app.innerHTML;
+    ok(/全店へ共有済み/.test(x), '全店へ共有＝共有した気づきには「全店へ共有済み」の印');
+    const sb2 = press(6); if (sb2.onclick) sb2.onclick();
+    nw = JSON.parse(localStorage.getItem('yosakura_demo_news') || '[]').filter(n => n && n.kz === key);
+    ok(!/tab=post/.test(location.hash) && nw.length === 1, '全店へ共有＝共有済みの気づきは、もう一度押しても下書きにならない（二重に出さない・Codex）');
+    location.hash = '#/app/news?tab=post&s=7'; x = registry.app.innerHTML;
+    ok(!/気づきを下書きに入れました/.test(x) && !/id="news_target" disabled/.test(x), '全店へ共有＝配信のあと、ふつうの投稿の画面には下書きが残らない'); }
+  ok(/const kzInitial_ = \(who\) => \{/.test(code) && /K:'かきくけこカキクケコ'/.test(code) && /M:'まみむめもマミムメモ'/.test(code) && /\$\{ini \|\| '○'\}さん/.test(code), 'ソース＝頭文字は英字・かなから（神田＝K・松田＝M の行）・分からないときは「○さん」で本部が直す');
+  ok(/window\.addEventListener\('hashchange', \(\) => \{ if \(newsPrefill && !/.test(code) && /const tgt = kz \? 'all' : target;/.test(code) && /kz:String\(p\.kz\|\|''\)/.test(code), 'ソース＝ほかの画面へ移ると下書きを捨てる・気づきの共有は全店宛て・本部データから読むときも印を落とさない');
+  run(() => { setLS('staff', '寿司世桜 心斎橋店', 'ja'); localStorage.setItem('yosakura_theme', 'pb');
+    localStorage.setItem('yosakura_demo_news', JSON.stringify([
+      { title:'みんなの気づき｜長堀橋店 Cさん', body:'今月の気づきC', level:'normal', target:'all', video:'', photos:[], t: Date.now() - 1000, kz:'x||1' },
+      { title:'みんなの気づき｜長堀橋店 Dさん', body:'一店だけに出した分', level:'normal', target:'寿司世桜 心斎橋店', video:'', photos:[], t: Date.now() - 500, kz:'x||2' },
+      { title:'ふつうのお知らせ', body:'年末年始の営業について', level:'normal', target:'all', video:'', photos:[], t: Date.now() - 100 }])); });
+  location.hash = '#/app/kizuki?tab=list&s=8'; x = registry.app.innerHTML;
+  ok(/全店の良い気づき/.test(x) && /本部が選びました/.test(x) && /今月の気づきC/.test(x) && /長堀橋店 Cさん/.test(x) && !/一店だけに出した分/.test(x) && !/年末年始の営業について/.test(x) && !/data-kzshare=/.test(x),
+    '全店へ共有＝店の「みんなの気づき」に、ほかの店の良い気づきが店名＋頭文字で出る（全店宛ての分だけ・ふつうのお知らせは混ざらない・店にはボタンが出ない）');
   ok(/if \(!nb \|\| !me\) \{ render\(true\); return; \}/.test(code) && /me\.textContent = String\(next\.length\);/.test(code) && !/postReport\(\{ kind:'kzvote', store:'', item: ym, note, t \}\);\r?\n      render\(\);/.test(code), 'ソース＝投票は押した行だけ書き換える（全画面を描き直さない＝上へ戻らない・ちらつかない・11/13）');
   ok(/if \(rep && \(rep\.kind === 'kzvote' \|\| rep\.kind === 'newslike'\) && !\(d && d\.needLogin\) && !\(d && d\.ok === false\)\) return;/.test(code) && /let kept = false; try \{ const arr = kzLocalVotes_\(\);/.test(code) && /if \(!kept\) \{ toast\(/.test(code), 'ソース＝投票・いいねの送信後は同期しない（同期→全画面の描き直しがちらつきの元だった・11/13）');
   // Codex（11/11 夕）＝重複票・締め切り後の票・JSTの暦日・写真の esc・理由欄の置き場所・本部だけの写真
