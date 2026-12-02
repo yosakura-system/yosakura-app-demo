@@ -6014,9 +6014,10 @@
     { k:'gaikokujin', st:'all', ver:'Ver1.0', d:'2026-11-13', pdf:'gaikokujin_kantan.pdf', id:'1WDcLguvTiXAIv0L86fGczQXbQ8qkIbEx', t:{ ja:'外国人スタッフの就労ルール', en:'Foreign staff work rules', vi:'Quy định lao động nước ngoài' }, s:{ ja:'6枚 ・ 在留カード・働ける時間', en:'6 pages', vi:'6 trang' } },
     /* ★2026-11-23 管理系4本＋鰻2本 Ver1.0＝社長OK（報連相 100・101・105・107行）→ 全店向け・同梱PDF（鰻2本は日本鰻世桜の店だけ＝gy）。配信は増田さんのリリースに合わせる */
     { k:'genkin', st:'all', ver:'Ver1.0', d:'2026-11-23', pdf:'genkin_kantan.pdf', id:'1dSMzDF8q8X31GD_8i5yv9Bnm2LhaydQq', t:{ ja:'現金管理', en:'Cash handling', vi:'Quản lý tiền mặt' }, s:{ ja:'5枚＋記録表', en:'5 pages + log', vi:'5 trang + sổ' } },
-    { k:'shiire', st:'test', ver:'Ver0.1', d:'2026-10-30', id:'1_z9dlOqoLPDvpL9_KNQ_GWOvuxjdHCXl', t:{ ja:'仕入情報の扱い', en:'Supplier information', vi:'Thông tin nhà cung cấp' }, s:{ ja:'全体図＋手順3枚＋産地の答え方', en:'4 pages', vi:'4 trang' } },
+    { k:'shiire', st:'test', ver:'Ver0.4', d:'2026-11-23', id:'1_z9dlOqoLPDvpL9_KNQ_GWOvuxjdHCXl', t:{ ja:'仕入情報の扱い', en:'Supplier information', vi:'Thông tin nhà cung cấp' }, s:{ ja:'全体図＋手順3枚＋産地の答え方', en:'4 pages', vi:'4 trang' } },
     { k:'katteguchi', st:'all', ver:'Ver1.0', d:'2026-11-23', pdf:'katteguchi_kantan.pdf', id:'1IxfbDyJU-UBBk3orCqylHy9dmjbT5tFS', t:{ ja:'勝手口・立入禁止・撮影されたとき', en:'Back door & filming', vi:'Cửa sau & khi bị quay phim' }, s:{ ja:'3枚', en:'3 pages', vi:'3 trang' } },
-    { k:'unagi_shikomi', st:'all', gy:'unagi', ver:'Ver1.0', d:'2026-11-23', pdf:'unagi_shikomi_kantan.pdf', id:'18eq39gQcZ6SRl4HlR7aSp7uJtoCgDLHY', t:{ ja:'仕込み｜鰻', en:'Prep: eel', vi:'Sơ chế: lươn' }, s:{ ja:'1枚', en:'1 page', vi:'1 trang' } },
+    /* ★2026-12-03 仕込み｜鰻 Ver1.1＝キッチンペーパーの書き方（毛や繊維が付きにくいもの）・ページの上に使用期限の枠。手順は同じ。同梱PDFも差し替え（お知らせとセット） */
+    { k:'unagi_shikomi', st:'all', gy:'unagi', ver:'Ver1.1', d:'2026-12-03', pdf:'unagi_shikomi_kantan.pdf', id:'18eq39gQcZ6SRl4HlR7aSp7uJtoCgDLHY', t:{ ja:'仕込み｜鰻', en:'Prep: eel', vi:'Sơ chế: lươn' }, s:{ ja:'1枚', en:'1 page', vi:'1 trang' } },
     { k:'unagi_jo', st:'all', gy:'unagi', ver:'Ver1.0', d:'2026-11-23', pdf:'unagi_jo_kantan.pdf', id:'1Z4db4p2U7LBcSGlJGl1NSHWsVTB_XIP-', t:{ ja:'商品｜鰻ひつまぶし 上', en:'Dish: Unagi hitsumabushi (superior)', vi:'Món: Unagi hitsumabushi (thượng)' }, s:{ ja:'1枚', en:'1 page', vi:'1 trang' } },
     { k:'koushin', st:'hq', ver:'Ver0.2', d:'2026-10-17', id:'1TPiGS9rg5kPy5P1nVUsBdieGrje7NCch', t:{ ja:'更新ルール（マニュアルの直し方）', en:'Update rules', vi:'Quy tắc cập nhật' }, s:{ ja:'3枚', en:'3 pages', vi:'3 trang' } },
     { k:'haccp', st:'hq', ver:'Ver0.2', d:'2026-10-18', id:'1kNBe5DhUF5qVCrb3PmdH0GruiMUG4woX', t:{ ja:'HACCP（衛生管理計画と記録）', en:'HACCP', vi:'HACCP' }, s:{ ja:'3枚＋日誌', en:'3 pages + log', vi:'3 trang + nhật ký' } },
@@ -6024,11 +6025,12 @@
     { k:'keijibutsu', st:'hq', ver:'Ver0.1', d:'2026-10-11', id:'1B84rgXD5PmHVB--BIdlYya9G76Qg0oPD', t:{ ja:'店の掲示物3つ（避難経路図・禁煙・アレルギー）', en:'3 required notices', vi:'3 bảng bắt buộc' }, s:{ ja:'1枚', en:'1 page', vi:'1 trang' } },
     { k:'kaigyo', st:'hq', ver:'Ver0.1', d:'2026-10-11', id:'1oJkZ5VqtoYE_XvpZbmCKvOU4Ry0gpf3D', t:{ ja:'開業時の届出と掲示', en:'Opening filings & notices', vi:'Thủ tục khai trương' }, s:{ ja:'1枚＋表2枚', en:'3 pages', vi:'3 trang' } },
     { k:'hikitsugi', st:'hq', ver:'Ver0.1', d:'2026-10-11', id:'1TGqyWNYbbeYstwpG7GDu6IiK_uj-0XdG', t:{ ja:'引き継ぎ', en:'Shift handover', vi:'Bàn giao ca' }, s:{ ja:'3枚', en:'3 pages', vi:'3 trang' } },
-    { k:'heiten_bouhan', st:'hq', ver:'Ver0.1', d:'2026-10-11', id:'1v6kXrKStsN9sbWgmQWlqnOU7A_5Pd-N5', t:{ ja:'閉店時の防犯', en:'Closing security', vi:'An ninh khi đóng cửa' }, s:{ ja:'3枚', en:'3 pages', vi:'3 trang' } },
+    /* ★2026-12-03 閉店時の防犯 Ver1.0＝社長「全店に出してよい」（12/2）→ 全店向け・同梱PDF（手順3枚＋店長が書く欄1枚） */
+    { k:'heiten_bouhan', st:'all', ver:'Ver1.0', d:'2026-12-03', pdf:'heiten_bouhan_kantan.pdf', id:'1v6kXrKStsN9sbWgmQWlqnOU7A_5Pd-N5', t:{ ja:'閉店時の防犯', en:'Closing security', vi:'An ninh khi đóng cửa' }, s:{ ja:'3枚＋店長が書く欄', en:'3 pages + fill-in sheet', vi:'3 trang + phiếu ghi' } },
     { k:'hacchu', st:'hq', ver:'Ver0.1', d:'2026-10-11', id:'1_nhec62WNZaXcX27NkEl_Nu2MbM8eHaL', t:{ ja:'発注と在庫', en:'Ordering & stock', vi:'Đặt hàng & tồn kho' }, s:{ ja:'3枚', en:'3 pages', vi:'3 trang' } },
     { k:'tenpomae', st:'all', ver:'Ver1.0', d:'2026-11-23', pdf:'tenpomae_kantan.pdf', id:'1NqZdw3IprP6XZuW4cRPC9-tb0LEKzs9X', t:{ ja:'店舗前準備', en:'Storefront prep', vi:'Chuẩn bị mặt tiền' }, s:{ ja:'4枚', en:'4 pages', vi:'4 trang' } },
     { k:'ck_besshi', st:'all', ver:'Ver1.0', d:'2026-11-23', pdf:'ck_besshi_kantan.pdf', id:'1Yyf4K94WEytKIu5HRQjG-tUIYBPRAb6a', t:{ ja:'開店閉店チェック別紙（店の裏と納品の箱）', en:'Open/close check annex', vi:'Phụ lục kiểm tra mở/đóng' }, s:{ ja:'3枚 ・ アプリの OPEN／CLOSE チェックにも同じ行', en:'3 pages', vi:'3 trang' } },
-    { k:'hyouji', st:'hqonly', ver:'Ver0.1', d:'2026-10-04', id:'1BZbVxCqoxPwvA_Dsy9yGO5_V5yGc7qSV', t:{ ja:'表示ルール（総額表示・原産地・景品表示）', en:'Display rules', vi:'Quy tắc hiển thị' }, s:{ ja:'3枚＋チェック表 ・ 本部資料（店舗には出さない）', en:'HQ only', vi:'Chỉ HQ' } }
+    { k:'hyouji', st:'hqonly', ver:'Ver0.3', d:'2026-12-03', id:'1BZbVxCqoxPwvA_Dsy9yGO5_V5yGc7qSV', t:{ ja:'表示ルール（総額表示・原産地・景品表示）', en:'Display rules', vi:'Quy tắc hiển thị' }, s:{ ja:'3枚＋チェック表 ・ 本部資料（店舗には出さない）', en:'HQ only', vi:'Chỉ HQ' } }
   ];
   /* 全店配布（st:'all'）はアプリの公開先 manual/ のPDF（ログイン不要・9/29の方針）。Driveの「マニュアル_かんたん版」は個別共有＝店舗の端末では開けない（10/22 権限を確認）。本部向け（test／hq）はDriveのまま */
   const KANTAN_PDF_BASE = 'https://yosakura-system.github.io/yosakura-app-preview/manual/';
