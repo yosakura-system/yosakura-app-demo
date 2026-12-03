@@ -844,9 +844,18 @@
     }).catch(() => { if (document.body.contains(ov)) body.innerHTML = `<div class="muted" style="padding:16px">${esc(L({ ja:'開けませんでした。電波のよい所でもう一度押してください。', en:'Could not open. Please try again with a better connection.', vi:'Không mở được. Hãy thử lại khi có mạng tốt hơn.' }))}</div>`; });
   }
   /* 資料を開く入口はここ1つ＝ホーム画面版でアプリの中のPDFだけ pdfView_、それ以外は新しいタブ */
+  /* ★2026-12-03 増田さん「スタッフが店舗IDで自分のスマホから開くと、知らないアドレスからアクセス申請が来る」→ 神田さん 案B
+     ＝店舗ID（スタッフの見え方）では、本部のドライブへ行くリンクに「店舗iPadで開けます」と出す（リンクは消さない・店舗iPadでは今までどおり開ける）。 */
+  const driveUrl_ = (u) => /^https:[/][/](docs|drive)[.]google[.]com[/]/.test(String(u || ''));
+  const driveNoteOn_ = () => { try { return getRole() === 'staff'; } catch (e) { return false; } };
+  const DRIVE_IPAD_L = { ja:'店舗iPadで開けます', en:'Opens on the store iPad', vi:'Mở trên iPad của cửa hàng' };
+  const DRIVE_IPAD_HINT = { ja:'※ リンクの資料（本部のドライブ）は、店舗iPadで開けます。個人のスマホで開けないときは「アクセス権をリクエスト」を押さず、店舗iPadでご覧ください。',
+                            en:'Linked documents (HQ Drive) open on the store iPad. If one will not open on your own phone, do not press "Request access"; use the store iPad.',
+                            vi:'Tài liệu liên kết (Drive của HQ) mở được trên iPad của cửa hàng. Nếu không mở được trên điện thoại cá nhân, đừng bấm "Yêu cầu quyền truy cập"; hãy xem trên iPad của cửa hàng.' };
   function openDoc_(u, title) {
     try { pvCount_(/allergy/i.test(String(u)) ? 'doc:allergy' : /manual[/]/i.test(String(u)) ? 'doc:manual' : 'doc:link'); } catch (e) {}   // ★2026-11-16 利用状況（店の端末だけ数える）
     if (isStandalone() && inAppScope_(u) && /[.]pdf([?#]|$)/i.test(String(u))) { pdfView_(u, title); return; }
+    try { if (driveNoteOn_() && driveUrl_(u)) toast(L(DRIVE_IPAD_HINT).replace(/^※ /, '')); } catch (e) {}
     window.open(u, '_blank', 'noopener');
   }
   const inDevView = () => devViewAllowed() && getRole() !== 'hq';
@@ -5981,7 +5990,8 @@
       const has = isHttp(l.url);
       const ou = has ? openUrlFor(l.url) : '';
       const note = has
-        ? L({ ja: roForRole ? '閲覧専用で開く' : 'タップで開く', en: roForRole ? 'Open (read-only)' : 'Tap to open', vi: roForRole ? 'Mở (chỉ đọc)' : 'Chạm để mở' })
+        ? (driveNoteOn_() && driveUrl_(l.url)) ? L(DRIVE_IPAD_L)
+        : L({ ja: roForRole ? '閲覧専用で開く' : 'タップで開く', en: roForRole ? 'Open (read-only)' : 'Tap to open', vi: roForRole ? 'Mở (chỉ đọc)' : 'Chạm để mở' })
         : L({ ja:'（見本）本部が資料を登録すると開けます', en:'(sample) opens once HQ registers the document', vi:'(mẫu) mở được khi HQ đăng ký tài liệu' });
       return `<div class="mrow mrow--sub"${has ? ` data-openurl="${esc(ou)}"` : ' data-mock="1"'} style="padding-left:22px"><div class="mi">${svg('link')}</div><div class="mt"><b>${esc(l.title)}</b><span>${l.desc ? esc(l.desc) + ' ・ ' : ''}${note}</span></div><span class="chev">${svg('chev')}</span></div>`;
     }).join('');
@@ -6246,6 +6256,7 @@
           ja:'※ 資料は本部のドライブにあります。閲覧権限をお持ちの方は、そのまま開きます。開かない場合は「アクセス権をリクエスト」は押さず、本部の増田までご連絡ください。',
           en:'Documents live in HQ Drive. They open if you have view access. If not, contact Masuda at HQ instead of pressing "Request access".',
           vi:'Tài liệu nằm trên Drive của HQ. Sẽ mở được nếu bạn có quyền xem. Nếu không, hãy liên hệ Masuda ở HQ thay vì bấm "Yêu cầu quyền".' })}</p>` : ''}
+      ${driveNoteOn_() ? `<p class="hint" style="display:block;margin:0 0 10px">${L(DRIVE_IPAD_HINT)}</p>` : ''}
       ${NOTE({ ja:'◆ 大項目をタップすると中の資料が開きます。業態別のマニュアル・レシピは「業態別マニュアル・レシピ」からご覧ください。',
                en:'Tap a section to see its documents. Business-type manuals & recipes are under "By business type".',
                vi:'Chạm vào mục lớn để xem tài liệu. Cẩm nang theo loại hình nằm ở "Theo loại hình".' })}

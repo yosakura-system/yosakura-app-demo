@@ -9042,5 +9042,20 @@ console.log('== 2026-11-27 消耗品は「この日の納品書」の中で入�
   hh = registry.app.innerHTML;
   ok((box().match(/data-slip="/g) || []).length === 0 && (box().match(/data-scand="/g) || []).length === 1 && (sbox().match(/data-sup="/g) || []).length === 1 && doc.getElementById('sk_supply').value === '8268' && !doc.getElementById('sk_buy_food').value, '消耗品だけを出した日＝西原商会の写真は候補に1枚（仕入に勝手に入らない）・消耗品 8268 はそのまま');
 }
+console.log('== 2026-12-03 店舗ID（スタッフ）には、本部のドライブへ行くリンクに「店舗iPadで開けます」（増田さんの指摘・神田さん 案B）==');
+{
+  const code = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  // 見本の資料リンク（本部のドライブ）が入った状態で見る＝保存先なしの組み方（ほかの節の runTaiken と同じ）
+  const tcode = code.replace(code.match(/ {2}const API_URL_DEFAULT = '[^']*';/)[0], "  const API_URL_DEFAULT = '';");
+  const runT = (setup) => { store.clear(); registry.app = makeEl('div'); Object.keys(registry).forEach(k => { if (k !== 'app') delete registry[k]; }); Object.keys(winHandlers).forEach(k => delete winHandlers[k]); hashVal = ''; setup();
+    const box = Object.assign({}, sandbox); box.window = Object.assign({}, windowObj); box.globalThis = box; box.self = box; vm.runInContext(tcode, vm.createContext(box), { filename:'app-taiken.js' }); return registry.app; };
+  const cnt = (role) => { runT(() => setLS(role, '日本鰻世桜 浅草橋店', 'ja')); location.hash = '#/app/manual?x=dr' + role; const h = registry.app.innerHTML;
+    return { note: (h.match(/店舗iPadで開けます</g) || []).length, hint: /個人のスマホで開けないときは「アクセス権をリクエスト」を押さず/.test(h), links: (h.match(/data-openurl="https:\/\/(docs|drive)\.google\.com/g) || []).length, ro: (h.match(/閲覧専用で開く/g) || []).length }; };
+  const st = cnt('staff'), mg = cnt('manager');
+  ok(st.links > 0 && st.note === st.links && st.hint && st.ro === 0, `スタッフ：ドライブのリンク ${st.links} 本すべてに「店舗iPadで開けます」・上に案内1行（リンクは消さない）`);
+  ok(mg.links > 0 && mg.note === 0 && !mg.hint && mg.ro > 0, `店舗責任者：今までどおり「閲覧専用で開く」（${mg.ro}件）・案内は出ない`);
+  ok(/if \(isStandalone\(\) && inAppScope_\(u\) && \/\[\.\]pdf\(\[\?#\]\|\$\)\/i\.test\(String\(u\)\)\) \{ pdfView_\(u, title\); return; \}\r?\n    try \{ if \(driveNoteOn_\(\) && driveUrl_\(u\)\) toast\(/.test(code), '押したとき＝スタッフがドライブのリンクを開くと一言出る（アプリ内のPDFには出ない）');
+  ok(/const driveUrl_ = \(u\) => \/\^https:\[\/\]\[\/\]\(docs\|drive\)\[\.\]google\[\.\]com\[\/\]\/\.test/.test(code), 'ドライブかどうかは docs／drive の google.com だけで見る（アプリ内のPDFは対象外）');
+}
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);
