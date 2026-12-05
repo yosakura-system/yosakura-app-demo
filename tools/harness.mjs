@@ -6982,6 +6982,7 @@ console.log('== 2026-10-22 本部の見え方＝案Bの本部画面（神田さ�
     ok(rowOf('牛カツ世桜 ファンケビン店') && kst(rowOf('牛カツ世桜 ファンケビン店')) === kst(rowOf('日本鰻世桜 ホーチミン店')), 'ベトナム2店の残・超過は同じ（' + kst(rowOf('牛カツ世桜 ファンケビン店')) + '／' + kst(rowOf('日本鰻世桜 ホーチミン店')) + '）');
     ok(/const overseas = \/ハノイ\|ファンケビン\|ホーチミン\/\.test\(name\);/.test(code), 'ソース＝海外店の判定にファンケビン（旧ハノイ）が入っている');
     ok(/if \(t\.dataset\.viewstore\) \{ if \(getRole\(\) !== 'hq'\) setRole\('manager'\); setStoreSel\(t\.dataset\.viewstore\);/.test(code) && /if \(t\.dataset\.viewstore === 'all'\) \{ setStoreSel\('all'\);/.test(code), '★12/5 ソース＝店舗カード・全店の行を押すと、本部の見え方のままその店を開く（all＝全店へ戻る）');
+    ok(/if \(!hqAsStoreAsk_\(rep\)\) \{/.test(code) && /if \(!\(devViewAllowed\(\) && getRole\(\) === 'hq'\)\) return true;/.test(code) && /rep\.store !== sel \|\| HQ_ASK_SKIP_\.includes/.test(code) && /if \(t\.dataset\.viewstore\) _hqAsStoreOk = '';/.test(code) && /localStorage\.removeItem\('yosakura_demo_rawkeys'\); \} catch \(e\) \{\} toast\(m\);/.test(code), '★12/5 ソース＝本部のまま店を選んでいるとき、その店の記録として送る前に確認（やめたら送らず控えを作り直す・店を選び直したら聞き直す・いいね等は聞かない）');
     /* 2026-12-05 神田さん「本部IDで店舗を選択したら、店長＋店舗名になってしまう。本部IDとして入れるように」 */
     localStorage.setItem('yosakura_demo_store', S1);
     location.hash = '#/home?x=hqone'; const h1 = registry.app.innerHTML;

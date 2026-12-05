@@ -11728,6 +11728,7 @@
       // 開発者ビューの戻るバナー（2026-09-01）＝本部の表示へ戻す
       if (t.dataset.numstore) { try { localStorage.setItem('yosakura_num_store', t.dataset.numstore); } catch (e2) {} render(); return; }
       /* ★2026-12-05 神田さん「本部IDで店舗を選択したら、店長＋店舗名になってしまう。本部IDとして入れるように」＝見え方は本部のまま、その店の画面を開く（all＝全店へ戻る） */
+      if (t.dataset.viewstore) _hqAsStoreOk = '';
       if (t.dataset.viewstore === 'all') { setStoreSel('all'); try { localStorage.setItem(KYOU_LS, 'all'); } catch (err) {} if (location.hash === '#/home') render(); else go('/home'); return; }
       if (t.dataset.viewstore) { if (getRole() !== 'hq') setRole('manager'); setStoreSel(t.dataset.viewstore); try { localStorage.setItem(KYOU_LS, t.dataset.viewstore); } catch (err) {} if (location.hash === '#/home') render(); else go('/home'); return; }   // ★2026-10-22 本部タブの店舗カード・全店の行＝その店の案Bの画面を開く
       if (t.dataset.viewas) { const r = t.dataset.viewas; setRole(r); if (r === 'hq') setStoreSel('all'); else { const sl = getStoreSel(); if (sl === 'all' || sl === 'owned' || !STORES.includes(sl)) setStoreSel(STORES[0]); } render(); return; }
@@ -15555,6 +15556,20 @@
     }
   }
   // rep = { kind, store, item, level, note, photos, t }
+  /* ★2026-12-05 神田さん「本部でログインしてもうまいこと対応できるように」→「送る前に確認を出す」。
+     本部の見え方のまま店を1つ選んでいるとき、その店の記録として送る前に1回だけ確かめる（OK なら、店を選び直すか開き直すまで聞かない）。
+     やめたときは送らず、端末の控えを本部データで作り直す（「出した」表示を残さない＝見るだけのIDと同じやり方）。いいね・確認・コメントは聞かない */
+  let _hqAsStoreOk = '', _hqAsStoreNo = 0;
+  const HQ_ASK_SKIP_ = ['newslike', 'newsread', 'newscmt', 'apperr', 'pv'];
+  const hqAsStoreAsk_ = (rep) => { try {
+    if (!(devViewAllowed() && getRole() === 'hq')) return true;
+    const sel = getStoreSel(); if (!STORES.includes(sel) || !rep || rep.store !== sel || HQ_ASK_SKIP_.includes(String(rep.kind))) return true;
+    if (_hqAsStoreOk === sel) return true;
+    if (Date.now() - _hqAsStoreNo < 5000) return false;   // 1回の提出で何行か送る＝やめた直後は聞き直さない
+    if (typeof confirm !== 'function') return true;
+    if (confirm(L({ ja:'本部IDで開いています。\n「' + storeShort(sel) + '」の記録として送ります。よろしいですか？\n（確認で開いただけのときは「キャンセル」を押してください）', en:'You are signed in as HQ.\nThis will be saved as a record of ' + storeShort(sel) + '. Continue?', vi:'Bạn đang đăng nhập bằng ID HQ.\nNội dung sẽ được lưu cho ' + storeShort(sel) + '. Tiếp tục?' }))) { _hqAsStoreOk = sel; return true; }
+    _hqAsStoreNo = Date.now(); return false;
+  } catch (e) { return true; } };
   function postReport(rep) {
     if (!useBackend()) return Promise.resolve();
     // ★2026-10-20 本部IDで店舗責任者・スタッフの見え方にしているときは送らない（本店などの提出として記録されるのを防ぐ）
@@ -15563,6 +15578,7 @@
        目印（rawkeys）を消して同期し、控えを本部データで作り直す＝「出した」表示を残さない（Codex）。案内は同期のあとにもう一度出す（呼び出し側の「提出しました」に上書きされるため） */
     const roResync_ = () => { try { localStorage.removeItem('yosakura_demo_rawkeys'); } catch (e) {} toast(readOnlyMsg_()); return Promise.resolve(syncReports(true)).catch(() => {}).then(() => { toast(readOnlyMsg_()); }); };
     if (isReadOnly_()) return roResync_();
+    if (!hqAsStoreAsk_(rep)) { const m = L({ ja:'送りませんでした（本部IDで開いています）', en:'Not sent (signed in as HQ).', vi:'Chưa gửi (đang dùng ID HQ).' }); try { localStorage.removeItem('yosakura_demo_rawkeys'); } catch (e) {} toast(m); return Promise.resolve().then(() => syncReports(true)).catch(() => {}).then(() => { toast(m); }); }   // Codex（12/5）＝同期の中の例外もここで受ける
     return fetch(getApiUrl(), { method: 'POST', body: JSON.stringify(Object.assign({ token: authToken() }, rep)), keepalive: !!(rep && rep.kind === 'ckdone') })
       .then((r) => r.json())
       .then((d) => {
