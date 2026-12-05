@@ -562,8 +562,8 @@
     /* 2026-08-12 神田さんのご要望：実施は一部の店舗でも、今後実施する店舗もあるため、
        自店のスタッフさんが過去の回をアーカイブとして確認できるようにする。 */
     { id:'mtg', group:'storeops', icon:'mtg', roles:['staff','manager','owner','hq'],
-      name:{ ja:'月例MTG', en:'Monthly Meeting', vi:'Họp hàng tháng' },
-      desc:{ ja:'各店の定例MTGと議題を一元管理', en:'All stores meetings & agendas', vi:'Lịch họp & nội dung mọi cửa hàng' } },
+      name:{ ja:'現場改善ミーティング', en:'Store Improvement Meeting', vi:'Họp cải tiến cửa hàng' },   // ★2026-12-05 12/4 構築MTG＝「月例MTG」→「現場改善ミーティング」（12月分から）
+      desc:{ ja:'各店の現場改善ミーティングと議題を一元管理', en:'All stores meetings & agendas', vi:'Lịch họp & nội dung mọi cửa hàng' } },
     { id:'hr', group:'storeops', icon:'hr', soon:true, roles:['manager','owner','hq'],
       name:{ ja:'スタッフ評価・面談', en:'Staff Review', vi:'Đánh giá nhân viên' },
       desc:{ ja:'キャリアアップ制度と面談', en:'Career ranks & interviews', vi:'Xếp hạng & phỏng vấn' } },
@@ -9224,12 +9224,12 @@
     }
     return `
       ${chips}
-      ${NOTE(isHQ ? { ja:'◆ 全店の月例MTGと議題を一元管理（実データ反映）', en:'◆ All stores monthly meetings & agendas (live data)', vi:'◆ Họp & nội dung mọi cửa hàng (dữ liệu thật)' } : { ja:'◆ 自店の月例MTGと議題（実データ反映）', en:'◆ Your store monthly meeting & agenda (live data)', vi:'◆ Họp & nội dung cửa hàng của bạn (dữ liệu thật)' })}
+      ${NOTE(isHQ ? { ja:'◆ 全店の現場改善ミーティングと議題を一元管理（実データ反映）', en:'◆ All stores improvement meetings & agendas (live data)', vi:'◆ Họp & nội dung mọi cửa hàng (dữ liệu thật)' } : { ja:'◆ 自店の現場改善ミーティングと議題（実データ反映）', en:'◆ Your store monthly meeting & agenda (live data)', vi:'◆ Họp & nội dung cửa hàng của bạn (dữ liệu thật)' })}
       ${list.length ? list.map(([name,when,items])=>`
         <div class="card">
           <div class="mtg-h"><h3>${esc(L(name))}</h3><span class="muted">${esc(whenL(when))}</span></div>
           <div class="chips">${items.map(t=>`<span class="chip">${esc(L(t))}</span>`).join('')}</div>
-        </div>`).join('') : `<div class="card"><p class="muted">${L({ ja:'自店の月例MTGはまだ登録されていません。', en:'No monthly meeting registered for your store yet.', vi:'Chưa có lịch họp cho cửa hàng của bạn.' })}</p></div>`}`;
+        </div>`).join('') : `<div class="card"><p class="muted">${L({ ja:'自店の現場改善ミーティングはまだ登録されていません。', en:'No improvement meeting registered for your store yet.', vi:'Chưa có lịch họp cho cửa hàng của bạn.' })}</p></div>`}`;
   };
 
   /* ⑪ 課題・タスク管理（一元管理・実データ）*/
