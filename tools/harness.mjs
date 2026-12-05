@@ -5031,6 +5031,10 @@ console.log('== お知らせにコメント・いいね・確認（2026-09-08 �
   run(() => { localStorage.removeItem('yosakura_demo_uname'); });
   ok(/\(fbMine_\(fb\.likes, key\) \|\| \(!!mark && !fbMine_\(fb\.offs, key\)\)\)/.test(code) && /if \(!c\.by\) return true;/.test(code) && /if \(by && fbC\.cmts\.some/.test(code) && /nEl\.textContent = String\(fb1 \? fb1\.likeN :/.test(code) && /同じコメントは、すでに送っています/.test(code), '★12/5 ソース＝別の端末で押していたら取り消し・件数は数え直す・同じ文面のコメントは送らない');
   ok(/const prevLike = lsMap_\(NEWS_LIKED_LS\)\[likedId\]; const wasLiked = fbLiked_\(fb0, key, prevLike\);/.test(code) && /wasLiked \? \{ by: who\.by, off: 1 \} : \{ by: who\.by \}/.test(code) && /if \(wasLiked\) lsMapDel_\(NEWS_LIKED_LS, likedId\); else lsMapSet_\(NEWS_LIKED_LS, likedId, \{ s: likeStore, b: likeBy \}\);/.test(code) && /const fbLikedId_ = \(key\) => fbIsKz_\(key\) \? key \+ '#' \+ \(fbAsHq_\(\) \? 'hq:' : ''\) \+ \(getUserName\(\) \|\| ''\) : key;/.test(code) && !/この端末では1回だけ/.test(code), 'ソース＝もう一度押すと off の行を送り、端末の印を外す（行は消さない）');
+  /* 2026-12-05 神田さん「訪日ラボのリンク先がタップしても飛びません」＝本文の URL をリンクに */
+  run(() => { setLS('staff', S, 'ja'); localStorage.setItem('yosakura_demo_news', JSON.stringify([{ title:'リンクの確認', body:'▼発表\nhttps://honichi.com/reports/a_b/?x=1&y=2\n（詳しくは https://example.com/p）。<b> HTTPS://example.com/w/F_(x)) と https://example.com/z).', level:'normal', target:'all', video:'', photos:[], t: nt + 20 }])); });
+  location.hash = '#/app/news?x=link'; h = registry.app.innerHTML;
+  ok(/<a href="https:\/\/honichi\.com\/reports\/a_b\/\?x=1&amp;y=2" target="_blank" rel="noopener"/.test(h) && /<a href="https:\/\/example\.com\/p" target="_blank"/.test(h) && /<\/a>）。&lt;b&gt;/.test(h) && /<a href="HTTPS:\/\/example\.com\/w\/F_\(x\)" [^>]*>[^<]*<\/a>\) と/.test(h) && /<a href="https:\/\/example\.com\/z" [^>]*>[^<]*<\/a>\)\./.test(h), '★12/5 お知らせ本文の URL は押せるリンク（文末のかっこ・句点は含めない・ほかの文字はエスケープのまま）');
   // ③ 配線＝3操作とも行内の書き換え（全画面を作り直さない）
   const srcNW = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   ok(/dataset\.nwlike/.test(srcNW) && /dataset\.nwread/.test(srcNW) && /dataset\.nwcmt\)/.test(srcNW) && /dataset\.nwcmtsend/.test(srcNW), 'いいね・確認・コメントが配線されている');
@@ -6977,7 +6981,13 @@ console.log('== 2026-10-22 本部の見え方＝案Bの本部画面（神田さ�
     const kst = (r) => (r.match(/<span class="kst">([^<]*)<\/span>/) || [])[1] || '?';
     ok(rowOf('牛カツ世桜 ファンケビン店') && kst(rowOf('牛カツ世桜 ファンケビン店')) === kst(rowOf('日本鰻世桜 ホーチミン店')), 'ベトナム2店の残・超過は同じ（' + kst(rowOf('牛カツ世桜 ファンケビン店')) + '／' + kst(rowOf('日本鰻世桜 ホーチミン店')) + '）');
     ok(/const overseas = \/ハノイ\|ファンケビン\|ホーチミン\/\.test\(name\);/.test(code), 'ソース＝海外店の判定にファンケビン（旧ハノイ）が入っている');
-    ok(/if \(t\.dataset\.viewstore\) \{ setRole\('manager'\); setStoreSel\(t\.dataset\.viewstore\);/.test(code), 'ソース＝店舗カード・全店の行を押すと店舗責任者の見え方でその店を開く');
+    ok(/if \(t\.dataset\.viewstore\) \{ if \(getRole\(\) !== 'hq'\) setRole\('manager'\); setStoreSel\(t\.dataset\.viewstore\);/.test(code) && /if \(t\.dataset\.viewstore === 'all'\) \{ setStoreSel\('all'\);/.test(code), '★12/5 ソース＝店舗カード・全店の行を押すと、本部の見え方のままその店を開く（all＝全店へ戻る）');
+    /* 2026-12-05 神田さん「本部IDで店舗を選択したら、店長＋店舗名になってしまう。本部IDとして入れるように」 */
+    localStorage.setItem('yosakura_demo_store', S1);
+    location.hash = '#/home?x=hqone'; const h1 = registry.app.innerHTML;
+    ok(/data-viewstore="all"/.test(h1) && /全店 きょう にもどる/.test(h1) && !/class="pb-hqrow/.test(h1) && /data-tab="hq"/.test(h1) && /<b>本部<\/b>/.test(h1), '★12/5 本部のまま店を1つ選ぶ＝その店の「きょうやること」（全店へ戻る行つき・本部タブは残る・見出しは本部）');
+    ok(localStorage.getItem('yosakura_demo_role') === 'hq', '★12/5 店を選んでも、見え方は本部のまま');
+    localStorage.setItem('yosakura_demo_store', 'all'); location.hash = '#/home?x=hqall';
   }
   ok(/<b>本部<\/b>/.test(h) && /・全店</.test(h), '見出し＝本部／日付・全店');
   location.hash = '#/home?tab=hq'; h = registry.app.innerHTML;

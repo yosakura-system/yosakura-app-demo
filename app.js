@@ -2922,12 +2922,17 @@
   const hqGyotaiLb_ = (st) => { const g = storeMeta(st).gyotai; return g === 'gyukatsu' ? '牛カツ' : g === 'unagi' ? '日本鰻' : g === 'wagyu' ? '和牛' : g === 'sushi' ? (/手巻き/.test(st) ? '手巻き寿司' : '寿司') : g === 'nihon' ? '日本料理' : ''; };
   const hqYday_ = (st) => { const d = new Date(dateKeyFor(st, Date.now()) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
   const hqStRows_ = () => STORES.map(st => kyouStoreStats_(st, 'daily')).sort((x, y) => (y.overdue - x.overdue) || (y.remain - x.remain) || x.st.localeCompare(y.st));
+  /* ★2026-12-05 本部の見え方のまま、選んだ店の「きょうやること」を出す（上に、全店へ戻る1行） */
+  function pbHqStore_(role) {
+    const back = `<button type="button" class="pb-strip" data-viewstore="all"><span><b>‹ ${esc(L({ ja:'全店 きょう にもどる', en:'Back to all stores', vi:'Về tất cả cửa hàng' }))}</b>${esc(L({ ja:'本部として ', en:'As HQ: ', vi:'HQ: ' }) + storeShort(getStoreSel()))}${esc(L({ ja:' を見ています', en:'', vi:'' }))}</span></button>`;
+    return String(pbHome_(role)).replace(/(<main[^>]*>)/, (m) => m + back);
+  }
   function pbHqToday_() {
     const rows = hqStRows_();
     const live = rows.filter(r => !r.holiday);
     const nOv = live.filter(r => r.overdue).length, nRem = live.filter(r => !r.overdue && r.remain).length, nOk = live.filter(r => !r.remain).length;
     return `<main class="screen pb-home pb-hq">${faqFacGate_()}
-      <div class="pb-sec"><h2>${L({ ja:'全店 きょう', en:'All stores today', vi:'Tất cả hôm nay' })}</h2><small>${L({ ja:'赤＝締切超過 ・ 押すとその店の画面（確認用）', en:'Red = overdue. Tap to open the store view', vi:'Đỏ = quá hạn. Chạm để xem CH' })}</small></div>
+      <div class="pb-sec"><h2>${L({ ja:'全店 きょう', en:'All stores today', vi:'Tất cả hôm nay' })}</h2><small>${L({ ja:'赤＝締切超過 ・ 押すとその店の画面', en:'Red = overdue. Tap to open the store view', vi:'Đỏ = quá hạn. Chạm để xem CH' })}</small></div>
       <div class="ksum"><span class="ksum-i ov"><b>${nOv}</b>${esc(L({ ja:'店 締切超過', en:' overdue', vi:' quá hạn' }))}</span><span class="ksum-i rem"><b>${nRem}</b>${esc(L({ ja:'店 未提出あり', en:' pending', vi:' còn thiếu' }))}</span><span class="ksum-i ok"><b>${nOk}</b>${esc(L({ ja:'店 完了', en:' done', vi:' xong' }))}</span></div>
       ${rows.map(r => `<button type="button" class="pb-hqrow ${r.holiday ? 'hol' : r.overdue ? 'ov' : r.remain ? 'rem' : 'ok'}" data-viewstore="${esc(r.st)}"><span class="kname">${esc(storeShort(r.st))}</span><span class="kbar"><i style="width:${r.holiday ? 0 : r.pct}%"></i></span><span class="kpct">${r.holiday ? L({ ja:'定休', en:'closed', vi:'nghỉ' }) : r.pct + '%'}</span><span class="kst">${r.holiday ? '' : r.overdue ? `${L({ ja:'超過', en:'late', vi:'trễ' })} ${r.overdue}` : r.remain ? `${L({ ja:'残', en:'left', vi:'còn' })} ${r.remain}` : L({ ja:'完了', en:'done', vi:'xong' })}</span></button>`).join('')}
     </main>`;
@@ -3058,7 +3063,7 @@
     if (tab === 'hq' && role !== 'hq') tab = 'home'; // 本部権限が無ければホームへ
     if (isPb() && role === 'hq') {   // ★2026-10-22 本部の見え方＝案Bの本部画面（神田さん「B案の本部画面を基準に」）
       if (tab === 'hq') return shell(pbHq_(), 'hq');
-      if (tab === 'home') return shell(pbHqToday_(), 'home');
+      if (tab === 'home') return shell(STORES.includes(getStoreSel()) ? pbHqStore_(role) : pbHqToday_(), 'home');   // ★2026-12-05 店を1つ選んでいるとき＝本部のまま、その店の「きょうやること」
       if (tab === 'miru') return shell(pbMiru_(role), 'miru');
       if (tab === 'num') return shell(pbNum_(role), 'num');
     }
@@ -11722,7 +11727,9 @@
       if (!t) return;
       // 開発者ビューの戻るバナー（2026-09-01）＝本部の表示へ戻す
       if (t.dataset.numstore) { try { localStorage.setItem('yosakura_num_store', t.dataset.numstore); } catch (e2) {} render(); return; }
-      if (t.dataset.viewstore) { setRole('manager'); setStoreSel(t.dataset.viewstore); try { localStorage.setItem(KYOU_LS, t.dataset.viewstore); } catch (err) {} if (location.hash === '#/home') render(); else go('/home'); return; }   // ★2026-10-22 本部タブの店舗カード・全店の行＝その店の案Bの画面を開く
+      /* ★2026-12-05 神田さん「本部IDで店舗を選択したら、店長＋店舗名になってしまう。本部IDとして入れるように」＝見え方は本部のまま、その店の画面を開く（all＝全店へ戻る） */
+      if (t.dataset.viewstore === 'all') { setStoreSel('all'); try { localStorage.setItem(KYOU_LS, 'all'); } catch (err) {} if (location.hash === '#/home') render(); else go('/home'); return; }
+      if (t.dataset.viewstore) { if (getRole() !== 'hq') setRole('manager'); setStoreSel(t.dataset.viewstore); try { localStorage.setItem(KYOU_LS, t.dataset.viewstore); } catch (err) {} if (location.hash === '#/home') render(); else go('/home'); return; }   // ★2026-10-22 本部タブの店舗カード・全店の行＝その店の案Bの画面を開く
       if (t.dataset.viewas) { const r = t.dataset.viewas; setRole(r); if (r === 'hq') setStoreSel('all'); else { const sl = getStoreSel(); if (sl === 'all' || sl === 'owned' || !STORES.includes(sl)) setStoreSel(STORES[0]); } render(); return; }
       if (t.dataset.devexit) { setRole('hq'); setStoreSel('all'); toast(L({ ja:'本部の表示に戻しました', en:'Back to HQ view', vi:'Đã về chế độ HQ' })); render(); return; }
       if (t.dataset.inboxrefresh) { render(true); return; }  // 「新しい報告が届きました」＝押したときだけ描き直す
@@ -12705,6 +12712,11 @@
   };
   const newsCmtLine = (c) => `<div class="l2" style="display:block;white-space:pre-wrap;margin-top:4px">💬 ${esc(c.body)}　<span class="muted">${esc(c.by || L({ ja:'名前なし', en:'(no name)', vi:'(không tên)' }))}${c.store && c.store !== '*' && !c.hq ? ' ・ ' + esc(storeShort(c.store)) : ' ・ ' + L({ ja:'本部', en:'HQ', vi:'HQ' })} ・ ${timeAgo(c.t)}</span></div>`;
   /* ★2026-10-20 神田さん「いいねを誰が押したか、本部の方だけわかるように」＝本部IDでログインしているときだけ、いいね・確認済みの一覧を出す（店舗責任者・スタッフの見え方でも。店舗には件数だけ） */
+  /* ★2026-12-05 神田さん「訪日ラボのリンク先がタップしても飛びません」＝本文の URL を押せるリンクにする（文末の句読点・かっこは含めない） */
+  const linkText_ = (s) => String(s || '').split(/(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+)/i).map((p, i) => { if (i % 2 === 0) return esc(p);
+    let u = p; const cnt = (c) => u.split(c).length - 1;   // Codex（12/5）＝文末の句読点と、対になっていない閉じかっこだけ外す（URL の中のかっこは残す）
+    while (u.length > 8 && (/[.,;:!?']$/.test(u) || (/\)$/.test(u) && cnt(')') > cnt('(')))) u = u.slice(0, -1);
+    return `<a href="${esc(u)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all">${esc(u)}</a>${esc(p.slice(u.length))}`; }).join('');
   const newsRow = (n) => {
     const key = String(n.t);
     const fb = newsFb(key);
@@ -12715,7 +12727,7 @@
       ${newsBadge(n.level)}
       <div class="body">
         <div class="l1">${esc(n.title || '—')}</div>
-        ${n.body ? `<div class="news-text">${esc(n.body)}</div>` : ''}
+        ${n.body ? `<div class="news-text">${linkText_(n.body)}</div>` : ''}
         ${(n.photos && n.photos.length) ? `<div class="rep-photos">${n.photos.map(p => `<img class="rep-photo" src="${photoThumb(p)}" data-full="${photoFull(p)}" alt="" loading="lazy">`).join('')}</div>` : ''}
         ${n.video ? `<a class="news-video" href="${esc(n.video)}" target="_blank" rel="noopener">▶ ${L({ ja:'動画を見る', en:'Watch video', vi:'Xem video' })}</a>` : ''}
         <div class="l2">${esc(newsTargetLabel(n.target))} ・ ${timeAgo(n.t)}</div>
