@@ -11881,7 +11881,9 @@
         /* ★2026-11-13 神田さん「いいねをもう一度押すと取消できるように」（店舗側の見え方で押してしまい、取り消せなかった）。
            取り消し＝同じ kind の行に off の印（行は消さない＝黙って消えるを作らない）。数えるときに、同じ店×名前のいいねを1つ引く（newsFb） */
         const isKzFb = fbIsKz_(key), fbHq = isKzFb && fbAsHq_(), likedId = fbLikedId_(key);   // ★2026-11-16 気づきへのいいね＝store はその気づきの店・印は 気づき×お名前 ごと
-        const prevLike = lsMap_(NEWS_LIKED_LS)[likedId]; const wasLiked = !!prevLike;
+        const fbNow_ = () => { try { if (isKzFb) { kzFbReset_(); return kzFb_(key); } return newsFb(key); } catch (err) { return null; } };
+        const fb0 = fbNow_();
+        const prevLike = lsMap_(NEWS_LIKED_LS)[likedId]; const wasLiked = fbLiked_(fb0, key, prevLike);   // ★2026-12-05 別の端末で押していたら、今回は取り消し
         const likeStore = fbStore_(key), likeBy = getUserName() || '';
         /* ★Codex（11/13）＝取り消しは「押したときの店と名前」で送る（端末を別の人が使う・お名前を変えた、でも元のいいねに当たる）。v508〜v513 で押した分（印が 1）は今の店と名前で */
         const who = (wasLiked && prevLike && typeof prevLike === 'object') ? { store: String(prevLike.s || likeStore), by: String(prevLike.b || '') } : { store: likeStore, by: likeBy };
@@ -11891,7 +11893,8 @@
         try { const reps = getReports(); reps.push(rep); saveReports(reps); } catch (err) {}
         lastSync = rep.t;
         if (isKzFb) { try { kzFbReset_(); const wEl = t.closest('.body') && t.closest('.body').querySelector('.nwlike-who'); if (wEl) { const fb2 = kzFb_(key); wEl.style.display = fb2.likes.length ? 'block' : 'none'; const sp = wEl.querySelector('span'); if (sp) sp.textContent = kzLikeWho_(fb2); } } catch (err) {} }
-        const nEl = t.querySelector('.nwlike-n'); if (nEl) nEl.textContent = String(Math.max(0, (Number(nEl.textContent) || 0) + (wasLiked ? -1 : 1)));
+        const fb1 = fbNow_();
+        const nEl = t.querySelector('.nwlike-n'); if (nEl) nEl.textContent = String(fb1 ? fb1.likeN : Math.max(0, (Number(nEl.textContent) || 0) + (wasLiked ? -1 : 1)));
         try { t.classList.toggle('pri', !wasLiked); t.title = wasLiked ? '' : L({ ja:'もう一度押すと取り消し', en:'Tap again to undo', vi:'Bấm lại để bỏ' }); } catch (err) {}
         postReport(rep);
         return;
@@ -11921,8 +11924,12 @@
         if (!text) { toast(L({ ja:'コメントを入力してください', en:'Please write a comment', vi:'Vui lòng nhập bình luận' })); return; }
         const by = String((byEl && byEl.value) || '').trim(); if (by) setUserName(by);
         /* ★Codex（11/16）＝コメントでお名前が変わったら、表示中の気づきの「押した」印をその人の分に合わせる（前の人の印のままだと、取り消しのつもりで別の人のいいねが足される） */
-        if (by && fbIsKz_(key)) { try { kzFbReset_(); const lm = lsMap_(NEWS_LIKED_LS); document.querySelectorAll('[data-nwlike]').forEach(b => { const k = b.dataset.nwlike; if (!fbIsKz_(k)) return; const on = !!lm[fbLikedId_(k)]; b.classList.toggle('pri', on); b.title = on ? L({ ja:'もう一度押すと取り消し', en:'Tap again to undo', vi:'Bấm lại để bỏ' }) : ''; }); } catch (err) {} }
-        const cmtHq = fbIsKz_(key) && fbAsHq_();   // ★2026-11-16 気づきへのコメント＝store はその気づきの店（自店と本部にだけ届く）。本部が書いた分は note の hq で見分ける
+        if (by && fbIsKz_(key)) { try { kzFbReset_(); const lm = lsMap_(NEWS_LIKED_LS); document.querySelectorAll('[data-nwlike]').forEach(b => { const k = b.dataset.nwlike; if (!fbIsKz_(k)) return; const on = fbLiked_(kzFb_(k), k, lm[fbLikedId_(k)]); b.classList.toggle('pri', on); b.title = on ? L({ ja:'もう一度押すと取り消し', en:'Tap again to undo', vi:'Bấm lại để bỏ' }) : ''; }); } catch (err) {} }
+        const cmtHq = fbIsKz_(key) && fbAsHq_();
+        /* ★2026-12-05 同じ人の同じ文面は2回送らない（2度押し・別の端末からの送り直し） */
+        try { const fbC = fbIsKz_(key) ? (kzFbReset_(), kzFb_(key)) : newsFb(key); const stC = fbStore_(key);
+          if (by && fbC.cmts.some(c => c.store === stC && c.by === by && !!c.hq === cmtHq && c.body === text)) { toast(L({ ja:'同じコメントは、すでに送っています', en:'You already sent this comment', vi:'Bạn đã gửi bình luận này rồi' })); return; } } catch (err) {}
+        // ★2026-11-16 気づきへのコメント＝store はその気づきの店（自店と本部にだけ届く）。本部が書いた分は note の hq で見分ける
         const rep = { kind:'newscmt', store: fbStore_(key), item: key, note: JSON.stringify(cmtHq ? { body: text, by, hq: 1 } : { body: text, by }), photos: [], t: Date.now() };
         try { const reps = getReports(); reps.push(rep); saveReports(reps); } catch (err) {}
         lastSync = rep.t; kzFbReset_();
@@ -12488,16 +12495,27 @@
         else if (r.kind === 'newscmt') { const p = parseNote(r.note); if (p && p.body) cmts.push({ store: r.store || '', by: (p && p.by) || '', hq: !!(p && p.hq), body: p.body, t: r.t }); }
       });
     } catch (e) {}
+    const likesAll = likes.slice();
     /* ★2026-11-13 取り消し（off）＝同じ店×名前で、取り消しより前に押されたいいねのうち一番新しい1つを引く。無ければ何もしない。
        Codex（11/13）＝名前だけでは引かない（別の店の同じ名前の人の分が消える）・取り消しより後のいいねは引かない（押し直した分が消える） */
     offs.sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0)).forEach(o => { let best = -1;
       likes.forEach((x, i) => { if (x.store === o.store && x.by === o.by && x.hq === o.hq && (Number(x.t) || 0) <= (Number(o.t) || 0) && (best < 0 || (Number(x.t) || 0) > (Number(likes[best].t) || 0))) best = i; });
       if (best >= 0) likes.splice(best, 1); });
+    /* ★2026-12-05 神田さん「自分がダブっていいねとかコメできないように」（スマホとPCで押すと「本部・神田／本部・神田」と2つ並んだ）。
+       お名前のある人は 店×名前（×本部の印）で1つ＝いちばん新しい操作（押した／取り消した）で決める。お名前の無い分は今までどおり1件ずつ。
+       コメントは、同じ人の同じ文面を1つにまとめる（行は消さない＝数えるときだけ） */
+    { const tn = (x) => Number(x.t) || 0, idOf = (x) => x.store + '|' + x.by + '|' + (x.hq ? 1 : 0), lastEv = {};
+      likesAll.forEach(x => { if (!x.by) return; const k = idOf(x), c = lastEv[k]; if (!c || tn(x) >= tn(c.x)) lastEv[k] = { x, on: 1 }; });
+      offs.forEach(o => { if (!o.by) return; const k = idOf(o), c = lastEv[k]; if (!c || tn(o) >= tn(c.x)) lastEv[k] = { x: o, on: 0 }; });
+      const named = Object.keys(lastEv).filter(k => lastEv[k].on).map(k => lastEv[k].x);
+      const merged = likes.filter(x => !x.by).concat(named).sort((a, b) => tn(a) - tn(b));
+      likes.length = 0; merged.forEach(x => likes.push(x)); }
     likeN = likes.length;
     cmts.sort((a, b) => a.t - b.t);
+    { const seenC = {}; const u = cmts.filter(c => { if (!c.by) return true; const k = c.store + '|' + c.by + '|' + (c.hq ? 1 : 0) + '|' + c.body; if (seenC[k]) return false; seenC[k] = 1; return true; }); cmts.length = 0; u.forEach(c => cmts.push(c)); }
     // 確認済みは「店舗×名前」で1件に（同じ人が別端末で押しても増やさない）
     const seen = {}; const uniqReads = reads.filter(x => { const k2 = x.store + '|' + x.by; if (seen[k2]) return false; seen[k2] = 1; return true; });
-    return { likeN, likes, reads: uniqReads, cmts };
+    return { likeN, likes, offs, reads: uniqReads, cmts };
   }
   /* ---------- アプリの利用状況（2026-11-16 神田さん「店舗が活用している項目を全て出して状況を確認したい。ほとんど活用していない窓口はクローズするなり、検証するために見える化」）----------
      ① 提出・入力＝本部の端末が同期で受け取った行（この30日）を、振り分けのときに1回だけ数えて小さな表にする（USAGE_LS）。取込（usen・drive）と本部が書いた分は数えない
@@ -12652,6 +12670,10 @@
   const fbIsKz_ = (key) => /^kz\|/.test(String(key || ''));
   const fbStore_ = (key) => { const m = /^kz\|[^|]*\|(.+)$/.exec(String(key || '')); return m ? m[1] : (getRole() === 'hq' ? '*' : (visibleStores()[0] || '*')); };
   const fbAsHq_ = () => { try { return devViewAllowed() || getRole() === 'hq'; } catch (e) { return false; } };
+  /* ★2026-12-05 別の端末で押した自分の分も「押した」にする（同じ 店×名前 が記録にあれば）。お名前が無い端末は今までどおり端末の印だけ */
+  const fbMine_ = (list, key, noHq) => { const by = getUserName() || ''; if (!by) return false; const st = fbStore_(key), hq = !noHq && fbIsKz_(key) && fbAsHq_(); return (list || []).some(x => x.store === st && x.by === by && (noHq || !!x.hq === hq)); };
+  /* Codex（12/5）＝お名前があれば記録が先。端末の印は、記録に自分の操作（押した／取り消した）が1つも無いときだけ使う */
+  const fbLiked_ = (fb, key, mark) => !(getUserName() || '') || !fb ? !!mark : (fbMine_(fb.likes, key) || (!!mark && !fbMine_(fb.offs, key)));
   const fbLikedId_ = (key) => fbIsKz_(key) ? key + '#' + (fbAsHq_() ? 'hq:' : '') + (getUserName() || '') : key;
   let _kzFbMemo = null, _kzLikedMemo = null;   // Codex（11/16）＝「押した」印の控えも、1回の描画で1度だけ読む
   const kzFbReset_ = () => { _kzFbMemo = null; _kzLikedMemo = null; };
@@ -12667,7 +12689,7 @@
   const kzLikeWho_ = (fb) => fb.likes.map(x => (x.by || L({ ja:'名前なし', en:'(no name)', vi:'(không tên)' })) + (x.hq ? L({ ja:'（本部）', en:' (HQ)', vi:' (HQ)' }) : '')).join('、');
   const kzFbBlock_ = (r) => {
     const key = kzFbKey_(r); const fb = kzFb_(key);
-    const liked = !!(_kzLikedMemo || lsMap_(NEWS_LIKED_LS))[fbLikedId_(key)];
+    const liked = fbLiked_(fb, key, (_kzLikedMemo || lsMap_(NEWS_LIKED_LS))[fbLikedId_(key)]);
     return `
         <div class="l2" style="display:block;margin-top:6px">
           <button class="mini${liked ? ' pri' : ''}" data-nwlike="${esc(key)}"${liked ? ` title="${L({ ja:'もう一度押すと取り消し', en:'Tap again to undo', vi:'Bấm lại để bỏ' })}"` : ''}>👍 ${L({ ja:'いいね', en:'Like', vi:'Thích' })} <span class="nwlike-n">${fb.likeN}</span></button>
@@ -12686,8 +12708,8 @@
   const newsRow = (n) => {
     const key = String(n.t);
     const fb = newsFb(key);
-    const liked = !!lsMap_(NEWS_LIKED_LS)[key];
-    const readed = !!lsMap_(NEWS_READ_LS)[key];
+    const liked = fbLiked_(fb, key, lsMap_(NEWS_LIKED_LS)[key]);
+    const readed = !!lsMap_(NEWS_READ_LS)[key] || fbMine_(fb.reads, key, true);
     return `
     <div class="rep news-item">
       ${newsBadge(n.level)}

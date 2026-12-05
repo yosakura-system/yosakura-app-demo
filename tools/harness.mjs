@@ -5007,7 +5007,30 @@ console.log('== お知らせにコメント・いいね・確認（2026-09-08 �
     localStorage.setItem('yosakura_demo_reports', JSON.stringify(arr)); localStorage.setItem('yosakura_news_liked', JSON.stringify({ [nk]: { s:'*', b:'本部' } })); });
   location.hash = '#/app/news?x=likeoff3'; h = registry.app.innerHTML;
   ok(/class="mini pri" data-nwlike=/.test(h) && /もう一度押すと取り消し/.test(h) && !/data-nwlike="[^"]*" disabled/.test(h), 'いいね＝押した端末ではボタンが押せるまま（もう一度押すと取り消し）');
-  ok(/const prevLike = lsMap_\(NEWS_LIKED_LS\)\[likedId\]; const wasLiked = !!prevLike;/.test(code) && /wasLiked \? \{ by: who\.by, off: 1 \} : \{ by: who\.by \}/.test(code) && /if \(wasLiked\) lsMapDel_\(NEWS_LIKED_LS, likedId\); else lsMapSet_\(NEWS_LIKED_LS, likedId, \{ s: likeStore, b: likeBy \}\);/.test(code) && /const fbLikedId_ = \(key\) => fbIsKz_\(key\) \? key \+ '#' \+ \(fbAsHq_\(\) \? 'hq:' : ''\) \+ \(getUserName\(\) \|\| ''\) : key;/.test(code) && !/この端末では1回だけ/.test(code), 'ソース＝もう一度押すと off の行を送り、端末の印を外す（行は消さない）');
+    /* 2026-12-05 神田さん「自分がダブっていいねとかコメできないように」＝店×名前で1つ・同じ文面のコメントは1つ */
+  run(() => { seedNews('hq', 'all'); const arr = JSON.parse(localStorage.getItem('yosakura_demo_reports')); const nk = arr[0].item;
+    arr.push({ kind:'newslike', store:'*', item: nk, note: JSON.stringify({ by:'本部' }), photos:[], t: nt + 5 });      // 別の端末でもう一度押した分
+    arr.push({ kind:'newslike', store:S, item: nk, note: JSON.stringify({ by:'' }), photos:[], t: nt + 6 });             // お名前なし＝今までどおり1件ずつ
+    arr.push({ kind:'newslike', store:S, item: nk, note: JSON.stringify({ by:'' }), photos:[], t: nt + 7 });
+    arr.push({ kind:'newscmt', store:S, item: nk, note: JSON.stringify({ by:'ユン', body:'伝言板いいですね。使います！' }), photos:[], t: nt + 8 });
+    localStorage.setItem('yosakura_demo_reports', JSON.stringify(arr)); localStorage.setItem('yosakura_demo_uname', '本部'); localStorage.removeItem('yosakura_news_liked'); localStorage.removeItem('yosakura_news_readed'); });
+  location.hash = '#/app/news?x=dup1'; h = registry.app.innerHTML;
+  ok(/class="nwlike-n">4</.test(h) && /👍 いいね（4）：/.test(h) && (h.match(/本部・本部/g) || []).length === 1, '★12/5 同じ人が2台で押しても1つ（本部・本部は1回だけ）・お名前なしは1件ずつ（4）');
+  ok((h.match(/伝言板いいですね/g) || []).length === 1, '★12/5 同じ人の同じ文面のコメントは1つにまとめて出す');
+  ok(/class="mini pri" data-nwlike=/.test(h), '★12/5 別の端末で押した自分の分も「押した」になる（端末の印が無くても）');
+  run(() => { seedNews('hq', 'all'); const arr = JSON.parse(localStorage.getItem('yosakura_demo_reports')); const nk = arr[0].item;
+    arr.push({ kind:'newslike', store:'*', item: nk, note: JSON.stringify({ by:'本部' }), photos:[], t: nt + 5 });
+    arr.push({ kind:'newslike', store:S, item: nk, note: JSON.stringify({ by:'' }), photos:[], t: nt + 6 });
+    arr.push({ kind:'newslike', store:S, item: nk, note: JSON.stringify({ by:'' }), photos:[], t: nt + 7 });
+    arr.push({ kind:'newslike', store:'*', item: nk, note: JSON.stringify({ by:'本部', off: 1 }), photos:[], t: nt + 9 });
+    arr.push({ kind:'newsread', store:'*', item: nk, note: JSON.stringify({ by:'本部' }), photos:[], t: nt + 10 });
+    localStorage.setItem('yosakura_demo_reports', JSON.stringify(arr)); localStorage.setItem('yosakura_demo_uname', '本部'); localStorage.setItem('yosakura_news_liked', JSON.stringify({ [nk]: { s:'*', b:'本部' } })); localStorage.removeItem('yosakura_news_readed'); });   // Codex（12/5）＝端末の印が残っていても、記録の取り消しが先
+  location.hash = '#/app/news?x=dup2'; h = registry.app.innerHTML;
+  ok(/class="nwlike-n">3</.test(h) && !/本部・本部 ／|：本部・本部/.test(h.split('確認済み（')[0]) && !/class="mini pri" data-nwlike=/.test(h), '★12/5 2回押してあっても、取り消しは1回で消える（4→3・押していない表示に戻る）');
+  ok(!/data-nwread=/.test(h) && /✓ 確認済み/.test(h), '★12/5 別の端末で「確認しました」を押していたら、確認済みと出る');
+  run(() => { localStorage.removeItem('yosakura_demo_uname'); });
+  ok(/\(fbMine_\(fb\.likes, key\) \|\| \(!!mark && !fbMine_\(fb\.offs, key\)\)\)/.test(code) && /if \(!c\.by\) return true;/.test(code) && /if \(by && fbC\.cmts\.some/.test(code) && /nEl\.textContent = String\(fb1 \? fb1\.likeN :/.test(code) && /同じコメントは、すでに送っています/.test(code), '★12/5 ソース＝別の端末で押していたら取り消し・件数は数え直す・同じ文面のコメントは送らない');
+  ok(/const prevLike = lsMap_\(NEWS_LIKED_LS\)\[likedId\]; const wasLiked = fbLiked_\(fb0, key, prevLike\);/.test(code) && /wasLiked \? \{ by: who\.by, off: 1 \} : \{ by: who\.by \}/.test(code) && /if \(wasLiked\) lsMapDel_\(NEWS_LIKED_LS, likedId\); else lsMapSet_\(NEWS_LIKED_LS, likedId, \{ s: likeStore, b: likeBy \}\);/.test(code) && /const fbLikedId_ = \(key\) => fbIsKz_\(key\) \? key \+ '#' \+ \(fbAsHq_\(\) \? 'hq:' : ''\) \+ \(getUserName\(\) \|\| ''\) : key;/.test(code) && !/この端末では1回だけ/.test(code), 'ソース＝もう一度押すと off の行を送り、端末の印を外す（行は消さない）');
   // ③ 配線＝3操作とも行内の書き換え（全画面を作り直さない）
   const srcNW = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   ok(/dataset\.nwlike/.test(srcNW) && /dataset\.nwread/.test(srcNW) && /dataset\.nwcmt\)/.test(srcNW) && /dataset\.nwcmtsend/.test(srcNW), 'いいね・確認・コメントが配線されている');
@@ -8708,7 +8731,7 @@ console.log('== 2026-11-16 気づきに いいね・コメント／「みんな�
   ok(/const fbStore_ = \(key\) => \{ const m = \/\^kz\\\|\[\^\|\]\*\\\|\(\.\+\)\$\/\.exec/.test(code) && /const likeStore = fbStore_\(key\), likeBy = getUserName\(\) \|\| '';/.test(code) && /kind:'newscmt', store: fbStore_\(key\), item: key/.test(code), 'ソース＝気づきへの反応の store はその気づきの店（自店と本部にだけ届く・\'*\' にしない）');
   ok(/if \(fbHq\) likeNote\.hq = 1;/.test(code) && /cmtHq \? \{ body: text, by, hq: 1 \} : \{ body: text, by \}/.test(code) && /x\.store === o\.store && x\.by === o\.by && x\.hq === o\.hq/.test(code), 'ソース＝本部が押した・書いた分は note の hq で見分ける（取り消しも同じ区分の中で引く）');
   ok(/if \(!_kzFbMemo\) \{/.test(code) && /Promise\.resolve\(\)\.then\(kzFbReset_\)/.test(code), 'ソース＝一覧の描画で保存データを読むのは1回だけ（行ごとに読み直さない）');
-  ok(/_kzFbMemo = g; _kzLikedMemo = lsMap_\(NEWS_LIKED_LS\);/.test(code) && /const liked = !!\(_kzLikedMemo \|\| lsMap_\(NEWS_LIKED_LS\)\)\[fbLikedId_\(key\)\];/.test(code) && /if \(by && fbIsKz_\(key\)\) \{ try \{ kzFbReset_\(\); const lm = lsMap_\(NEWS_LIKED_LS\); document\.querySelectorAll\('\[data-nwlike\]'\)/.test(code), 'ソース＝「押した」印の控えも描画で1回だけ読む・コメントでお名前が変わったら表示中の印をその人の分に合わせる（Codex 11/16）');
+  ok(/_kzFbMemo = g; _kzLikedMemo = lsMap_\(NEWS_LIKED_LS\);/.test(code) && /const liked = fbLiked_\(fb, key, \(_kzLikedMemo \|\| lsMap_\(NEWS_LIKED_LS\)\)\[fbLikedId_\(key\)\]\);/.test(code) && /if \(by && fbIsKz_\(key\)\) \{ try \{ kzFbReset_\(\); const lm = lsMap_\(NEWS_LIKED_LS\); document\.querySelectorAll\('\[data-nwlike\]'\)/.test(code), 'ソース＝「押した」印の控えも描画で1回だけ読む・コメントでお名前が変わったら表示中の印をその人の分に合わせる（Codex 11/16）');
   { const gsrc = fs.readFileSync('C:/Users/Watar/OneDrive/ドキュメント/Claude Code/世桜/09_世桜アプリ_デモ/backend/認証.gs', 'utf8');
     ok(/var AUTH_PUBLIC_KINDS = \[[^\]]*\]/.test(gsrc) && !/AUTH_PUBLIC_KINDS = \[[^\]]*'newscmt'/.test(gsrc) && !/AUTH_PUBLIC_KINDS = \[[^\]]*'newslike'/.test(gsrc) && /return u\.stores\.indexOf\(String\(store\)\) !== -1;/.test(gsrc), '認証.gs＝newslike／newscmt は全店公開の一覧に無い＝store がその店の行は自店と本部にだけ返る'); }
   // ⑥ お知らせの反応はこれまでどおり（キーは数字・本部は '*'）
