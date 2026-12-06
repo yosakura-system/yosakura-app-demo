@@ -65,3 +65,12 @@ function プロパティ_未使用を消す() {
   Logger.log(done.length ? '消しました: ' + done.join(', ') : '消すものはありません');
   return done;
 }
+
+/* 2026-12-07 相談・通報を読める本部ID（神田さんの決定＝高原社長・増田さん・神田さん）。画面のプロパティ編集は保存が効かないことがあるのでコードから入れる。
+   本番ではコード.gs の末尾に同じ関数を置いて 12/7 04:49 に1回実行した（before=[] → after=[takahara,masuda,kanda]）。担当者を変えるときは、ここの値を直して実行する */
+function whistleReadersSet() {
+  var p = PropertiesService.getScriptProperties();
+  Logger.log("before=[" + (p.getProperty("WHISTLE_READERS") || "") + "]");
+  p.setProperty("WHISTLE_READERS", "takahara,masuda,kanda");
+  Logger.log("after=[" + p.getProperty("WHISTLE_READERS") + "]");
+}
