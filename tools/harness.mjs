@@ -6949,7 +6949,7 @@ console.log('== 2026-10-22 神田さん「棚卸マニュアルとか、すで�
   ok(/data-openurl="[^"]*yosakura-app-preview\/manual\/tanaoroshi_kantan\.pdf/.test(h) && /manual\/kasuhara\.pdf/.test(h) && !/drive\.google\.com/.test(h), '全店配布＝アプリの公開先 manual/ のPDF（ログイン不要）。店舗の画面にDriveのリンクは無い');
   ok(/提出物のルール/.test(h) && /manual\/teishutsu_kantan\.pdf/.test(h) && !/HACCP（衛生管理計画と記録）/.test(h) && !/表示ルール（総額表示/.test(h) && !/class="mchip/.test(h), '店舗には全店リリース済みだけ（11/10 提出物のルール Ver1.0 も同梱PDFで出る。現場テスト中・本部確認中・本部資料は出ない・札も無し）');
   const nStore = (h.match(/class="mrow" data-openurl="[^"]*yosakura-app-preview\/manual\//g) || []).length;
-  ok(nStore === 16 && /manual\/gaikokujin_kantan\.pdf/.test(h), '店舗に出る1枚マニュアル＝16本（12/3 閉店時の防犯 Ver1.0 を足した・11/23 管理系4本 Ver1.0 を足した・11/18 外国人就労ルール Ver1.0 を足した・棚卸1・防火1・カスハラ4＋11/9 リリースの情報管理・日報・7DAYS別紙＋11/10 提出物のルール）: ' + nStore);
+  ok(nStore === 17 && /manual\/gaikokujin_kantan\.pdf/.test(h), '店舗に出る1枚マニュアル＝17本（12/7 発注と在庫 Ver1.0 を足した・12/3 閉店時の防犯 Ver1.0 を足した・11/23 管理系4本 Ver1.0 を足した・11/18 外国人就労ルール Ver1.0 を足した・棚卸1・防火1・カスハラ4＋11/9 リリースの情報管理・日報・7DAYS別紙＋11/10 提出物のルール）: ' + nStore);
   ok(/data-openurl="[^"]*yosakura-app-preview\/manual\/bouka_kantan\.pdf/.test(h) && /防火・避難/.test(h), '防火・避難＝棚卸と同じ＝店舗にも manual/ のPDFで出る');
   ok(/manual\/joho_kantan\.pdf/.test(h) && /manual\/nippou_kantan\.pdf/.test(h) && /manual\/sevendays_besshi_kantan\.pdf/.test(h) && /日報の出し方と数字の直し方/.test(h), '2026-11-09 増田さんがリリースした3本（情報管理・日報・7DAYS別紙）＝店舗にも同梱PDFで出る（増田さん「アプリでもマニュアル確認できる」）');
   run(() => { setLS('staff', S, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); });
@@ -6958,10 +6958,10 @@ console.log('== 2026-10-22 神田さん「棚卸マニュアルとか、すで�
   location.hash = '#/app/manual'; h = registry.app.innerHTML;
   const nHq = (h.match(/class="mrow" data-openurl="[^"]*(drive\.google\.com\/file\/d\/|yosakura-app-preview\/manual\/)/g) || []).length;
   ok(nHq === 27 && /mchip--all">全店</.test(h) && /mchip--test">現場テスト中</.test(h) && /mchip--hq">本部確認中</.test(h) && /mchip--hqonly">本部資料</.test(h), '本部には全部（27本）を状態の札つきで（全店／現場テスト中／本部確認中／本部資料）: ' + nHq);
-  ok(/全店（18）/.test(h) && /現場テスト中（1）/.test(h) && /本部確認中（7）/.test(h) && /本部資料（1）/.test(h), '本部の並び＝状態ごとにまとめて件数つき（12/3 全店18・現場テスト中1・本部確認中7）');
+  ok(/全店（19）/.test(h) && /現場テスト中（1）/.test(h) && /本部確認中（6）/.test(h) && /本部資料（1）/.test(h), '本部の並び＝状態ごとにまとめて件数つき（12/7 全店19・現場テスト中1・本部確認中6）');
   ok(/状態はいる・いらないスプシのK列が正/.test(h), '本部向けの注記＝状態の正はいる・いらないスプシ');
   { const ids = (code.match(/st:'(?:all|test|hq|hqonly)'[^\n]*?id:'(1[A-Za-z0-9_-]{25,})'/g) || []).map(x => x.replace(/^.*id:'/, '').slice(0, -1)); ok(ids.length === 27 && new Set(ids).size === 27, 'ソース＝1枚マニュアルのDrive IDは27本すべて別（重複なし）: ' + ids.length); }
-  { const pdfs = (code.match(/pdf:'([a-z_]+\.pdf)'/g) || []).map(x => x.slice(5, -1)); const fsx = fs; ok(pdfs.length === 21 && pdfs.every(f => fsx.existsSync(new URL('../manual/' + f, import.meta.url))), '全店配布の18本＋アレルギー表3本（12/3 閉店時の防犯・11/18 外国人就労ルール・2026-10-22・11/3 防火・11/9 情報管理/日報/7DAYS別紙・11/10 提出物のルール）のPDFが manual/ に実在する: ' + pdfs.join(',')); }
+  { const pdfs = (code.match(/pdf:'([a-z_]+\.pdf)'/g) || []).map(x => x.slice(5, -1)); const fsx = fs; ok(pdfs.length === 22 && pdfs.every(f => fsx.existsSync(new URL('../manual/' + f, import.meta.url))), '全店配布の19本＋アレルギー表3本（12/7 発注と在庫・12/3 閉店時の防犯・11/18 外国人就労ルール・2026-10-22・11/3 防火・11/9 情報管理/日報/7DAYS別紙・11/10 提出物のルール）のPDFが manual/ に実在する: ' + pdfs.join(',')); }
 }
 
 console.log('== 2026-10-22 本部の見え方＝案Bの本部画面（神田さん「B案の本部画面を基準に」。10/20 の「準備中」は引退）==');
@@ -8976,6 +8976,8 @@ console.log('== 2026-11-20 見るだけのID（ユーテク用・増田さん／
   /* ★2026-12-03 閉店時の防犯 Ver1.0＝全店向け・同梱PDF／仕込み｜鰻 Ver1.1 */
   ok(g.includes('manual/heiten_bouhan_kantan.pdf') && u.includes('manual/heiten_bouhan_kantan.pdf') && /閉店時の防犯<\/b><span>Ver1\.0 ・ 12\/03 ・ 3枚＋店長が書く欄/.test(g) && fs.existsSync(new URL('../manual/heiten_bouhan_kantan.pdf', import.meta.url)), '12/3＝閉店時の防犯 Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
   ok(/仕込み｜鰻<\/b><span>Ver1\.1 ・ 12\/03 ・ 1枚/.test(u) && !/仕込み｜鰻<\/b><span>Ver1\.0/.test(u), '12/3＝仕込み｜鰻は Ver1.1・12/03 の表記（Ver1.0 の表記は残らない）');
+  /* ★2026-12-07 発注と在庫 Ver1.0＝全店向け・同梱PDF */
+  ok(g.includes('manual/hacchu_kantan.pdf') && u.includes('manual/hacchu_kantan.pdf') && /発注と在庫<\/b><span>Ver1\.0 ・ 12\/06 ・ 4枚＋店で書く表/.test(g) && fs.existsSync(new URL('../manual/hacchu_kantan.pdf', import.meta.url)), '12/7＝発注と在庫 Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
   run(() => { setLS('hq', 'all', 'ja'); });
 }
 
