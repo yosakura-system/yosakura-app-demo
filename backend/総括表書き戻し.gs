@@ -102,6 +102,7 @@ function skwb_isOurNote_(note) {
    総括表から取り込んだ行（src が usen 以外で入っているもの）は元が総括表なので書き戻さない */
 function skwb_rows_(stores, fromDate, withApp) {
   var sh = getSheet(); var last = sh.getLastRow(); var map = {};
+  var autoD = {}, autoUsed = {};   // ★2026-12-07 写真から読んだ伝票（店|日付 → 写真ごと）・日報で使った写真（店 → 写真）
   if (last < 2) return map;
   var vals = ((typeof 数字_全値_ === 'function') ? 数字_全値_() : sh.getRange(2, 1, last - 1, HEADERS.length).getValues());   // ★台帳も見る＝40日さかのぼる手動の書き戻しでも前月より前が欠けない（2026-10-24）
   for (var i = 0; i < vals.length; i++) {
@@ -118,9 +119,14 @@ function skwb_rows_(stores, fromDate, withApp) {
       if (gt >= ge.tGs) { ge.gs = gp.gained; ge.tGs = gt; }
       continue;
     }
+    if (kindRow === 'nouhindraft') { try { skwb_autoCollect_(vals[i], stores, fromDate, autoD); } catch (eA) {} continue; }   // ★2026-12-07 写真から読んだ伝票（自動で入れる店だけ）
     if (kindRow !== 'soukatsu') continue;
     var store = String(vals[i][3]); if (stores.indexOf(store) === -1) continue;
     var p; try { p = JSON.parse(vals[i][6] || '{}'); } catch (e) { continue; }
+    if (!p.src && p.date && skwb_autoStores_().indexOf(store) !== -1) {   // 日報で使った写真＝自動では入れない（二重にしない）。日ごとに最新の日報だけで数える（Codex 12/7）
+      var tU = Number(vals[i][1]) || 0, kU = store + '|' + p.date;
+      if (!autoUsed[kU] || tU >= autoUsed[kU].t) { var ph = {}; [p.slips, p.sups].forEach(function (a) { if (Array.isArray(a)) a.forEach(function (x) { if (x && x.photo) ph[x.photo] = true; }); }); autoUsed[kU] = { t: tU, ph: ph }; }
+    }
     if (!p.date || p.date < fromDate) continue;
     var kind = p.src === 'usen' ? 'usen' : !p.src ? 'app' : null;   // null＝総括表取込の行
     if (!kind || (kind === 'app' && !withApp)) continue;
@@ -140,6 +146,7 @@ function skwb_rows_(stores, fromDate, withApp) {
     if (e2.usenBase) ['sales', 'net', 'guests', 'cash', 'card', 'emoney', 'point', 'kake', 'disc', 'err', 'closeng'].forEach(function (x) { if (e2.usenBase[x] != null) m[x] = e2.usenBase[x]; else delete m[x]; });   // レジの項目は土台の値
     e2.usen = m;
   });
+  if (withApp) { try { skwb_autoAttach_(map, autoD, autoUsed); } catch (eB) { Logger.log('写真から自動で入れる伝票: ' + eB); } }   // アプリ分を止めている間は自動も止める
   return map;
 }
 
@@ -297,7 +304,8 @@ function skwb_実行_(書き込む, days, only) {
       if (e.usen && e.usen.pcty) skwb_cty_(e, vals, fmls, sh, book, day, store, 前回, 結果, 記録, 書き込む);
       else if (e.app && e.app.cty && typeof e.app.cty === 'object') skwb_cty_(e, vals, fmls, sh, book, day, store, 前回, 結果, 記録, 書き込む);   // ★レジの無い店＝日報の国別（2026-10-15）
       /* ★仕入の内訳（アプリ日報の納品書 slips）→ 仕入れ内訳の仕入先の行へ（2026-10-15） */
-      if (e.app && Array.isArray(e.app.slips) && e.app.slips.length && e.date >= String(getSetting_('SKWB_SLIPS_SINCE', '2026-10-16'))) skwb_slips_(e, vals, fmls, notes, sh, book, day, store, 前回, 結果, 記録, 書き込む);
+      var slipsAll = ((e.app && Array.isArray(e.app.slips)) ? e.app.slips : []).concat(e.autoSlips || []);   // ★2026-12-07 写真から自動で入れる伝票も合わせる
+      if ((slipsAll.length || skwb_autoStores_().indexOf(store) !== -1) && e.date >= String(getSetting_('SKWB_SLIPS_SINCE', '2026-10-16'))) skwb_slips_({ store: e.store, date: e.date, app: { slips: slipsAll } }, vals, fmls, notes, sh, book, day, store, 前回, 結果, 記録, 書き込む);
       /* ★消耗品金額（アプリ日報 supply）→ ＜消耗品内訳＞の空き行へ（当日計は内訳合計の式なので内訳に書く）2026-10-16 */
       if (e.app && skwb_num_(e.app.supply)) skwb_supply_(e, vals, fmls, notes, sh, book, day, store, 前回, 結果, 記録, 書き込む);
     });
@@ -482,7 +490,7 @@ var SKWB_WIDE_SINCE_DEFAULT = '2026-11-28';
 /* ★2026-11-28 浅草橋（神田さん「対応してください」）＝仕入先が カクヤス・フレッシュエージェント など、総括表の内訳に行の無い所ばかり。日別タブの行の名前は式（仕入台帳の見出し）なので、
    今までの決まりでは「止めた」になり、総括表にも PL にも届かない。11月は店が仕入を1件も入れていない（総括表が全部0）＝月の頭から広げても二重に数えない。
    店ごとの開始日＝ここに書いた店は、SKWB_WIDE_STORES の設定に関係なく広げる */
-var SKWB_WIDE_SINCE_BY_STORE = { '日本鰻世桜 浅草橋店': '2026-11-01' };
+var SKWB_WIDE_SINCE_BY_STORE = { '日本鰻世桜 浅草橋店': '2026-10-01' };   // ★2026-12-07 10月分も入れる（神田さん「10月分からシステムかえたらいけるんちゃうん」）。10月の仕入台帳は全部0円＝二重に数えない（12/7 確かめた）
 var SKWB_WIDE_ALC_RE = /大和屋|大洋商事|カクヤス/;
 var SKWB_WIDE_REST = 'その他（まとめ）';
 /* ★2026-11-28 本部から仕入れる分（増田さん 11:57「基本的に店舗で入力する形を想定。納品書をもとに金額を価格表から入れてもらう」）。
@@ -695,4 +703,72 @@ function skwb_api_(data) {
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try { return { ok: true, result: skwb_実行_(data.write === true, Number(data.days) || 40, only) }; }
   finally { lock.releaseLock(); }
+}
+
+/* ★2026-12-07 写真だけで仕入に入れる（浅草橋・神田さん「写真だけで数字読み取って金額に自動反映できるようにできないの」「できるだけ手間かけさせないように」）。
+   浅草橋は月に1回、請求書をまとめて撮る店。日報で「足す」を押さなくても、写真から読んだ伝票を仕入れ内訳へ書く。
+   書くのは「読み取りの合計が印字の合計と合った」伝票（conf 'high'）と、本部（世桜）の請求書を下で読み直して合計が合ったものだけ。
+   合わないもの（conf 'low'）は書かない＝これまでどおり日報の候補に出て、人が見て直して入れる（最後は人の目・2026-10-15）。
+   店が日報に入れた伝票（同じ写真）があれば、そちらだけを使う＝二重にしない。設定 SKWB_AUTO_OCR_STORES（JSON の配列）で店を足せる */
+var SKWB_AUTO_OCR_STORES_DEFAULT = ['日本鰻世桜 浅草橋店'];
+var SKWB_AUTO_OCR_CACHE_ = null;
+function skwb_autoStores_() {   // 設定は使うときに1回だけ読む（読み込みのたびに読まない）
+  if (SKWB_AUTO_OCR_CACHE_) return SKWB_AUTO_OCR_CACHE_;
+  var st = SKWB_AUTO_OCR_STORES_DEFAULT;
+  try { var raw = getSetting_('SKWB_AUTO_OCR_STORES', ''); if (raw) { var a = JSON.parse(String(raw)); if (Array.isArray(a)) st = a; } } catch (err) {}
+  return (SKWB_AUTO_OCR_CACHE_ = st);
+}
+function skwb_autoCollect_(row, stores, fromDate, autoD) {
+  var store = String(row[3]); if (stores.indexOf(store) === -1 || skwb_autoStores_().indexOf(store) === -1) return;
+  var raw = row[4]; var date = (raw && raw.getTime) ? Utilities.formatDate(raw, 'Asia/Tokyo', 'yyyy-MM-dd') : String(raw || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < fromDate) return;
+  var p; try { p = JSON.parse(row[6] || '{}'); } catch (e) { return; }
+  if (!p || p.src !== 'ocr') return;
+  var t = Number(row[1]) || 0; var key = (p.photo || String(row[0])) + (p.part ? '#' + String(p.part).split('/')[0] : '');
+  var d = autoD[store + '|' + date] || (autoD[store + '|' + date] = {});
+  if (!d[key] || t >= d[key]._t) d[key] = { _t: t, p: p };
+}
+function skwb_autoAttach_(map, autoD, autoUsed) {
+  Object.keys(autoD).forEach(function (k) {
+    var store = k.split('|')[0], date = k.split('|')[1]; var list = [];
+    var used = {}; Object.keys(autoUsed).forEach(function (kU) { if (kU.split('|')[0] === store) Object.keys(autoUsed[kU].ph).forEach(function (x) { used[x] = true; }); });
+    Object.keys(autoD[k]).forEach(function (key) {
+      var p = autoD[k][key].p; if (p.photo && used[p.photo]) return;
+      var v = String(p.v || '').trim(); if (!v) return;
+      if (/アスクル/.test(v)) return;   // 消耗品の仕入先＝仕入に入れない（日報では消耗品の並びへ移す・Codex 12/7）
+      var a8 = skwb_num_(p.a8) || 0, a10 = skwb_num_(p.a10) || 0;
+      if (/^本部/.test(v)) {   // 本部の請求書＝ロイヤリティ・BGM を除いて読み直す。印字の小計・合計と合ったときだけ。1枚に伝票が2つ（part）の写真は全文が混ざるので入れない
+        if (p.part) return;
+        var hq = null; try { hq = skwb_hqInvoice_(p.raw); } catch (eH) {} if (!hq) return; a8 = hq.a8; a10 = hq.a10;
+      }
+      else if (p.conf !== 'high') return;
+      if (!a8 && !a10) return;
+      list.push({ v: v, a8: a8, a10: a10, ret: !!p.ret, photo: p.photo || '', src: 'ocr-auto' });
+    });
+    if (!list.length) return;
+    var e = map[k] || (map[k] = { store: store, date: date, usen: null, app: null, tUsen: -1, tApp: -1, usenBase: null, usenX: null, tUsenX: -1, gs: null, tGs: -1 });
+    e.autoSlips = list;
+  });
+}
+/* 本部（世桜）の請求書を読み直す（2026-12-07）。請求書には仕入（鰻・タレ・和牛・梅酒・送料）のほかに、ロイヤリティと BGM 利用料（10%）が入っている。
+   消費税の額から 8%・10% の対象額を出し、10% からロイヤリティと BGM を引いた分を仕入とする。返す値は税込（a8・a10）。
+   8% と 10% の対象額の和が印字の小計と合わない（20円を超えてずれる）とき・ロイヤリティが読めないときは null＝書かない（人が見る） */
+function skwb_hqInvoice_(raw) {
+  var s = String(raw || '').normalize('NFKC').replace(/\r/g, '');
+  if (s.indexOf('ロイヤリティ') === -1) return null;
+  var lines = s.split('\n').map(function (x) { return x.replace(/\s+/g, ''); });
+  var num = function (x) { var m = String(x || '').match(/^¥?([\d,]+)-?$/); return m ? Number(m[1].replace(/,/g, '')) : null; };
+  var after = function (re, nth) {   // ラベルの行のあと、数字だけの行の nth 個目（1始まり）
+    for (var i = 0; i < lines.length; i++) if (re.test(lines[i])) { var c = 0; for (var j = i + 1; j < Math.min(lines.length, i + 8); j++) { var n = num(lines[j]); if (n != null) { c++; if (c === nth) return n; } } return null; }
+    return null; };
+  var tax10 = after(/^消費税\(10%\)$/, 1), tax8 = after(/^消費税\(8%\)$/, 1), sub = after(/^小計/, 1), total = after(/^合計/, 1);
+  var fixed = after(/^固定ロイヤリティ$/, 2), varr = after(/^売上連動ロイヤリティ$/, 2), bgm = after(/^BGM利用料$/, 2);
+  if (tax10 == null || tax8 == null || sub == null || total == null || fixed == null || varr == null) return null;
+  if (bgm == null && lines.some(function (x) { return /BGM/.test(x); })) return null;   // BGM の行があるのに金額が読めない＝書かない（Codex 12/7）
+  if (Math.abs(sub + tax10 + tax8 - total) > 3) return null;   // 印字の 小計＋税 が 合計 と合う
+  var base10 = Math.round(tax10 / 0.1), base8 = Math.round(tax8 / 0.08);
+  if (Math.abs(base10 + base8 - sub) > 20) return null;
+  var notBuy = fixed + varr + (bgm || 0);
+  if (base10 < notBuy) return null;
+  return { a8: base8 + tax8, a10: Math.round((base10 - notBuy) * 1.1), notBuy: notBuy };
 }
