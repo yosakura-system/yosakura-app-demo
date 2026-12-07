@@ -102,7 +102,9 @@ function skwb_isOurNote_(note) {
    総括表から取り込んだ行（src が usen 以外で入っているもの）は元が総括表なので書き戻さない */
 function skwb_rows_(stores, fromDate, withApp) {
   var sh = getSheet(); var last = sh.getLastRow(); var map = {};
-  var autoD = {}, autoUsed = {};   // ★2026-12-07 写真から読んだ伝票（店|日付 → 写真ごと）・日報で使った写真（店 → 写真）
+  var autoD = {}, autoUsed = {}, autoOld = {};   // ★2026-12-07 写真から読んだ伝票（店|日付 → 写真ごと）・日報で使った写真（店|日付 → 写真）・対象の日より前の日報の伝票
+  /* 月1回の請求書は、月末の日付で翌月20日ごろに上がる＝毎朝の書き戻し（直近3日）では拾えない。写真から自動で入れる店だけ、伝票は40日前まで見る（その日だけ書くので軽い） */
+  var autoFrom = (function () { var d = new Date(); d.setDate(d.getDate() - 40); var f = Utilities.formatDate(d, 'Asia/Tokyo', 'yyyy-MM-dd'); return f < fromDate ? f : fromDate; })();
   if (last < 2) return map;
   var vals = ((typeof 数字_全値_ === 'function') ? 数字_全値_() : sh.getRange(2, 1, last - 1, HEADERS.length).getValues());   // ★台帳も見る＝40日さかのぼる手動の書き戻しでも前月より前が欠けない（2026-10-24）
   for (var i = 0; i < vals.length; i++) {
@@ -119,13 +121,13 @@ function skwb_rows_(stores, fromDate, withApp) {
       if (gt >= ge.tGs) { ge.gs = gp.gained; ge.tGs = gt; }
       continue;
     }
-    if (kindRow === 'nouhindraft') { try { skwb_autoCollect_(vals[i], stores, fromDate, autoD); } catch (eA) {} continue; }   // ★2026-12-07 写真から読んだ伝票（自動で入れる店だけ）
+    if (kindRow === 'nouhindraft') { try { skwb_autoCollect_(vals[i], stores, autoFrom, autoD); } catch (eA) {} continue; }   // ★2026-12-07 写真から読んだ伝票（自動で入れる店だけ）
     if (kindRow !== 'soukatsu') continue;
     var store = String(vals[i][3]); if (stores.indexOf(store) === -1) continue;
     var p; try { p = JSON.parse(vals[i][6] || '{}'); } catch (e) { continue; }
     if (!p.src && p.date && skwb_autoStores_().indexOf(store) !== -1) {   // 日報で使った写真＝自動では入れない（二重にしない）。日ごとに最新の日報だけで数える（Codex 12/7）
       var tU = Number(vals[i][1]) || 0, kU = store + '|' + p.date;
-      if (!autoUsed[kU] || tU >= autoUsed[kU].t) { var ph = {}; [p.slips, p.sups].forEach(function (a) { if (Array.isArray(a)) a.forEach(function (x) { if (x && x.photo) ph[x.photo] = true; }); }); autoUsed[kU] = { t: tU, ph: ph }; }
+      if (!autoUsed[kU] || tU >= autoUsed[kU].t) { var ph = {}; [p.slips, p.sups].forEach(function (a) { if (Array.isArray(a)) a.forEach(function (x) { if (x && x.photo) ph[x.photo] = true; }); }); autoUsed[kU] = { t: tU, ph: ph }; autoOld[kU] = Array.isArray(p.slips) ? p.slips : []; }
     }
     if (!p.date || p.date < fromDate) continue;
     var kind = p.src === 'usen' ? 'usen' : !p.src ? 'app' : null;   // null＝総括表取込の行
@@ -146,7 +148,7 @@ function skwb_rows_(stores, fromDate, withApp) {
     if (e2.usenBase) ['sales', 'net', 'guests', 'cash', 'card', 'emoney', 'point', 'kake', 'disc', 'err', 'closeng'].forEach(function (x) { if (e2.usenBase[x] != null) m[x] = e2.usenBase[x]; else delete m[x]; });   // レジの項目は土台の値
     e2.usen = m;
   });
-  if (withApp) { try { skwb_autoAttach_(map, autoD, autoUsed); } catch (eB) { Logger.log('写真から自動で入れる伝票: ' + eB); } }   // アプリ分を止めている間は自動も止める
+  if (withApp) { try { skwb_autoAttach_(map, autoD, autoUsed, autoOld); } catch (eB) { Logger.log('写真から自動で入れる伝票: ' + eB); } }   // アプリ分を止めている間は自動も止める
   return map;
 }
 
@@ -304,7 +306,7 @@ function skwb_実行_(書き込む, days, only) {
       if (e.usen && e.usen.pcty) skwb_cty_(e, vals, fmls, sh, book, day, store, 前回, 結果, 記録, 書き込む);
       else if (e.app && e.app.cty && typeof e.app.cty === 'object') skwb_cty_(e, vals, fmls, sh, book, day, store, 前回, 結果, 記録, 書き込む);   // ★レジの無い店＝日報の国別（2026-10-15）
       /* ★仕入の内訳（アプリ日報の納品書 slips）→ 仕入れ内訳の仕入先の行へ（2026-10-15） */
-      var slipsAll = ((e.app && Array.isArray(e.app.slips)) ? e.app.slips : []).concat(e.autoSlips || []);   // ★2026-12-07 写真から自動で入れる伝票も合わせる
+      var slipsAll = ((e.app && Array.isArray(e.app.slips)) ? e.app.slips : (e.autoAppSlips || [])).concat(e.autoSlips || []);   // ★2026-12-07 写真から自動で入れる伝票も合わせる
       if ((slipsAll.length || skwb_autoStores_().indexOf(store) !== -1) && e.date >= String(getSetting_('SKWB_SLIPS_SINCE', '2026-10-16'))) skwb_slips_({ store: e.store, date: e.date, app: { slips: slipsAll } }, vals, fmls, notes, sh, book, day, store, 前回, 結果, 記録, 書き込む);
       /* ★消耗品金額（アプリ日報 supply）→ ＜消耗品内訳＞の空き行へ（当日計は内訳合計の式なので内訳に書く）2026-10-16 */
       if (e.app && skwb_num_(e.app.supply)) skwb_supply_(e, vals, fmls, notes, sh, book, day, store, 前回, 結果, 記録, 書き込む);
@@ -728,7 +730,7 @@ function skwb_autoCollect_(row, stores, fromDate, autoD) {
   var d = autoD[store + '|' + date] || (autoD[store + '|' + date] = {});
   if (!d[key] || t >= d[key]._t) d[key] = { _t: t, p: p };
 }
-function skwb_autoAttach_(map, autoD, autoUsed) {
+function skwb_autoAttach_(map, autoD, autoUsed, autoOld) {
   Object.keys(autoD).forEach(function (k) {
     var store = k.split('|')[0], date = k.split('|')[1]; var list = [];
     var used = {}; Object.keys(autoUsed).forEach(function (kU) { if (kU.split('|')[0] === store) Object.keys(autoUsed[kU].ph).forEach(function (x) { used[x] = true; }); });
@@ -746,7 +748,11 @@ function skwb_autoAttach_(map, autoD, autoUsed) {
       list.push({ v: v, a8: a8, a10: a10, ret: !!p.ret, photo: p.photo || '', src: 'ocr-auto' });
     });
     if (!list.length) return;
-    var e = map[k] || (map[k] = { store: store, date: date, usen: null, app: null, tUsen: -1, tApp: -1, usenBase: null, usenX: null, tUsenX: -1, gs: null, tGs: -1 });
+    var e = map[k];
+    if (!e) {   // 対象の日（直近）より前の日＝その日の仕入だけを書く。売上などほかの項目は触らない（日報の伝票は仕入として一緒に書く＝0に戻さないため）
+      e = map[k] = { store: store, date: date, usen: null, app: null, tUsen: -1, tApp: -1, usenBase: null, usenX: null, tUsenX: -1, gs: null, tGs: -1 };
+      e.autoAppSlips = (autoOld && autoOld[k]) || [];
+    }
     e.autoSlips = list;
   });
 }
