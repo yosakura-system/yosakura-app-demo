@@ -4531,6 +4531,17 @@
     const p0 = parseNote(rows[0].note) || {};
     return { q, qt, qd, by: p0.by || '', t: rows[0].t, dk: dateKeyOfItem(rows[0].item) };
   }
+  /* ★v554（2026-12-07 永井さん・牛カツ長堀橋「過去の在庫数をアプリで確認できますか」「棚卸と在庫数があっていたか確認したい」）
+     ＝「いまの在庫」のタブで、日を選ぶと、その日に提出された数が見られる。新しい画面・新しい保存は作らない（端末にある在庫の提出を読むだけ）。
+     同じ日に2回提出があれば、あとの提出が勝つ。その日に数えていない品目は「—」。選んだ日は端末に残さない（開き直すと「いまの在庫」に戻る） */
+  let _zkDay = '';
+  function zkDays_(store) { const s = {}; getZk('zaiko').forEach(r => { if (r.store === store) { const d = dateKeyOfItem(r.item); if (d) s[d] = true; } }); return Object.keys(s).sort().reverse(); }
+  function zkDayOf_(store, dk) {
+    const rows = getZk('zaiko').filter(r => r.store === store && dateKeyOfItem(r.item) === dk).sort((a, b) => a.t - b.t);
+    const q = Object.create(null); let by = '', t = 0;   // ★Codex（12/7）＝品目名が constructor などでも取り違えない
+    rows.forEach(r => { const p = parseNote(r.note) || {}; Object.keys(p.q || {}).forEach(n => { if (p.q[n] != null && p.q[n] !== '') q[n] = p.q[n]; }); if (p.by) by = p.by; t = r.t; });
+    return { q, by, t };
+  }
   function zkOrdered(store) {
     const o = {};
     getZk('zaikoorder').filter(r => r.store === store).forEach(r => { const p = parseNote(r.note) || {}; (p.items || []).forEach(n => { if (!o[n] || r.t > o[n]) o[n] = r.t; }); });
@@ -4628,16 +4639,26 @@
       else if (!l) body = `<div class="muted">${L({ ja:'まだ在庫数の入力がありません。', en:'No counts yet.', vi:'Chưa có số tồn.' })}</div>`;
       else {
         let cnt = 0;
+        const days = zkDays_(store); if (_zkDay && !days.includes(_zkDay)) _zkDay = '';
+        const dayRec = _zkDay ? zkDayOf_(store, _zkDay) : null;   // ★v554 過去の日を選んでいるとき＝その日の提出だけ
+        const src = dayRec ? dayRec.q : l.q;
+        const daySel = `<label class="fld"><span>${L({ ja:'見る日', en:'Day', vi:'Ngày' })}</span><select id="zk_day"><option value="">${esc(L({ ja:'いまの在庫（最後に数えた数）', en:'Current (last counted)', vi:'Hiện tại (lần đếm gần nhất)' }))}</option>${days.map(d => `<option value="${esc(d)}"${d === _zkDay ? ' selected' : ''}>${esc(d)}</option>`).join('')}</select></label>`;
         const rows = m.map((it, i) => {
-          const cur = l.q[it.n]; const has = cur != null && cur !== ''; if (has) cnt++;
+          const cur = src[it.n]; const has = cur != null && cur !== ''; if (has) cnt++;
           const below = has && it.std != null && it.std !== '' && Number(cur) < Number(it.std);
           const prev = m[i - 1]; const head = (it.g && (!prev || prev.g !== it.g)) ? `<div class="zk-grp" style="margin-top:${i ? 14 : 2}px">${esc(it.g)}</div>` : '';
           return `${head}<div class="zk-row${below ? ' low' : ''}" data-zknow="${esc(it.n)}"><div><b>${esc(it.n)}</b><br><span style="color:#6B635A">${L({ ja:'基準', en:'min', vi:'định mức' })} ${it.std != null && it.std !== '' ? esc(String(it.std)) + esc(it.u || '') : '—'}${zkOrdSmall_(it)}</span></div>
-            <div style="text-align:right;flex:none"><b style="font-size:18px">${has ? esc(String(cur)) : '—'}</b>${has ? `<small> ${esc(it.u || '')}</small>` : ''}<br><span style="color:#6B635A;font-size:12px">${has ? esc(l.qd[it.n] || '') : L({ ja:'未入力', en:'not counted', vi:'chưa đếm' })}</span></div></div>`;
+            <div style="text-align:right;flex:none"><b style="font-size:18px">${has ? esc(String(cur)) : '—'}</b>${has ? `<small> ${esc(it.u || '')}</small>` : ''}<br><span style="color:#6B635A;font-size:12px">${has ? (dayRec ? '' : esc(l.qd[it.n] || '')) : (dayRec ? L({ ja:'この日は未入力', en:'not counted that day', vi:'ngày đó chưa đếm' }) : L({ ja:'未入力', en:'not counted', vi:'chưa đếm' }))}</span></div></div>`;
         }).join('');
-        body = `<div class="hint" style="display:block">${L({ ja:'品目ごとに「最後に数えた数」と「数えた日」です。赤は基準を下回っている品目。数を直すときは「在庫数を入力」から。', en:'Last counted quantity and date per item. Red = below minimum. Fix counts in “Enter counts”.', vi:'Số đếm gần nhất và ngày đếm theo mặt hàng. Đỏ = dưới định mức.' })}</div>
+        /* その日に提出されたが、いまの品目一覧に無い名前（品目を直す前の名前など）＝黙って落とさず下に並べる */
+        const inM = Object.create(null); m.forEach(it => { inM[it.n] = true; });
+        const extra = dayRec ? Object.keys(dayRec.q).filter(n => !inM[n]) : [];
+        const extraHtml = extra.length ? `<div class="idlabel" style="margin-top:14px">${L({ ja:'いまの品目一覧に無い名前で提出された数', en:'Counted under names not in the current list', vi:'Tên không có trong danh sách hiện tại' })}</div><div class="zk-list">${extra.map(n => `<div class="zk-row"><div><b>${esc(n)}</b></div><div style="text-align:right;flex:none"><b style="font-size:18px">${esc(String(dayRec.q[n]))}</b></div></div>`).join('')}</div>` : '';
+        const dayT = dayRec && dayRec.t ? new Date(Number(dayRec.t)) : null;
+        const dayHint = dayRec ? `${esc(_zkDay)} ${L({ ja:'に提出された数です', en:'submitted counts', vi:'số đã gửi' })}${dayT ? `（${dayT.getMonth() + 1}/${dayT.getDate()} ${dayT.getHours()}:${String(dayT.getMinutes()).padStart(2, '0')}${dayRec.by ? ' ' + esc(dayRec.by) : ''}）` : ''}${L({ ja:'。見るだけで、赤はいまの基準を下回る品目です。', en:'. View only; red = below the current minimum.', vi:'. Chỉ xem; đỏ = dưới định mức hiện tại.' })}` : '';
+        body = `${daySel}<div class="hint" style="display:block">${dayRec ? dayHint : L({ ja:'品目ごとの「最後に数えた数」と「数えた日」で、赤は基準を下回っている品目です。数を直すときは「在庫数を入力」から。', en:'Last counted quantity and date per item; red = below minimum. Fix counts in “Enter counts”.', vi:'Số đếm gần nhất và ngày đếm theo mặt hàng. Đỏ = dưới định mức.' })}</div>
           <div class="idlabel">${L({ ja:'数が入っている品目', en:'Counted items', vi:'Đã đếm' })} ${cnt} / ${m.length}</div>
-          <div class="zk-list">${rows}</div>`;
+          <div class="zk-list">${rows}</div>${extraHtml}`;
       }
     } else if (tab === 'order') {
       const recent = Object.keys(zkPending_(store)).filter(n => !low.some(x => x.n === n));   // ★10/27 届くまで（基準以上の数えが来るまで）
@@ -14072,7 +14093,8 @@
       kcCalc();
     }
     // 在庫（2026-09-18）＝店舗の切替・在庫数の提出・品目の保存
-    const zkSt = document.getElementById('zk_store'); if (zkSt) zkSt.onchange = () => { try { localStorage.setItem(ZK_LS_STORE, zkSt.value); } catch (e) {} render(true); };
+    const zkDy = document.getElementById('zk_day'); if (zkDy) zkDy.onchange = () => { _zkDay = zkDy.value || ''; render(true); };   // ★v554 過去の日の在庫数
+    const zkSt = document.getElementById('zk_store'); if (zkSt) zkSt.onchange = () => { _zkDay = ''; try { localStorage.setItem(ZK_LS_STORE, zkSt.value); } catch (e) {} render(true); };
     const subZk = document.getElementById('submitZk');
     if (subZk) subZk.onclick = () => {
       if (isReadOnly_()) { toast(readOnlyMsg_()); return; }   // ★2026-11-20 見るだけのID＝控えにも入れない

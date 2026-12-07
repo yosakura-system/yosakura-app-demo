@@ -6097,6 +6097,29 @@ console.log('== 在庫（数と発注）＝2026-09-18 長堀橋の現場の声 =
     ok(/<b style="font-size:18px">1<\/b>/.test(rowOf('油')) && rowOf('油').indexOf(dk) > 0, '最新の提出の品目（油）は今日の数1と今日の日付');
     ok(/zk-row low/.test(rowOf('牛肉')) && !/zk-row low/.test(rowOf('パン粉')), '基準5を下回る牛肉は赤、パン粉10は赤くない');
     ok(/数が入っている品目 3 \/ 1\d</.test(hN), '数が入っている品目 3 / 12（登録3＋牛カツの器9＝入力の無い器は「—」）');
+    {
+      /* ★v554（2026-12-07 永井さん「過去の在庫数をアプリで確認できますか」）＝「いまの在庫」で日を選ぶと、その日に提出された数だけが出る */
+      ok(/id="zk_day"/.test(hN) && hN.indexOf(`<option value="${dkOld}"`) > 0 && hN.indexOf(`<option value="${dk}"`) > 0, '「見る日」に、提出のあった日が並ぶ');
+      ok(hN.indexOf(`<option value="${dk}"`) < hN.indexOf(`<option value="${dkOld}"`), '新しい日が上');
+      const sel = registry.zk_day; sel.value = dkOld; if (typeof sel.onchange === 'function') sel.onchange();
+      const hD = registry.app.innerHTML;
+      const rowD = (n) => { const i = hD.indexOf(`data-zknow="${n}"`); if (i < 0) return ''; const st = hD.lastIndexOf('<div class="zk-row', i); return hD.slice(st, hD.indexOf('</div></div>', i)); };
+      ok(/<b style="font-size:18px">2<\/b>/.test(rowD('牛肉')) && /<b style="font-size:18px">10<\/b>/.test(rowD('パン粉')), '選んだ日（7日前）の数＝牛肉2・パン粉10');
+      ok(/この日は未入力/.test(rowD('油')) && !/<b style="font-size:18px">1<\/b>/.test(rowD('油')), 'その日に数えていない油は「この日は未入力」（今日の数1を出さない）');
+      ok(hD.indexOf(dkOld + ' に提出された数です') > 0 && /見るだけで、赤はいまの基準/.test(hD), 'いつの数か・見るだけ、と出る');
+      ok(/数が入っている品目 2 \/ 1\d</.test(hD), 'その日に数が入っている品目は2');
+      const sel2 = registry.zk_day; sel2.value = ''; if (typeof sel2.onchange === 'function') sel2.onchange();
+      ok(/最後に数えた数/.test(registry.app.innerHTML) && !/に提出された数です/.test(registry.app.innerHTML), '「いまの在庫」に戻せる');
+      /* 品目を直す前の名前で提出された数も落とさない */
+      const countRen = { kind:'zaiko', store:S, item: dkOld, note: JSON.stringify({ q:{ '旧の名前の肉':7 }, by:'小林' }), photos:[], t: t0 - 7 * 86400e3 + 60e3 };
+      run(() => { setLS('staff', S, 'ja'); localStorage.setItem('yosakura_demo_reports', JSON.stringify([master, countOld, countRen, countNew])); localStorage.setItem('yosakura_zk_tab', 'now'); });
+      location.hash = '#/app/kyou'; location.hash = '#/app/zaiko';
+      const sel3 = registry.zk_day; sel3.value = dkOld; if (typeof sel3.onchange === 'function') sel3.onchange();
+      const hE = registry.app.innerHTML;
+      ok(/いまの品目一覧に無い名前で提出された数/.test(hE) && /<b>旧の名前の肉<\/b>/.test(hE) && /小林/.test(hE), 'いまの一覧に無い名前の数も下に出る・あとの提出の人の名前');
+      ok(/<b style="font-size:18px">2<\/b>/.test(hE), '同じ日の前の提出の数（牛肉2）も残る');
+      const sel4 = registry.zk_day; sel4.value = ''; if (typeof sel4.onchange === 'function') sel4.onchange();
+    }
     run(() => { setLS('staff', S, 'ja'); localStorage.setItem('yosakura_demo_reports', JSON.stringify([master, countOld, countNew])); localStorage.setItem('yosakura_zk_tab', 'order'); });
     location.hash = '#/app/kyou'; location.hash = '#/app/zaiko'; const hO = registry.app.innerHTML;
     ok(/<b>牛肉<\/b>/.test(hO) && /<b>油<\/b>/.test(hO), '発注リスト＝前の提出で基準割れの牛肉も、今日の油も両方出る（最新1件だけを見ない）');
