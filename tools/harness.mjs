@@ -1536,8 +1536,15 @@ console.log('== 日報を総括表 Ver.2.6 に合わせる（現金/カード・
   ok(!/>現金売上<\/span>/.test(sk) && !/>カード売上<\/span>/.test(sk) && /id="sk_posnote"/.test(sk), '現金・カードはアプリで入力しない（レジ／総括表から入る・2026-10-15）');
   ok(/昼のみ売上/.test(sk) && /消耗品金額/.test(sk) && /仕入 食材（税込・8%）/.test(sk) && /仕入 合計（税抜・自動計算）/.test(sk), '昼のみ売上・消耗品・当日仕入（税込3欄＋税抜合計）が入力できる');
   ok(/過不足（現金）の理由/.test(sk), '過不足の理由が書ける（金額だけでは後から分からないため）');
-  ok(!/お客様の内訳（国別・組数／人数）/.test(sk) && !/sk_cty_jp_g/.test(sk) && /国別・口コミは自動で入ります/.test(sk),
+  ok(!/お客様の内訳（国別・組数／人数）/.test(sk) && !/id="sk_ctygrid"/.test(sk) && /国別・口コミは自動で入ります/.test(sk),
      '国別の入力欄は無い＝レジの客層（国籍）から総括表へ（2026-10-15 神田さん「レジ客層が主・転記するだけ」）');
+  /* ★2026-12-08 原さん（心斎橋）＝締めのときに「レジに入れられなかったお客様」を足す（来店経路＋国籍・折りたたみ・任意） */
+  { const box = (sk.match(/<details class="pb-nipmore" id="sk_addbox">[\s\S]*?<\/details>/) || [''])[0];
+    ok(/レジに入れられなかったお客様/.test(box) && /id="sk_rt_0"/.test(box) && /AI検索/.test(box) && /sk_cty_jp_g/.test(box) && /レジの分に足して集計/.test(box),
+       'USEN の店＝「レジに入れられなかったお客様」に来店経路（AI検索を含む）と国籍の欄（レジの分に足す）'); }
+  { const fj = renderView('soukatsu', 'manager', '日本鰻世桜 富士山店', 'ja'); const box = (fj.match(/<details class="pb-nipmore" id="sk_addbox">[\s\S]*?<\/details>/) || [''])[0];
+    ok(/id="sk_rt_0"/.test(box) && !/sk_cty_jp_g/.test(box) && (fj.match(/id="sk_cty_jp_g"/g) || []).length === 1,
+       'USEN 以外の店＝来店経路だけ（国籍は上の国別の欄が全数・欄が2つにならない）'); }
   ok(!/sk_cty_new_g/.test(sk) && !/>フード金額<\/span>/.test(sk) && /<input type="hidden" id="sk_foodamt">/.test(sk), '新規・リピート・フード/ドリンク金額の欄も無い（レジから）');
   ok(!/鰻の使用尾数/.test(sk), '鰻を扱わない店舗には、鰻の使用尾数を出さない');
   ok(/鰻の使用尾数/.test(renderView('soukatsu', 'manager', S_UNAGI, 'ja')), '鰻の店舗にだけ、使用尾数が出る');
@@ -4230,6 +4237,14 @@ console.log('== 日報の累計＝当日だけ入れれば自動で足し上が�
   skTipFill_(doc); doc.getElementById('submitSk').onclick();
   const last3 = JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').pop();
   ok(last3 && last3.cancelt === '2000', '提出データに当日キャンセルが入る');
+  /* ★2026-12-08 レジに入れられなかったお客様＝来店経路（区分名はレジと同じ）・国籍（USEN の店は ctyAdd＝レジに足す分） */
+  if (doc.getElementById('sk_rt_1') && doc.getElementById('sk_cty_kr_g')) {
+    doc.getElementById('sk_rt_1').value = '２'; doc.getElementById('sk_rt_0').value = '1'; doc.getElementById('sk_cty_kr_g').value = '1'; doc.getElementById('sk_cty_kr_p').value = '3';
+    skTipFill_(doc); doc.getElementById('submitSk').onclick();
+    const lr = JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').pop();
+    ok(lr && lr.route && lr.route['AI検索'] === 2 && lr.route['Google'] === 1 && Object.keys(lr.route).length === 2 && lr.cty.kr.g === 1 && lr.cty.kr.p === 3 && lr.ctyAdd === undefined,
+       '締めで足した来店経路（全角の数字も）と国籍が日報に保存される（本店＝USEN 以外なので国籍は全数・ctyAdd なし）', JSON.stringify(lr && { route: lr.route, cty: lr.cty, ctyAdd: lr.ctyAdd, store: lr.store }));
+  } else ok(false, '「レジに入れられなかったお客様」の欄が日報に無い');
   { const n0 = JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').length;
     doc.getElementById('sk_tipt').value = ''; doc.getElementById('submitSk').onclick();
     ok(JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').length === n0, 'チップが空なら提出しない（必須・無い日は0＝2026-10-18 神田さん）'); }

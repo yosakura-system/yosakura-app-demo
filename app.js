@@ -2881,7 +2881,7 @@
         if (r.pcty && typeof r.pcty === 'object') Object.keys(r.pcty).forEach(nm => { const c = r.pcty[nm] || {}; const s = sum[nm] = sum[nm] || { g:0, p:0 }; s.g += Number(c.g) || 0; s.p += Number(c.p) || 0; });
         else if (r.cty && typeof r.cty === 'object') SK_COUNTRIES.forEach(cn => { const c = r.cty[cn.k]; if (!c) return; const nm = L(cn.t); const s = sum[nm] = sum[nm] || { g:0, p:0 }; s.g += Number(c.g) || 0; s.p += Number(c.p) || 0; }); };
       /* 店ごと＝その日のUSENの行（pcty）、無ければ整えた行（手入力の cty）。全店＝店ごとに同じ判定をして足す */
-      dl.forEach(d => stores.forEach(s => { const u = pctyBy[s + '||' + d]; if (u) { addCty(u); return; } const r = stores.length <= 1 ? byDate[d] : getSk().find(x => x && x.store === s && x.date === d); if (r && r.cty) addCty(r); }));
+      dl.forEach(d => stores.forEach(s => { const u = pctyBy[s + '||' + d]; if (u) { addCty(u); const ra = getSk().find(x => x && x.store === s && x.date === d && x.ctyAdd && !x.src); if (ra && ra.cty) addCty({ cty: ra.cty }); return; } const r = stores.length <= 1 ? byDate[d] : getSk().find(x => x && x.store === s && x.date === d); if (r && r.cty) addCty(r); }));
       const rows = Object.keys(sum).map(nm => ({ nm, g: sum[nm].g, p: sum[nm].p })).filter(x => x.g || x.p).sort((a, b) => (b.p || b.g) - (a.p || a.g));
       rows.forEach(x => { g += x.g; p += x.p; });
       const mx = Math.max(1, ...rows.map(x => x.p || x.g));
@@ -3813,6 +3813,17 @@
   }).join(''); };
   /* ★レジの無い店の日報＝売上関連と国別の欄（2026-10-15）。欄の並びは総括表の日別タブと同じ
      ★2026-11-09 売上まわり（sk_posgrid）はレジ取込の無い店だけ（skNoRegi_）。フード/ドリンク（sk_fdgrid）と国別（sk_ctygrid）は USEN 以外の店（skNoUsen_）＝本店・日本鰻 長堀橋・富士山にも出す */
+  /* ★2026-12-08 レジに入れられなかったお客様（締めのときに足す・任意）。USEN の店＝来店経路と国籍（レジの分に足す）／USEN 以外の店＝来店経路だけ（国籍は上の国別の欄が全数） */
+  const skAddGuestHtml_ = (store) => {
+    const noUsen = skNoUsen_(store);
+    const ctyIn = (cn) => `<label class="fld"><span>${L(cn.t)}</span><div style="display:flex;gap:6px"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_g" placeholder="${L({ ja:'組', en:'grp', vi:'nhóm' })}" style="min-width:0"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_p" placeholder="${L({ ja:'人', en:'ppl', vi:'người' })}" style="min-width:0"></div></label>`;
+    return `<details class="pb-nipmore" id="sk_addbox"><summary>${L({ ja:'レジに入れられなかったお客様（締めのときに足す・任意）', en:'Guests not entered at the register (add at closing, optional)', vi:'Khách chưa nhập vào két (thêm khi đóng ca, tùy chọn)' })}</summary>
+      <p class="hint" style="display:block;margin:6px 0 8px">${noUsen ? L({ ja:'※ 会計のときにレジへ入れられなかった分だけ、来店経路を組数で入れてください。', en:'Enter only the groups not entered at the register.', vi:'Chỉ nhập số nhóm chưa nhập vào két.' }) : L({ ja:'※ 会計のときにレジへ入れられなかった分だけ入れてください。レジの分に足して集計します。', en:'Enter only what was not entered at the register. It is added to the register counts.', vi:'Chỉ nhập phần chưa nhập vào két. Sẽ cộng vào số của két.' })}</p>
+      <div class="idlabel">${L({ ja:'来店経路（組数）', en:'How they found us (groups)', vi:'Nguồn khách (nhóm)' })}</div>
+      <div class="sk-grid" id="sk_rtgrid">${SK_ROUTES.map((r, i) => `<label class="fld"><span>${L(r.t)}</span><input type="text" inputmode="numeric" id="sk_rt_${i}" placeholder="${L({ ja:'組', en:'grp', vi:'nhóm' })}"></label>`).join('')}</div>
+      ${noUsen ? '' : `<div class="idlabel" style="margin-top:10px">${L({ ja:'国籍（組数／人数）', en:'Country (groups / people)', vi:'Quốc gia (nhóm / người)' })}</div><div class="sk-grid" id="sk_ctyaddgrid">${SK_COUNTRIES.map(ctyIn).join('')}</div>`}
+    </details>`;
+  };
   const skPosGridHtml_ = (store) => `
         ${skNoRegi_(store) ? `<div class="idlabel" style="margin-top:6px">${L({ ja:'売上（レジの日計から）', en:'Sales (from the register report)', vi:'Doanh thu (từ báo cáo máy tính tiền)' })}</div>
         <div class="sk-grid" id="sk_posgrid">
@@ -3952,6 +3963,7 @@
     const fdGrid = noUsen ? g('sk_fdgrid') : null;
     const ctyLbl = noUsen && g('sk_ctygrid') ? g('sk_ctygrid').previousElementSibling : null;
     const ctyGrid = noUsen ? g('sk_ctygrid') : null;
+    const addBox = g('sk_addbox');   // ★2026-12-08 レジに入れられなかったお客様＝国別の直後（「ほかの項目」に埋めない）
     const slipHead = document.createElement('div'); slipHead.className = 'pb-sec'; slipHead.innerHTML = `<h2>${L({ja:'今日の納品書',en:'Today’s delivery slips',vi:'Phiếu giao hàng hôm nay'})}</h2><small>${L({ja:'撮れば自動で読みます',en:'Photos are read automatically',vi:'Chụp là tự đọc'})}</small>`;
     const nm = (() => { try { return getMasters(store).find(m => m.id === 'nouhin' && appliesToStore(m, store)); } catch (e) { return null; } })();
     /* ★2026-10-20 原さん（心斎橋）「納品書をスキャンして入稿するやり方が分からない」＝撮るボタンが提出物「納品書の写真」のある店（長堀橋）にしか出ていなかった。
@@ -3966,12 +3978,12 @@
     const kt = g('sk_kintai');
     if (kt) { kt.className = 'pb-nipmore'; kt.removeAttribute('style'); }   // 「ほかの項目」と同じ形
     if (kt && kt.querySelector('summary')) kt.querySelector('summary').textContent = L({ ja:'勤怠を入れる（任意・総括表に自動で入ります）', en:'Attendance (optional, goes to the summary sheet)', vi:'Chấm công (tùy chọn, tự vào bảng tổng kết)' });
-    const placed = new Set([h3, pos, g('sk_editnote'), g('sk_datenote'), dateGrid, salesLbl, salesGrid, fdLbl, fdGrid, ctyLbl, ctyGrid, slip, memo, kt, submit, after, errL, errAmtL, lossAmtL, lossNoteL].filter(Boolean));   // errL/errAmtL＝レジ誤差の枠へ移した（直下の子だった店で「ほかの項目」へ戻らないように・Codex A6）
+    const placed = new Set([h3, pos, g('sk_editnote'), g('sk_datenote'), dateGrid, salesLbl, salesGrid, fdLbl, fdGrid, ctyLbl, ctyGrid, addBox, slip, memo, kt, submit, after, errL, errAmtL, lossAmtL, lossNoteL].filter(Boolean));   // errL/errAmtL＝レジ誤差の枠へ移した（直下の子だった店で「ほかの項目」へ戻らないように・Codex A6）
     kids.forEach(k => { if (!placed.has(k)) more.appendChild(k); });
     if (dateGrid) dbox.appendChild(dateGrid);
     if (h3) h3.textContent = L({ ja:'日報', en:'Daily report', vi:'Báo cáo ngày' });
     if (g('sk_datenote')) g('sk_datenote').style.display = 'none';   // 日付は上の札に出す（二重にしない）
-    const order = [h3, pos, g('sk_editnote'), g('sk_datenote'), dbox, auto, tipBox, errBox, salesLbl, salesGrid, fdLbl, fdGrid, ctyLbl, ctyGrid, slipHead, shoot, slip, lossBox, memo, kt, more, submit, after].filter(Boolean);
+    const order = [h3, pos, g('sk_editnote'), g('sk_datenote'), dbox, auto, tipBox, errBox, salesLbl, salesGrid, fdLbl, fdGrid, ctyLbl, ctyGrid, addBox, slipHead, shoot, slip, lossBox, memo, kt, more, submit, after].filter(Boolean);
     order.forEach(el => form.appendChild(el));
     const draw = () => { const a = g('pbn_auto'); if (a) a.innerHTML = pbNipAutoHtml_(); };
     draw();
@@ -7583,6 +7595,7 @@
           ${skNoRegi_(vis[0]) ? '' : '<input type="hidden" id="sk_sales"><input type="hidden" id="sk_guests">'}
         </div>
         ${skNoUsen_(vis[0]) ? skPosGridHtml_(vis[0]) : ''}
+        ${skAddGuestHtml_(vis[0])}
         <div class="stat-row" style="margin:2px 0 10px;display:none">
           <div class="stat"><div class="n" id="sk_avg">¥0</div><div class="k">${L({ja:'客単価（自動計算）',en:'Per guest (auto)',vi:'BQ/khách (tự động)'})}</div></div>
           <div class="stat"><div class="n" id="sk_rate">—</div><div class="k">${L({ja:'到達度（自動計算）',en:'To goal (auto)',vi:'Đạt mục tiêu (auto)'})}</div></div>
@@ -8334,6 +8347,20 @@
     { k:'new', t:{ ja:'新規', en:'New', vi:'Mới' } },
     { k:'rep', t:{ ja:'リピート', en:'Repeat', vi:'Quay lại' } }
   ];
+  /* ★2026-12-08 原さん（心斎橋）「締めのときにアプリで流入経路を入れられれば一番効率的」＝会計のときレジへ入れられなかった分を日報で足す。
+     k＝レジ（USEN 客層「来店経路」）と同じ名前＝レジの組数とそのまま足せる。区分の統一（12/4 構築MTG 13）が決まったらここを合わせる */
+  const SK_ROUTES = [
+    { k:'Google', t:{ ja:'Google', en:'Google', vi:'Google' } },
+    { k:'AI検索', t:{ ja:'AI検索', en:'AI search', vi:'Tìm bằng AI' } },
+    { k:'SNS（Instagram等）', t:{ ja:'SNS（Instagramなど）', en:'SNS (Instagram etc.)', vi:'MXH (Instagram…)' } },
+    { k:'Tiktok', t:{ ja:'TikTok', en:'TikTok', vi:'TikTok' } },
+    { k:'NAVER', t:{ ja:'NAVER', en:'NAVER', vi:'NAVER' } },
+    { k:'TripAdvisor', t:{ ja:'TripAdvisor', en:'TripAdvisor', vi:'TripAdvisor' } },
+    { k:'紹介・口コミ', t:{ ja:'紹介・口コミ', en:'Referral', vi:'Giới thiệu' } },
+    { k:'ホテル', t:{ ja:'ホテル', en:'Hotel', vi:'Khách sạn' } },
+    { k:'ウォークイン', t:{ ja:'ウォークイン', en:'Walk-in', vi:'Khách vãng lai' } },
+    { k:'その他', t:{ ja:'その他', en:'Other', vi:'Khác' } }
+  ];
   // r.cty = { jp:{g:組数,p:人数}, ... }。入力のあるものだけ持つ（空の国は保存しない）
   const ctyOf = (r) => (r && typeof r.cty === 'object' && r.cty) ? r.cty : {};
   // 合計は「国」だけを足す。新規・リピートは同じお客様を別の見方で数えたものなので、
@@ -8361,7 +8388,7 @@
         ${flds.map(f => `<div class="dcell${hasVal(r[f.k]) ? '' : ' off'}"><span class="dk">${esc(L(f.t))}${(r.auto && r.auto[f.k]) ? L({ ja:'（自動）', en:' (auto)', vi:' (tự động)' }) : ''}</span><b class="dv">${hasVal(r[f.k]) ? skFmtVal(f.f, r[f.k]) : '—'}</b></div>`).join('')}
       </div>
       ${Object.keys(ctyOf(r)).length ? `
-        <div class="idlabel" style="margin-top:14px">${L({ ja:'お客様の内訳（国別）', en:'Guests by country', vi:'Khách theo quốc gia' })}
+        <div class="idlabel" style="margin-top:14px">${r.ctyAdd ? L({ ja:'レジに足したお客様（国別）', en:'Guests added to the register (by country)', vi:'Khách cộng thêm vào két (theo quốc gia)' }) : L({ ja:'お客様の内訳（国別）', en:'Guests by country', vi:'Khách theo quốc gia' })}
           <span class="muted">　${L({ ja:'合計', en:'total', vi:'tổng' })} ${ctySum(r, 'g')}${L({ ja:'組', en:' grp', vi:' nhóm' })} ・ ${ctySum(r, 'p')}${L({ ja:'名', en:' ppl', vi:' người' })}</span></div>
         <div class="dgrid">
           ${SK_COUNTRIES.concat(SK_VISITKIND).filter(cn => ctyOf(r)[cn.k]).map(cn => {
@@ -14931,6 +14958,7 @@
           SK_COUNTRIES.concat(SK_VISITKIND).forEach(cn => {
             ['g', 'p'].forEach(x => { const el = byId('sk_cty_' + cn.k + '_' + x); if (el) el.value = ''; });
           });
+          SK_ROUTES.forEach((r, i) => { const el = byId('sk_rt_' + i); if (el) el.value = ''; });
           skSupAuto_ = false; skSupApply_();   // 欄を空にしたあと、消耗品の並びの合計を入れ直す
           cumUpd();   // 選び直した日の累計を入れ直す
           return;
@@ -14947,6 +14975,7 @@
             SK_COUNTRIES.concat(SK_VISITKIND).forEach(cn => {
               ['g', 'p'].forEach(x => { const el = byId('sk_cty_' + cn.k + '_' + x); if (el) el.value = ''; });
             });
+            SK_ROUTES.forEach((r, i) => { const el = byId('sk_rt_' + i); if (el) el.value = ''; });
           }
           set('sk_sales', rec.sales); set('sk_guests', rec.guests);
           /* ★USENレジの行は、レジが持つ項目（純売上・現金・カード・値引き）も下書きに入れる（2026-10-07 勉強会のスクショで確認＝
@@ -14966,6 +14995,7 @@
           const c = (rec.cty && typeof rec.cty === 'object') ? rec.cty[cn.k] : null;
           set('sk_cty_' + cn.k + '_g', c ? c.g : ''); set('sk_cty_' + cn.k + '_p', c ? c.p : '');
         });
+        SK_ROUTES.forEach((r, i) => set('sk_rt_' + i, (rec.route && rec.route[r.k]) ? rec.route[r.k] : ''));
         skSupApply_();   // 保存してあった金額を戻したあと、消耗品の内訳があればその合計にそろえる（Codex#6）
         if (note) {
           note.textContent = L({
@@ -15128,8 +15158,11 @@
           if (g || p) o[cn.k] = { g: Number(g) || 0, p: Number(p) || 0 };
           return o;
         }, {}),
+        // ★2026-12-08 レジに入れられなかった来店経路（組数・入れた区分だけ）。名前はレジと同じ＝本部の集計でレジの組数に足す
+        route: SK_ROUTES.reduce((o, r, i) => { const n = Number(String(v('sk_rt_' + i) || '').normalize('NFKC')) || 0; if (n > 0) o[r.k] = n; return o; }, {}),
         by: submitterLabel(), t: Date.now()
       };
+      if (!skNoUsen_(rec.store) && Object.keys(rec.cty || {}).length) rec.ctyAdd = 1;   // ★2026-12-08 USEN の店の国籍＝レジの分に足す分（総括表へはレジ＋この分を書く）
       if (skNoRegi_(rec.store)) { rec.emoney = v('sk_emoney'); rec.kake = v('sk_kake'); }   // ★レジの無い店＝売上関連は日報の値がそのまま総括表へ（2026-10-15）
       else { SK_POS_FIELDS.forEach(k => { delete rec[k]; }); rec.posWait = true; }   // ★2026-11-09 レジ取込のある10店＝売上まわりは持たない（フード/ドリンク・国別は USEN 以外の3店の入力が残る）
       { const kt = Array.from({ length: SK_KT_ROWS }, (_, i) => ({ n: v(`sk_kt${i}_n`), s: v(`sk_kt${i}_s`), e: v(`sk_kt${i}_e`) })).filter(k => k.n && (k.s || k.e));

@@ -220,7 +220,7 @@ function aggRebuild() {
   var extras = {};
   Object.keys(byDay).forEach(function (k) {
     Object.keys(byDay[k].p).forEach(function (key) {
-      if (!known[key] && key !== 'date' && key !== 'src' && key !== 'cty' && key !== 'usenCode' && key !== 'slips' && key !== 'sups') extras[key] = 1;   // slips＝納品書ごとの内訳（JSONのまま出さない）
+      if (!known[key] && key !== 'date' && key !== 'src' && key !== 'cty' && key !== 'route' && key !== 'ctyAdd' && key !== 'usenCode' && key !== 'slips' && key !== 'sups') extras[key] = 1;   // slips＝納品書ごとの内訳（JSONのまま出さない）
     });
   });
   var exKeys = Object.keys(extras).sort();
@@ -260,6 +260,26 @@ function aggRebuild() {
   });
   var oldUsenTab = ss.getSheetByName('USENレジ_日別'); if (oldUsenTab && !ss.getSheetByName('レジ_日別')) oldUsenTab.setName('レジ_日別');   // 旧名のタブを改名（IMPORTRANGE の参照先が切れないよう消さずに名前だけ）
   aggWrite_(ss, 'レジ_日別', ['日付', '店舗', 'レジ', '売上（税込）', '純売上', '客数', '現金', 'クレジット', '電子マネー', 'ポイント', '値引き', 'レジ誤差', '店舗コード', '取込日時'], usenRows);
+
+  /* --- ①'' 来店経路_日別（2026-12-08）＝レジの来店経路（伝票明細の集計 proute）＋日報で足した分（route＝レジに入れられなかったお客様）。店×日×区分で1行 --- */
+  var rtReg = {}, rtApp = {};
+  recs.forEach(function (x) {
+    if (x.kind !== 'soukatsu' || !x.p.date) return;
+    var key = x.store + '|' + aggDate_(x.p.date);
+    if (x.p.src === 'usen') { if (x.p.proute && typeof x.p.proute === 'object' && (!rtReg[key] || x.t >= rtReg[key].t)) rtReg[key] = { t: x.t, r: x.p.proute }; }
+    else if (!x.p.src) { if (!rtApp[key] || x.t >= rtApp[key].t) rtApp[key] = { t: x.t, r: (x.p.route && typeof x.p.route === 'object') ? x.p.route : {} }; }   // 日報は最新の1本（直して0にした日も反映）
+  });
+  var rtRows = [];
+  Object.keys(rtReg).concat(Object.keys(rtApp).filter(function (k) { return !rtReg[k]; })).sort().forEach(function (k) {
+    var a = rtReg[k] ? rtReg[k].r : {}, b = rtApp[k] ? rtApp[k].r : {};
+    var labels = Object.keys(a).concat(Object.keys(b).filter(function (l) { return !(l in a); }));
+    var kk = k.split('|');
+    labels.map(function (l) { var ra = Number(a[l]) || 0, rb = Number(b[l]) || 0; return [kk[1], kk[0], l, ra, rb, ra + rb]; })
+      .filter(function (r) { return r[5] > 0; })
+      .sort(function (p, q) { return q[5] - p[5]; })
+      .forEach(function (r) { rtRows.push(r); });
+  });
+  aggWrite_(ss, '来店経路_日別', ['日付', '店舗', '来店経路', 'レジ（組）', '日報で足した分（組）', '合計（組）'], rtRows);
 
   /* --- ② 総括表_国別内訳（cty のある日だけ・1国1行） --- */
   var ctyRows = [];

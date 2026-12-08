@@ -427,6 +427,15 @@ function skwb_cty_(e, vals, fmls, sh, book, day, store, 前回, 結果, 記録, 
     srcName = 'アプリ日報'; src = {};
     Object.keys(e.app.cty).forEach(function (k) { var nm = SKWB_CTY_APPKEYS[k]; if (nm) src[nm] = e.app.cty[k]; });
   }
+  /* ★2026-12-08 USEN の店でも、日報の「レジに入れられなかったお客様」（ctyAdd）があればレジの分に足して書く
+     （原さん 12/8＝会計中はレジに入れきれない。店が総括表へ手で入れると、レジの分が足されない＝増田さん） */
+  else if (e.app && e.app.ctyAdd && e.app.cty && typeof e.app.cty === 'object') {
+    var sum0 = {}; Object.keys(src).forEach(function (nm) { var v0 = src[nm] || {}; sum0[nm] = { g: skwb_num_(v0.g) || 0, p: skwb_num_(v0.p) || 0 }; });
+    var added = false;
+    Object.keys(e.app.cty).forEach(function (k) { var nm = SKWB_CTY_APPKEYS[k], v1 = e.app.cty[k] || {}; if (!nm) return;
+      var s1 = sum0[nm] || (sum0[nm] = { g: 0, p: 0 }); s1.g += skwb_num_(v1.g) || 0; s1.p += skwb_num_(v1.p) || 0; added = true; });
+    if (added) { src = sum0; srcName = 'USENレジ＋アプリ日報'; }
+  }
   /* ★2026-11-12 同じ列へ行く区分（例：タイ＋東南アジア(タイ以外)→東南アジア）は先に足してから1回で書く。
      区分ごとに書くと後の区分が前の区分を上書きし「ずれ」になっていた（11/11 心斎橋：4 と 2） */
   var byCol = {}, order = [];
