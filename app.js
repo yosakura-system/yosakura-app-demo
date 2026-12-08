@@ -3814,7 +3814,9 @@
   /* ★レジの無い店の日報＝売上関連と国別の欄（2026-10-15）。欄の並びは総括表の日別タブと同じ
      ★2026-11-09 売上まわり（sk_posgrid）はレジ取込の無い店だけ（skNoRegi_）。フード/ドリンク（sk_fdgrid）と国別（sk_ctygrid）は USEN 以外の店（skNoUsen_）＝本店・日本鰻 長堀橋・富士山にも出す */
   /* ★2026-12-08 レジに入れられなかったお客様（締めのときに足す・任意）。USEN の店＝来店経路と国籍（レジの分に足す）／USEN 以外の店＝来店経路だけ（国籍は上の国別の欄が全数） */
+  const SK_ADDBOX_STORES = ['寿司世桜 心斎橋店'];   // ★2026-12-08 神田さん「今は心斎橋だけ」＝ほかの店は本部で要否を確かめてから足す
   const skAddGuestHtml_ = (store) => {
+    if (!SK_ADDBOX_STORES.includes(String(store || ''))) return '';
     const noUsen = skNoUsen_(store);
     const ctyIn = (cn) => `<label class="fld"><span>${L(cn.t)}</span><div style="display:flex;gap:6px"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_g" placeholder="${L({ ja:'組', en:'grp', vi:'nhóm' })}" style="min-width:0"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_p" placeholder="${L({ ja:'人', en:'ppl', vi:'người' })}" style="min-width:0"></div></label>`;
     return `<details class="pb-nipmore" id="sk_addbox"><summary>${L({ ja:'レジに入れられなかったお客様（締めのときに足す・任意）', en:'Guests not entered at the register (add at closing, optional)', vi:'Khách chưa nhập vào két (thêm khi đóng ca, tùy chọn)' })}</summary>
