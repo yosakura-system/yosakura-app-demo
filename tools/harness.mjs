@@ -4257,6 +4257,60 @@ console.log('== 日報の累計＝当日だけ入れれば自動で足し上が�
   run(() => { setLS('hq', 'all', 'ja'); });
 }
 
+console.log('== 日報：2部制の店はチップ・来店経路・国籍を昼の部・夜の部で分けて入れる（2026-12-09 原さん・心斎橋）==');
+{
+  const S = '寿司世桜 心斎橋店';
+  const td = new Date().toLocaleDateString('en-CA');
+  run(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_soukatsu_tab', 'input'); localStorage.setItem('yosakura_demo_soukatsu', '[]'); });
+  location.hash = '#/app/soukatsu?x=shift1';
+  const E = (id) => doc.getElementById(id);
+  const last = () => JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').pop();
+  ok(/id="sk_shiftbar"/.test(registry.app.innerHTML) && E('sk_shift_am') && E('sk_shift_pm'), '心斎橋の日報に「昼の部／夜の部」の切り替えが出る');
+  if (E('sk_shift_am') && E('sk_shift_pm') && typeof E('sk_shift_am').onclick === 'function') {
+    E('sk_store').value = S; E('sk_date').value = td;
+    E('sk_shift_am').onclick();
+    E('sk_tipt').value = '1000'; E('sk_rt_0').value = '2'; E('sk_cty_kr_g').value = '1'; E('sk_cty_kr_p').value = '3';
+    E('submitSk').onclick();
+    const a = last();
+    ok(a && a.tipt === '1000' && a.parts && a.parts.am && a.parts.am.tip === '1000' && !a.parts.pm && a.ctyAdd === 1, '昼の部だけ出すと、合計＝昼の分・parts.am に昼の分が入る', JSON.stringify(a && { tipt: a.tipt, parts: a.parts }));
+    E('sk_shift_pm').onclick();
+    ok(E('sk_tipt').value === '' && E('sk_rt_0').value === '' && E('sk_cty_kr_g').value === '', '夜の部に切り替えると、欄は空（昼の数字を上書きさせない）', [E('sk_tipt').value, E('sk_rt_0').value, E('sk_cty_kr_g').value].join('/'));
+    ok(/入力済み/.test(String(E('sk_shiftother') && E('sk_shiftother').textContent || '')), '夜の部の画面に「昼の部は入力済み」と出る', String(E('sk_shiftother') && E('sk_shiftother').textContent));
+    E('sk_tipt').value = '500'; E('sk_rt_0').value = '1'; E('sk_rt_1').value = '１'; E('sk_cty_kr_g').value = '2'; E('sk_cty_kr_p').value = '4';
+    E('submitSk').onclick();
+    const b = last(); const rk = b && Object.keys(b.route || {});
+    ok(b && b.tipt === '1500' && rk.length === 2 && b.route[rk[0]] + b.route[rk[1]] === 4 && b.cty.kr.g === 3 && b.cty.kr.p === 7 && b.parts.am.tip === '1000' && b.parts.pm.tip === '500' && b.parts.am.cty.kr.g === 1 && b.parts.pm.cty.kr.p === 4,
+       '夜の部を出すと、チップ・来店経路・国籍は昼＋夜の合計（部ごとの分は parts に残る）', JSON.stringify(b && { tipt: b.tipt, route: b.route, cty: b.cty, parts: b.parts }));
+    E('sk_shift_am').onclick();
+    ok(E('sk_tipt').value === '1000' && String(E('sk_rt_0').value) === '2', '昼の部に戻すと、昼に入れた数字が出る（直せる）', E('sk_tipt').value + '/' + E('sk_rt_0').value);
+    E('sk_shift_pm').onclick(); E('sk_tipt').value = '0'; E('submitSk').onclick();
+    const c = last();
+    ok(c && c.tipt === '1000' && c.parts.pm.tip === '0', '夜の部を「なし（0）」に直すと、合計は昼の分だけに戻る', JSON.stringify(c && { tipt: c.tipt, parts: c.parts }));
+    /* parts の無い前の提出＝出した時刻が境（17:00）の前なら昼の分 */
+    run(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_soukatsu_tab', 'input'); localStorage.setItem('yosakura_demo_soukatsu', JSON.stringify([{ store: S, date: td, tipt: '700', route: {}, cty: {}, posWait: true, t: Math.min(Date.parse(td + 'T12:00:00+09:00'), Date.now() - 1000) }])); });   // 先の時刻の行は控えの掃除で落ちる＝正午より前に回すときは「いまの少し前」
+    location.hash = '#/app/soukatsu?x=shift2';
+    E('sk_store').value = S; E('sk_date').value = td;
+    E('sk_shift_pm').onclick(); E('sk_tipt').value = '300'; E('submitSk').onclick();
+    const d = last();
+    ok(d && d.tipt === '1000' && d.parts.am && d.parts.am.tip === '700' && d.parts.pm.tip === '300', '前の形の提出（昼に出した分）に夜の分を足せる', JSON.stringify(d && { tipt: d.tipt, parts: d.parts }));
+    /* 夜の入力中に、別の端末から昼の分が届いた（画面は描き直されていない）＝提出の直前に最新の控えから昼の分を取り直す */
+    run(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_soukatsu_tab', 'input'); localStorage.setItem('yosakura_demo_soukatsu', '[]'); });
+    location.hash = '#/app/soukatsu?x=shift4';
+    E('sk_store').value = S; E('sk_date').value = td;
+    E('sk_shift_pm').onclick();
+    localStorage.setItem('yosakura_demo_soukatsu', JSON.stringify([{ store: S, date: td, tipt: '900', route: {}, cty: {}, parts: { am: { tip: '900', route: {}, cty: {} } }, posWait: true, t: Date.now() - 500 }]));
+    E('sk_tipt').value = '400'; E('submitSk').onclick();
+    { const f = last(); ok(f && f.tipt === '1300' && f.parts.am && f.parts.am.tip === '900' && f.parts.pm.tip === '400', '夜の入力中に届いた昼の分を、夜の提出で消さない', JSON.stringify(f && { tipt: f.tipt, parts: f.parts })); }
+  } else ok(false, '昼の部／夜の部のボタンが押せない');
+  /* 2部制でない店には出さない・今までどおり */
+  run(() => { setLS('manager', '日本料理世桜本店', 'ja'); localStorage.setItem('yosakura_soukatsu_tab', 'input'); localStorage.setItem('yosakura_demo_soukatsu', '[]'); });
+  location.hash = '#/app/soukatsu?x=shift3';
+  ok(/id="sk_tipt"/.test(registry.app.innerHTML) && !/id="sk_shiftbar"/.test(registry.app.innerHTML), '2部制でない店（本店）の日報には切り替えを出さない');
+  E('sk_tipt').value = '200'; E('submitSk').onclick();
+  { const e = last(); ok(e && e.tipt === '200' && e.parts === undefined, '2部制でない店の提出は今までどおり（parts なし）', JSON.stringify(e && { tipt: e.tipt, parts: e.parts })); }
+  run(() => { localStorage.setItem('yosakura_demo_soukatsu', '[]'); setLS('hq', 'all', 'ja'); });
+}
+
 console.log('== 日報：フード・ドリンクは金額＋構成比、原価率の手入力を廃止し仕入率を自動計算（2026-09-02 常山さんのご指摘）==');
 {
   const S = '日本料理世桜本店';

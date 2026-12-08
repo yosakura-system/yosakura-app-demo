@@ -3815,12 +3815,100 @@
      ★2026-11-09 売上まわり（sk_posgrid）はレジ取込の無い店だけ（skNoRegi_）。フード/ドリンク（sk_fdgrid）と国別（sk_ctygrid）は USEN 以外の店（skNoUsen_）＝本店・日本鰻 長堀橋・富士山にも出す */
   /* ★2026-12-08 レジに入れられなかったお客様（締めのときに足す・任意）。USEN の店＝来店経路と国籍（レジの分に足す）／USEN 以外の店＝来店経路だけ（国籍は上の国別の欄が全数） */
   const SK_ADDBOX_STORES = ['寿司世桜 心斎橋店'];   // ★2026-12-08 神田さん「今は心斎橋だけ」＝ほかの店は本部で要否を確かめてから足す
+  /* ★2026-12-09 原さん（心斎橋）「チップ・来店経路・国籍は、昼の部と夜の部で担当が違うので分けて入れたい」
+     ＝2部制の店（SHIFT_STORES_）だけ、この3つを部ごとに入れる。保存＝rec.parts = { am:{tip,route,cty}, pm:{…} }。
+     今までの tipt・route・cty には昼＋夜の合計を入れる（本部の集計・総括表への書き戻しは、今までどおり合計を読む＝バックエンドは変えない）。
+     parts の無い前の提出は、出した時刻が境の前なら昼・後なら夜の分として扱う。 */
+  let skParts_ = null, skShiftCur_ = '', skShiftKey_ = '', skShiftLoaded_ = {};   // skShiftLoaded_＝開いたときの部ごとの中身（この画面で変えていない部は、提出の直前に最新の控えから取り直す）
+  const skShiftEl_ = (id) => document.getElementById(id);
+  const skShiftNum_ = (x) => Number(String(x == null ? '' : x).normalize('NFKC').replace(/[,，円¥￥\s]/g, '')) || 0;
+  const skShiftName_ = (sh) => sh === 'am' ? L({ ja:'昼の部', en:'Lunch', vi:'Ca trưa' }) : L({ ja:'夜の部', en:'Dinner', vi:'Ca tối' });
+  const skShiftHas_ = (p) => !!(p && ((p.tip != null && String(p.tip).trim() !== '') || Object.keys(p.route || {}).length || Object.keys(p.cty || {}).length));
+  const skShiftSig_ = (p) => skShiftHas_(p) ? JSON.stringify([String(p.tip == null ? '' : p.tip).trim(), Object.keys(p.route || {}).sort().map(k => [k, Number(p.route[k]) || 0]), Object.keys(p.cty || {}).sort().map(k => [k, Number((p.cty[k] || {}).g) || 0, Number((p.cty[k] || {}).p) || 0])]) : '';
+  const skShiftRead_ = () => {
+    const v = (id) => { const e = skShiftEl_(id); return e ? String(e.value || '').trim() : ''; };
+    const route = SK_ROUTES.reduce((o, r, i) => { const n = skShiftNum_(v('sk_rt_' + i)); if (n > 0) o[r.k] = n; return o; }, {});
+    const cty = SK_COUNTRIES.concat(SK_VISITKIND).reduce((o, cn) => { const g = v(`sk_cty_${cn.k}_g`), q = v(`sk_cty_${cn.k}_p`); if (g || q) o[cn.k] = { g: skShiftNum_(g), p: skShiftNum_(q) }; return o; }, {});
+    return { tip: v('sk_tipt'), route, cty };
+  };
+  const skShiftWrite_ = (p) => {
+    p = p || {};
+    const set = (id, x) => { const e = skShiftEl_(id); if (e) e.value = (x == null ? '' : String(x)); };
+    set('sk_tipt', p.tip == null ? '' : p.tip);
+    SK_ROUTES.forEach((r, i) => set('sk_rt_' + i, (p.route && p.route[r.k]) ? p.route[r.k] : ''));
+    SK_COUNTRIES.concat(SK_VISITKIND).forEach(cn => { const c = p.cty && p.cty[cn.k]; set(`sk_cty_${cn.k}_g`, c ? c.g : ''); set(`sk_cty_${cn.k}_p`, c ? c.p : ''); });
+    try { const nb = skShiftEl_('pbn_tipnone'); if (nb) nb.classList.toggle('on', String(p.tip == null ? '' : p.tip).trim() === '0'); } catch (e) {}
+  };
+  const skShiftSum_ = (parts) => {
+    const out = { tip: 0, route: {}, cty: {} };
+    ['am', 'pm'].forEach(sh => { const p = parts && parts[sh]; if (!skShiftHas_(p)) return;
+      out.tip += skShiftNum_(p.tip);
+      Object.keys(p.route || {}).forEach(k => { out.route[k] = (out.route[k] || 0) + (Number(p.route[k]) || 0); });
+      Object.keys(p.cty || {}).forEach(k => { const c = p.cty[k] || {}; const o = out.cty[k] || (out.cty[k] = { g: 0, p: 0 }); o.g += Number(c.g) || 0; o.p += Number(c.p) || 0; }); });
+    return out;
+  };
+  const skPartsOf_ = (rec, store) => {
+    const cp = (x) => x ? JSON.parse(JSON.stringify(x)) : null;
+    const o = {};
+    if (rec && rec.parts && typeof rec.parts === 'object') { ['am', 'pm'].forEach(sh => { if (rec.parts[sh]) o[sh] = cp(rec.parts[sh]); }); return o; }
+    const p = { tip: rec.tipt == null ? '' : String(rec.tipt), route: cp(rec.route) || {}, cty: cp(rec.cty) || {} };
+    if (skShiftHas_(p)) o[(Number(rec.t) || 0) >= shiftCutTs_(store, rec.date) ? 'pm' : 'am'] = p;
+    return o;
+  };
+  const skShiftOtherTip_ = () => { if (!skParts_ || !skShiftCur_) return 0; const o = skParts_[skShiftCur_ === 'am' ? 'pm' : 'am']; return skShiftHas_(o) ? skShiftNum_(o.tip) : 0; };
+  const skShiftBarHtml_ = (stores) => (stores || []).some(x => shiftCutOf_(x)) ? `<div id="sk_shiftbar" style="grid-column:1/-1;margin:2px 0 10px">
+            <div style="display:flex;gap:8px">${['am', 'pm'].map(sh => `<button type="button" id="sk_shift_${sh}" data-skshift="${sh}" style="flex:1;font:inherit;font-size:15px;font-weight:600;padding:10px 8px;border-radius:12px;border:1.5px solid #d9d2c6;background:#fff;cursor:pointer">${skShiftName_(sh)}</button>`).join('')}</div>
+            <p class="hint" style="display:block;margin:6px 0 0">${L({ ja:'チップ・来店経路・国籍は、昼の部と夜の部で分けて入れられます。合計は自動で足します。', en:'Tips, how guests found us and country can be entered separately for lunch and dinner. Totals are added automatically.', vi:'Tip, nguồn khách và quốc gia có thể nhập riêng cho ca trưa và ca tối. Tổng được cộng tự động.' })}</p>
+            <p class="hint" id="sk_shiftother" style="display:block;margin:4px 0 0;font-weight:600"></p>
+          </div>` : '';
+  const skShiftPaint_ = () => { try {
+    const bar = skShiftEl_('sk_shiftbar'); if (!bar) return;
+    bar.style.display = skParts_ ? '' : 'none';
+    const n2 = skShiftEl_('sk_shiftnote2');
+    if (!skParts_) { if (n2) n2.textContent = ''; return; }
+    ['am', 'pm'].forEach(sh => { const b = skShiftEl_('sk_shift_' + sh); if (!b) return; const on = sh === skShiftCur_;
+      b.style.background = on ? '#f3e4e6' : '#fff'; b.style.borderColor = on ? '#8b2e3a' : '#d9d2c6'; b.style.color = on ? '#8b2e3a' : '';
+      try { b.setAttribute('aria-pressed', on ? 'true' : 'false'); } catch (e) {} b.onclick = () => skShiftSet_(sh); });
+    const oth = skShiftCur_ === 'am' ? 'pm' : 'am', o = skParts_[oth];
+    const el = skShiftEl_('sk_shiftother');
+    if (el) { if (skShiftHas_(o)) { const rt = Object.keys(o.route || {}).reduce((a, k) => a + (Number(o.route[k]) || 0), 0), cg = Object.keys(o.cty || {}).reduce((a, k) => a + (Number((o.cty[k] || {}).g) || 0), 0);
+        el.textContent = L({ ja:`${skShiftName_(oth)}は入力済みです（チップ ${yen(skShiftNum_(o.tip))}・来店経路 ${rt}組・国籍 ${cg}組）。`, en:`${skShiftName_(oth)} is already entered (tips ${yen(skShiftNum_(o.tip))}, routes ${rt}, countries ${cg} groups).`, vi:`${skShiftName_(oth)} đã nhập (tip ${yen(skShiftNum_(o.tip))}, nguồn ${rt} nhóm, quốc gia ${cg} nhóm).` }); }
+      else el.textContent = L({ ja:`${skShiftName_(oth)}の分は、まだ入っていません。`, en:`${skShiftName_(oth)} has not been entered yet.`, vi:`${skShiftName_(oth)} chưa được nhập.` }); }
+    if (n2) n2.textContent = L({ ja:`いま入れているのは「${skShiftName_(skShiftCur_)}」の分です（切り替えは、上のチップの所）。`, en:`You are entering “${skShiftName_(skShiftCur_)}” (switch at the tips section above).`, vi:`Đang nhập cho “${skShiftName_(skShiftCur_)}” (đổi ở phần tip phía trên).` });
+  } catch (e) {} };
+  const skShiftSet_ = (sh) => { if (!skParts_ || (sh !== 'am' && sh !== 'pm') || sh === skShiftCur_) return;
+    skParts_[skShiftCur_] = skShiftRead_(); skShiftCur_ = sh; skShiftWrite_(skParts_[sh]); skShiftPaint_(); };
+  /* 日報を開いた・日付や店を変えた直後に呼ぶ＝その日の提出から部ごとの分を取り出し、いまの部の分だけを欄に出す */
+  const skShiftAfterFill_ = () => { try {
+    const sEl = skShiftEl_('sk_store'), dEl = skShiftEl_('sk_date');
+    const store = (sEl && sEl.value) || visibleStores()[0], date = (dEl && dEl.value) || todayKey();
+    if (!shiftCutOf_(store) || !skShiftEl_('sk_shiftbar')) { skParts_ = null; skShiftCur_ = ''; skShiftKey_ = ''; skShiftPaint_(); return; }
+    const sub = getSk().filter(r => r && r.store === store && r.date === date && !r.src).sort((a, b) => (b.t || 0) - (a.t || 0))[0];
+    const key = store + '||' + date + '||' + (sub ? sub.t : 0);
+    if (key !== skShiftKey_ || !skShiftCur_) { skShiftKey_ = key; skShiftCur_ = (date === dateKeyFor(store, Date.now())) ? (shiftNow_(store) || 'pm') : 'pm'; }
+    skParts_ = sub ? skPartsOf_(sub, store) : {}; skShiftLoaded_ = { am: skShiftSig_(skParts_.am), pm: skShiftSig_(skParts_.pm) };
+    if (sub) skShiftWrite_(skParts_[skShiftCur_]);
+    skShiftPaint_();
+  } catch (e) { try { reportAppError('日報の昼の部・夜の部の読み込みに失敗', String(e && e.stack || e)); } catch (x) {} } };
+  /* 提出の直前に呼ぶ＝いまの欄をいまの部の分として持ち、tipt・route・cty を昼＋夜の合計に入れ替える */
+  const skShiftApply_ = (rec) => {
+    if (!skParts_ || !skShiftCur_ || !rec || !shiftCutOf_(rec.store) || !skShiftEl_('sk_shiftbar')) return;
+    skParts_[skShiftCur_] = skShiftRead_();
+    /* ★この画面で変えていない部は、いまの最新の控えから取り直す（夜の入力中に、別の端末から昼の分が届いても消さない・Codex#1） */
+    try { const latest = getSk().filter(r => r && r.store === rec.store && r.date === rec.date && !r.src).sort((a, b) => (b.t || 0) - (a.t || 0))[0];
+      if (latest) { const lp = skPartsOf_(latest, rec.store); ['am', 'pm'].forEach(sh => { if (skShiftSig_(skParts_[sh]) === (skShiftLoaded_[sh] || '')) { if (lp[sh]) skParts_[sh] = lp[sh]; else delete skParts_[sh]; } }); } } catch (e) {}
+    const parts = {}; ['am', 'pm'].forEach(sh => { if (skShiftHas_(skParts_[sh])) parts[sh] = skParts_[sh]; });
+    const sum = skShiftSum_(parts);
+    rec.parts = parts; rec.tipt = String(sum.tip); rec.route = sum.route; rec.cty = sum.cty;
+    try { const c = skCumBase(rec.store, rec.date); rec.tipa = String((((c && c.tipa) || 0) + sum.tip) || ''); } catch (e) {}
+  };
   const skAddGuestHtml_ = (store) => {
     if (!SK_ADDBOX_STORES.includes(String(store || ''))) return '';
     const noUsen = skNoUsen_(store);
     const ctyIn = (cn) => `<label class="fld"><span>${L(cn.t)}</span><div style="display:flex;gap:6px"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_g" placeholder="${L({ ja:'組', en:'grp', vi:'nhóm' })}" style="min-width:0"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_p" placeholder="${L({ ja:'人', en:'ppl', vi:'người' })}" style="min-width:0"></div></label>`;
     return `<details class="pb-nipmore" id="sk_addbox"><summary>${L({ ja:'レジに入れられなかったお客様（締めのときに足す・任意）', en:'Guests not entered at the register (add at closing, optional)', vi:'Khách chưa nhập vào két (thêm khi đóng ca, tùy chọn)' })}</summary>
       <p class="hint" style="display:block;margin:6px 0 8px">${noUsen ? L({ ja:'※ 会計のときにレジへ入れられなかった分だけ、来店経路を組数で入れてください。', en:'Enter only the groups not entered at the register.', vi:'Chỉ nhập số nhóm chưa nhập vào két.' }) : L({ ja:'※ 会計のときにレジへ入れられなかった分だけ入れてください。レジの分に足して集計します。', en:'Enter only what was not entered at the register. It is added to the register counts.', vi:'Chỉ nhập phần chưa nhập vào két. Sẽ cộng vào số của két.' })}</p>
+      ${shiftCutOf_(store) ? '<p class="hint" id="sk_shiftnote2" style="display:block;margin:0 0 8px;font-weight:600"></p>' : ''}
       <div class="idlabel">${L({ ja:'来店経路（組数）', en:'How they found us (groups)', vi:'Nguồn khách (nhóm)' })}</div>
       <div class="sk-grid" id="sk_rtgrid">${SK_ROUTES.map((r, i) => `<label class="fld"><span>${L(r.t)}</span><input type="text" inputmode="numeric" id="sk_rt_${i}" placeholder="${L({ ja:'組', en:'grp', vi:'nhóm' })}"></label>`).join('')}</div>
       ${noUsen ? '' : `<div class="idlabel" style="margin-top:10px">${L({ ja:'国籍（組数／人数）', en:'Country (groups / people)', vi:'Quốc gia (nhóm / người)' })}</div><div class="sk-grid" id="sk_ctyaddgrid">${SK_COUNTRIES.map(ctyIn).join('')}</div>`}
@@ -3912,7 +4000,7 @@
       none.onclick = () => { if (inp) { inp.value = '0'; fire(); } sync(); };
       if (inp) inp.addEventListener('input', sync);
       ['sk_date', 'sk_store'].forEach(id => { const e = g(id); if (e) e.addEventListener('change', () => { setTimeout(sync, 0); setTimeout(sync, 400); }); });   // ★日付・店舗を変えると skFill_ が値を入れ替える＝印も合わせる（Codex#4）
-      row.appendChild(none); row.appendChild(tipL); d.appendChild(row); sync(); return d;
+      row.appendChild(none); row.appendChild(tipL); { const sb = g('sk_shiftbar'); if (sb) d.appendChild(sb); } d.appendChild(row); sync(); return d;
     })() : null;
     /* ★2026-11-11 夕 神田さん「現金過不足の理由の箇所も、チップの後に続いてレジ誤差と、理由を入力できるように」
        ＝チップの直後に「レジ誤差（現金の過不足）」の枠。USENの店＝その日の金額をレジから（自動）＋理由（選ぶ）。レジ取込の無い店＝金額（sk_err）も手で。
@@ -7613,7 +7701,7 @@
           <div class="stat"><div class="n" id="sk_drinkpct">—</div><div class="k">${L({ja:'ドリンク構成比（自動計算）',en:'Drink share (auto)',vi:'Tỷ trọng đồ uống (tự động)'})}</div></div>
         </div>
         <div class="sk-grid">
-          <input type="hidden" id="sk_rvt"><input type="hidden" id="sk_rva" value="${skCum0.rva || ''}">
+          ${skShiftBarHtml_(vis)}<input type="hidden" id="sk_rvt"><input type="hidden" id="sk_rva" value="${skCum0.rva || ''}">
           <label class="fld"><span>${L({ja:'ヒアリング 当日',en:'Hearings today',vi:'Phỏng vấn nay'})}</span><input type="text" inputmode="numeric" id="sk_hear" placeholder="9"></label>
           ${skNoRegi_(vis[0]) ? '' : '<input type="hidden" id="sk_disc">'}
           <label class="fld"><span>${L({ja:'人件費率 %',en:'Labor %',vi:'Nhân sự %'})}</span><input type="text" inputmode="decimal" id="sk_labor" placeholder="23.6"></label>
@@ -14927,7 +15015,7 @@
         const n = (id) => Number((byId(id) && byId(id).value) || 0) || 0;
         if (byId('sk_mtd')) byId('sk_mtd').value = (c.mtd + n('sk_sales')) || '';
         if (byId('sk_rva')) byId('sk_rva').value = (c.rva + n('sk_rvt')) || '';
-        if (byId('sk_tipa')) byId('sk_tipa').value = (c.tipa + n('sk_tipt')) || '';
+        if (byId('sk_tipa')) byId('sk_tipa').value = (c.tipa + n('sk_tipt') + skShiftOtherTip_()) || '';
         if (byId('sk_cancel')) byId('sk_cancel').value = (c.cancel + n('sk_cancelt')) || '';
         skAuto_();   // 到達度・仕入率も入れ直した累計で出す
       };
@@ -15008,7 +15096,7 @@
         }
         skAuto_();
       };
-      ['sk_date', 'sk_store'].forEach(id => { const el = byId(id); if (el) el.addEventListener('change', () => skFill_(true)); });
+      ['sk_date', 'sk_store'].forEach(id => { const el = byId(id); if (el) el.addEventListener('change', () => { skFill_(true); skShiftAfterFill_(); }); });
       if (isPb() && getRole() !== 'hq') setTimeout(() => { try { pbNippouLayout_(); } catch (e) {} }, 0);   // ★2026-10-20 案Bの店舗側＝見本の並び
       /* ★今日の納品書の操作（2026-10-01）＝仕入先を選ぶ・金額を直す・足す・消す → 仕入3欄と累計を入れ直す */
       const slipsRefresh = (rerender) => { if (rerender) skSlipsRender_(); skSlipsApply_(); skSupApply_(); cumUpd(); };
@@ -15045,7 +15133,7 @@
         });
       }
       // 開いた時点＝すでに提出のある日なら、その内容を入れて「直せる」状態にする（無い日はそのまま）
-      skFill_(false);
+      skFill_(false); skShiftAfterFill_();
     }
     /* ★2026-10-18 案B（pb）の日報＝「自動で入った数字を見る」＋「店がやることだけ」（神田さん「元々自動で取得したデータが一覧で上がってくるはず。
        店舗がやることは、納品書と気づきの報告だけ」「チップはUSENで取れない場合は入力必須」「過不足の理由も選べる状態に」）。
@@ -15164,6 +15252,7 @@
         route: SK_ROUTES.reduce((o, r, i) => { const n = Number(String(v('sk_rt_' + i) || '').normalize('NFKC')) || 0; if (n > 0) o[r.k] = n; return o; }, {}),
         by: submitterLabel(), t: Date.now()
       };
+      skShiftApply_(rec);   // ★2026-12-09 2部制の店＝チップ・来店経路・国籍を昼＋夜の合計に（部ごとの分は rec.parts）
       if (!skNoUsen_(rec.store) && Object.keys(rec.cty || {}).length) rec.ctyAdd = 1;   // ★2026-12-08 USEN の店の国籍＝レジの分に足す分（総括表へはレジ＋この分を書く）
       if (skNoRegi_(rec.store)) { rec.emoney = v('sk_emoney'); rec.kake = v('sk_kake'); }   // ★レジの無い店＝売上関連は日報の値がそのまま総括表へ（2026-10-15）
       else { SK_POS_FIELDS.forEach(k => { delete rec[k]; }); rec.posWait = true; }   // ★2026-11-09 レジ取込のある10店＝売上まわりは持たない（フード/ドリンク・国別は USEN 以外の3店の入力が残る）
