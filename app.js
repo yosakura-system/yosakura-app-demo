@@ -6194,6 +6194,27 @@
   const openUrlFor = (u) => roViewUrl(u);
   /* gyCode を渡すと「その業態の資料だけ」、渡さないと「全業態共通の資料だけ」を出す。
      ★同じ資料が共通と業態別の両方に出ないようにするのが目的（2026-08-28 増田さんのご要望）。 */
+  /* ★動画（2026-12-09 神田さん「高原社長の OK が出た動画の置き場をアプリに。無差別に並べず、項目を分けてフォルダ別で展開できるように」）
+     ・載せるのは、高原社長の OK が出た動画だけ。動画そのものは Drive（加盟店の方が見られるフォルダ）に置き、ここからはリンクで開く。
+     ・足すとき＝下の v に1行（t 題・m 長さ・u Drive のリンク）。フォルダを足すとき＝MANUAL_VIDEOS に1つ。v が空のフォルダは「準備中」と出る。 */
+  const MANUAL_VIDEOS = [
+    { id:'app',   ic:'play',  t:{ ja:'アプリの使い方', en:'How to use the app', vi:'Cách dùng ứng dụng' }, s:{ ja:'入力のしかたを、画面を見ながら', en:'Step-by-step on screen', vi:'Từng bước trên màn hình' }, v:[] },
+    { id:'eisei', ic:'play',  t:{ ja:'衛生', en:'Hygiene', vi:'Vệ sinh' }, s:{ ja:'手洗い・手袋など', en:'Hand washing, gloves', vi:'Rửa tay, găng tay' }, v:[] },
+    { id:'shoku', ic:'play',  t:{ ja:'食の制限があるお客様への対応', en:'Guests with dietary restrictions', vi:'Khách có hạn chế về ăn uống' }, s:{ ja:'ハラル・ビーガンなど', en:'Halal, vegan, etc.', vi:'Halal, thuần chay...' },
+      v:[ { t:{ ja:'ムスリム・ハラル編', en:'Muslim / Halal', vi:'Hồi giáo / Halal' }, m:{ ja:'約3分', en:'approx. 3 min', vi:'khoảng 3 phút' }, u:'https://drive.google.com/file/d/1ne9fHxEuc7-l6G4u0iW5X2T1H7CRiG4Z/view' },
+          { t:{ ja:'ビーガン編', en:'Vegan', vi:'Thuần chay' }, m:{ ja:'約3分', en:'approx. 3 min', vi:'khoảng 3 phút' }, u:'https://drive.google.com/file/d/1XF2LhktONipmV5WQZEVid7b5nqqFSfTl/view' } ] },
+    { id:'hajime', ic:'play', t:{ ja:'はじめての方へ（7DAYS）', en:'For new staff (7 DAYS)', vi:'Dành cho người mới (7 NGÀY)' }, s:{ ja:'入店して最初の7日間', en:'Your first 7 days', vi:'7 ngày đầu tiên' }, v:[] }
+  ];
+  let manTab_ = 'doc';   // マニュアル画面のタブ（doc 資料／video 動画）。画面を開き直すと資料に戻る（端末には保存しない）
+  /* ★マニュアルの画面を離れたら資料に戻す（12/9 Codex＝動画タブのまま別画面へ行き、「全部の資料」から分類を選んで戻ると、動画タブが出て目的の資料が開かない） */
+  try { window.addEventListener('hashchange', () => { if (!/^#\/app\/manual(\?|$)/.test(String(location.hash || ''))) manTab_ = 'doc'; }); } catch (e) {}
+  const manualVideoHtml_ = () => MANUAL_VIDEOS.map(g => {
+    const fk = 'video:' + g.id;
+    const head = `<div class="mrow" data-mfold="${esc(fk)}"><div class="mi">${svg(g.ic)}</div><div class="mt"><b>${esc(L(g.t))}</b><span>${esc(L(g.s))}</span></div><span class="chev"><small style="color:#8a8">${g.v.length ? L({ ja:`動画${g.v.length}本`, en:`${g.v.length} video${g.v.length > 1 ? 's' : ''}`, vi:`${g.v.length} video` }) : L({ ja:'準備中', en:'Coming', vi:'Sắp có' })}</small>　${svg('chev')}</span></div>`;
+    const rows = g.v.map(x => `<div class="mrow mrow--sub" data-openurl="${esc(openUrlFor(x.u))}" style="padding-left:22px"><div class="mi">${svg('play')}</div><div class="mt"><b>${esc(L(x.t))}</b><span>${esc(L(x.m))} ・ ${L({ ja:'音が出ます', en:'has sound', vi:'có âm thanh' })}</span></div><span class="chev">${svg('chev')}</span></div>`).join('')
+      || `<div class="mrow mrow--sub" style="padding-left:22px;cursor:default"><div class="mt"><span>${L({ ja:'この項目の動画は準備中です。できしだい、ここに出ます。', en:'Videos for this section are coming soon.', vi:'Video của mục này sắp có.' })}</span></div></div>`;   // data-mock は付けない（押すと「この画面は準備中です」と出て、画面ごと使えないように聞こえる・12/9 Codex）
+    return head + `<div data-mfoldbody="${esc(fk)}" hidden>` + rows + `</div>`;
+  }).join('');
   const manualRow = (m, gyCode) => {
     /* 並び順は番号を数として見る（numeric）。
        ★これが無いと 03-1／03-10／03-11／03-2 の順に並ぶ＝本部の目次と突き合わせられない。 */
@@ -6496,7 +6517,13 @@
     /* ★2026-08-28 増田さんのご要望＝マニュアルは【全業態共通】だけを出す。
        業態別（レシピ等）は別窓口「業態別マニュアル・レシピ」へ分けた（gyotaiman）。 */
     const common = MANUAL_CATALOG.filter(m => m.gyotai === 'all' && !m.gyOnly && manualVisibleRole(m, role));
-    return `
+    const tabBar = `<div class="seg" style="margin-bottom:10px">${[['doc', { ja:'資料', en:'Documents', vi:'Tài liệu' }], ['video', { ja:'動画', en:'Videos', vi:'Video' }]].map(([v, t]) => `<button type="button" class="${manTab_ === v ? 'on' : ''}" data-mantab="${v}">${esc(L(t))}</button>`).join('')}</div>`;
+    try { if (currentRoute().params.get('cat')) manTab_ = 'doc'; } catch (e) {}   // 分類を指定して開かれたときは資料（12/9 Codex）
+    if (manTab_ === 'video') return `${tabBar}
+      ${NOTE({ ja:'◆ 項目をタップすると、中の動画が出ます。動画は音が出ます。', en:'Tap a section to see its videos. Videos have sound.', vi:'Chạm vào mục để xem video. Video có âm thanh.' })}
+      ${driveNoteOn_() ? `<p class="hint" style="display:block;margin:0 0 10px">${L({ ja:'※ 動画（本部のドライブ）は、店舗iPadで開けます。個人のスマホで開けないときは「アクセス権をリクエスト」を押さず、店舗iPadでご覧ください。', en:'Videos (HQ Drive) open on the store iPad. If your own phone cannot open one, do not press "Request access" — use the store iPad.', vi:'Video (Drive của HQ) mở được trên iPad cửa hàng. Nếu điện thoại cá nhân không mở được, đừng bấm "Yêu cầu quyền" — hãy xem trên iPad cửa hàng.' })}</p>` : ''}
+      <div class="card" style="padding:2px 0">${manualVideoHtml_()}</div>`;
+    return `${tabBar}
       ${TAIKEN ? `<p class="hint" style="display:block;margin:0 0 10px">${L({
           ja:'※ 資料は本部のドライブにあります。閲覧権限をお持ちの方は、そのまま開きます。開かない場合は「アクセス権をリクエスト」は押さず、本部の増田までご連絡ください。',
           en:'Documents live in HQ Drive. They open if you have view access. If not, contact Masuda at HQ instead of pressing "Request access".',
@@ -6510,8 +6537,7 @@
       <!-- ⚠️ map に manualRow をそのまま渡さない＝mapは第2引数に「番号」を渡すため、
            それが業態の指定として効いてしまう（2026-08-28 実際に23件のテストが落ちた）。 -->
       <div class="card" style="padding:2px 0">${(() => { let cat = ''; try { cat = currentRoute().params.get('cat') || ''; } catch (e) {} const h = common.map(m => manualRow(m)).join(''); return cat ? h.replace(`data-mfoldbody="${esc(cat)}" hidden`, `data-mfoldbody="${esc(cat)}"`) : h; })()}</div>   ${/* ★2026-10-22 案Bの「全部の資料」から来たら、その分類を開いた状態で */''}
-      <div class="mrow" data-go="/app/gyotaiman" style="margin-top:10px"><div class="mi">${svg('food')}</div><div class="mt"><b>${L({ ja:'業態別マニュアル・レシピ', en:'By business type', vi:'Theo loại hình' })}</b><span>${L({ ja:'鰻・寿司・牛カツ・和牛・日本料理', en:'Eel / Sushi / Gyukatsu / Wagyu / Washoku', vi:'Lươn / Sushi / Gyukatsu / Wagyu / Washoku' })}</span></div><span class="chev">${svg('chev')}</span></div>
-      <div class="hint">${L({ ja:'動画マニュアルもこの中に統合していく構想です。', en:'Video manuals will also be integrated here.', vi:'Cẩm nang video cũng sẽ được tích hợp tại đây.' })}</div>`;
+      <div class="mrow" data-go="/app/gyotaiman" style="margin-top:10px"><div class="mi">${svg('food')}</div><div class="mt"><b>${L({ ja:'業態別マニュアル・レシピ', en:'By business type', vi:'Theo loại hình' })}</b><span>${L({ ja:'鰻・寿司・牛カツ・和牛・日本料理', en:'Eel / Sushi / Gyukatsu / Wagyu / Washoku', vi:'Lươn / Sushi / Gyukatsu / Wagyu / Washoku' })}</span></div><span class="chev">${svg('chev')}</span></div>`;
   };
 
   /* ★業態別マニュアル・レシピ（2026-08-28 増田さんのご要望で独立）＝
@@ -11987,7 +12013,7 @@
       // フィードバックの種類切替（このビュー内のセグメント）
       const fbSeg = e.target.closest('[data-seg="fbcat"] [data-v]');
       if (fbSeg) { document.querySelectorAll('[data-seg="fbcat"] button').forEach(x => x.classList.remove('on')); fbSeg.classList.add('on'); return; }
-      const t = e.target.closest('[data-viewstore],[data-kyou],[data-htab],[data-dtab],[data-refetch],[data-syncrefresh],[data-mtgsel],[data-zktab],[data-odtab],[data-zkorder],[data-numack],[data-numall],[data-voicest],[data-svhist],[data-svopen],[data-svaxis],[data-svdel],[data-svdelgo],[data-svdelno],[data-svsharego],[data-svshareopen],[data-svrefresh],[data-tsub],[data-tdid],[data-tmissing],[data-treminder],[data-tdrill],[data-tjudge],[data-thq],[data-timp],[data-topensubmit],[data-apitest],[data-apireset],[data-fbsend],[data-ackdone],[data-kzfaq],[data-ktadd],[data-ackmemo],[data-ackmemosave],[data-ackmemocancel],[data-ackundo],[data-ackfull],[data-hodone],[data-kztab],[data-usetab],[data-nwlike],[data-nwread],[data-nwcmt],[data-nwcmtsend],[data-inboxrefresh],[data-inboxdone],[data-inboxkind],[data-inboxallstores],[data-histdays],[data-ttab],[data-mtxfreq],[data-sktab],[data-nwtab],[data-svtab],[data-skedit],[data-pltab],[data-gdtab],[data-devexit],[data-viewas],[data-numstore]');
+      const t = e.target.closest('[data-viewstore],[data-kyou],[data-htab],[data-dtab],[data-refetch],[data-syncrefresh],[data-mtgsel],[data-zktab],[data-odtab],[data-mantab],[data-zkorder],[data-numack],[data-numall],[data-voicest],[data-svhist],[data-svopen],[data-svaxis],[data-svdel],[data-svdelgo],[data-svdelno],[data-svsharego],[data-svshareopen],[data-svrefresh],[data-tsub],[data-tdid],[data-tmissing],[data-treminder],[data-tdrill],[data-tjudge],[data-thq],[data-timp],[data-topensubmit],[data-apitest],[data-apireset],[data-fbsend],[data-ackdone],[data-kzfaq],[data-ktadd],[data-ackmemo],[data-ackmemosave],[data-ackmemocancel],[data-ackundo],[data-ackfull],[data-hodone],[data-kztab],[data-usetab],[data-nwlike],[data-nwread],[data-nwcmt],[data-nwcmtsend],[data-inboxrefresh],[data-inboxdone],[data-inboxkind],[data-inboxallstores],[data-histdays],[data-ttab],[data-mtxfreq],[data-sktab],[data-nwtab],[data-svtab],[data-skedit],[data-pltab],[data-gdtab],[data-devexit],[data-viewas],[data-numstore]');
       if (!t) return;
       // 開発者ビューの戻るバナー（2026-09-01）＝本部の表示へ戻す
       if (t.dataset.numstore) { try { localStorage.setItem('yosakura_num_store', t.dataset.numstore); } catch (e2) {} render(); return; }
@@ -12039,6 +12065,7 @@
         return;
       }
       if (t.dataset.mtgsel !== undefined) { try { localStorage.setItem('yosakura_mtg_sel', t.dataset.mtgsel); } catch (e) {} render(true); return; }
+      if (t.dataset.mantab !== undefined) { const nx = t.dataset.mantab === 'video' ? 'video' : 'doc'; if (manTab_ !== nx) { manTab_ = nx; render(true); } return; }   // 同じタブをもう一度押しても描き直さない＝開いた項目が閉じない（12/9 Codex）
       if (t.dataset.odtab !== undefined) { try { localStorage.setItem(OD_LS_TAB, t.dataset.odtab); } catch (e) {} render(true); return; }
       if (t.dataset.zktab !== undefined) { try { localStorage.setItem(ZK_LS_TAB, t.dataset.zktab); } catch (e) {} render(true); return; }
       if (t.dataset.zkorder !== undefined) {

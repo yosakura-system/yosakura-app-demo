@@ -9288,5 +9288,20 @@ console.log('== 2026-12-09 冷蔵・冷凍庫の温度（構築MTG）＝機器�
   ok(reps().some(r => r.kind === 'ondo') && reps().some(r => r.kind === 'ondomaster'), 'ondo・ondomaster の行が同期のあとも端末の控えに残る');
   FETCH_ROWS = { ok:false };
 }
+console.log('== 2026-12-09 マニュアルの「動画」タブ（社長 OK の動画だけ・項目ごとのフォルダ） ==');
+{
+  run(() => setLS('staff', '牛カツ世桜 長堀橋店', 'ja'));
+  location.hash = '#/app/kyou'; location.hash = '#/app/manual'; const h = registry.app.innerHTML;
+  ok(/data-mantab="doc"/.test(h) && /data-mantab="video"/.test(h) && /class="on" data-mantab="doc"/.test(h), 'マニュアルの上に「資料／動画」のタブ・最初は資料');
+  console.log('    （資料タブの行 ' + (h.match(/mrow--sub/g) || []).length + '・大項目 ' + (h.match(/data-mfold=/g) || []).length + '）');
+  ok((h.match(/data-mfold=/g) || []).length >= 5 && !/video:/.test(h) && !/統合していく構想/.test(h), '資料タブは今までどおり大項目が並ぶ・動画の行は混ざらない・「構想です」の一文は外した');
+  ok(/if \(t\.dataset\.mantab !== undefined\) \{ const nx = t\.dataset\.mantab === 'video' \? 'video' : 'doc'; if \(manTab_ !== nx\) \{ manTab_ = nx; render\(true\); \} return; \}/.test(code) && /\[data-odtab\],\[data-mantab\],/.test(code), 'タブを押すと切り替わる・同じタブは描き直さない（押した所を拾う一覧にも入っている）');
+  ok(/if \(!\/\^#\\\/app\\\/manual\(\\\?\|\$\)\/\.test\(String\(location\.hash \|\| ''\)\)\) manTab_ = 'doc';/.test(code) && /if \(currentRoute\(\)\.params\.get\('cat'\)\) manTab_ = 'doc';/.test(code), 'マニュアルを離れたら資料に戻る・分類つきで開かれたら資料（Codex）');
+  ok(!/data-mock="1" style="padding-left:22px"><div class="mt"><span>\$\{L\(\{ ja:'準備中です/.test(code) && /この項目の動画は準備中です/.test(code), '空のフォルダの行は押しても「この画面は準備中」と出ない（Codex）');
+  ok(/if \(manTab_ === 'video'\) return `\$\{tabBar\}/.test(code) && /const fk = 'video:' \+ g\.id;/.test(code) && /g\.v\.length \? L\(\{ ja:`動画\$\{g\.v\.length\}本`/.test(code), '動画タブ＝項目ごとに折りたたみ・本数か「準備中」を出す');
+  const m = code.match(/const MANUAL_VIDEOS = \[[\s\S]*?\r?\n  \];/);
+  ok(m && (m[0].match(/\{ id:'/g) || []).length === 4 && /食の制限があるお客様への対応/.test(m[0]) && /アプリの使い方/.test(m[0]) && /ja:'衛生'/.test(m[0]) && /はじめての方へ（7DAYS）/.test(m[0]), 'フォルダは4つ（アプリの使い方・衛生・食の制限があるお客様への対応・はじめての方へ）');
+  ok(m && (m[0].match(/u:'https:\/\/drive\.google\.com\/file\/d\/[\w-]{20,}\/view'/g) || []).length === (m[0].match(/ u:'/g) || []).length && (m[0].match(/ u:'/g) || []).length === 2, '動画の行は全部 Drive のリンクを持つ（いまは2本）');
+}
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);
