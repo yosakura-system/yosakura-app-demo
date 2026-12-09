@@ -13022,7 +13022,7 @@
   const newsGroupKey_ = (n) => (!n || n.kz || (n.target || 'all') === 'all') ? '' : (n.g ? 'g:' + String(n.g) : JSON.stringify([n.title || '', n.body || '', n.level || '', n.video || '', n.photos || []]));   // g＝業態でまとめて出したときの印。印の無い前の投稿は、中身（写真も）が同じで10分以内のものだけ
   const newsGroups_ = (list) => { const out = [], idx = {};
     list.forEach(n => { const k = newsGroupKey_(n); const g = k ? idx[k] : null;
-      if (g && Math.abs(Number(g.n.t) - Number(n.t)) <= 10 * 60 * 1000 && !g.m.some(x => x.target === n.target)) { g.m.push(n); return; }
+      if (g && (n.g || Math.abs(Number(g.n.t) - Number(n.t)) <= 10 * 60 * 1000) && !g.m.some(x => x.target === n.target)) { g.m.push(n); return; }
       const ng = { n, m: [n] }; out.push(ng); if (k) idx[k] = ng; });
     return out; };
   const newsRow = (n, grp) => {
