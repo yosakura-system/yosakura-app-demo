@@ -9188,5 +9188,105 @@ console.log('== 2026-12-03 店舗ID（スタッフ）には、本部のドライ
   ok(/if \(isStandalone\(\) && inAppScope_\(u\) && \/\[\.\]pdf\(\[\?#\]\|\$\)\/i\.test\(String\(u\)\)\) \{ pdfView_\(u, title\); return; \}\r?\n    try \{ if \(driveNoteOn_\(\) && driveUrl_\(u\)\) toast\(/.test(code), '押したとき＝スタッフがドライブのリンクを開くと一言出る（アプリ内のPDFには出ない）');
   ok(/const driveUrl_ = \(u\) => \/\^https:\[\/\]\[\/\]\(docs\|drive\)\[\.\]google\[\.\]com\[\/\]\/\.test/.test(code), 'ドライブかどうかは docs／drive の google.com だけで見る（アプリ内のPDFは対象外）');
 }
+console.log('== 2026-12-09 冷蔵・冷凍庫の温度（構築MTG）＝機器は店が登録・毎朝入れる・基準より高いと再計測・月ごとの表とCSV ==');
+{
+  const S = '日本鰻世桜 浅草橋店';
+  const reps = () => JSON.parse(localStorage.getItem('yosakura_demo_reports') || '[]');
+  const seed = (role, tab, rows) => run(() => { setLS(role, S, 'ja'); localStorage.setItem('yosakura_demo_reports', JSON.stringify(rows || [])); localStorage.setItem('yosakura_od_tab', tab); });
+  ok(/const OD_STD = \{ r: 10, f: -15 \};/.test(code), 'ソース＝基準値は本部の様式のとおり（冷蔵庫10℃以下・冷凍庫−15℃以下）');
+  ok(/\{ id:'ondo', group:'genba', icon:'box', tabHide:true,/.test(code), 'ソース＝報告タブには並べない（きょうやることの行から開く）');
+  ok(/id:'ondo', name:\{ja:'冷蔵・冷凍庫の温度'[^\n]*freq:'daily', due:'11:00', target:'all'[^\n]*detect:'ondo', linkApp:'ondo', slot:'asa', autoAdd:true, after:'ck_open'/.test(code), 'ソース＝提出物マスタ：毎日・全店・朝・OPENチェックの次・保存済みのマスタにも足す');
+  ok(/'zaiko', 'ondo', 'kizuki', 'nippou'\];/.test(code), 'ソース＝絞った毎日の一覧（DAILY_KEEP_）にも入っている');
+  ok(/case 'ondo': case 'ondomaster':/.test(code), 'ソース＝同期の振り分けに ondo・ondomaster がある');
+  // ① 登録が無い店＝案内と登録ボタン
+  seed('staff', 'in'); location.hash = '#/app/kyou'; location.hash = '#/app/ondo';
+  let h = registry.app.innerHTML;
+  ok(/機器がまだ登録されていません/.test(h) && /data-odtab="items"/.test(h) && !/id="submitOd"/.test(h), '登録が無い店＝「機器がまだ登録されていません」と登録への入口（スタッフでも登録できる）');
+  // ② 機器を登録する
+  seed('staff', 'items'); location.hash = '#/app/kyou'; location.hash = '#/app/ondo';
+  h = registry.app.innerHTML;
+  ok(/id="od_n0"/.test(h) && /id="od_k0"/.test(h) && /id="saveOdMaster"/.test(h), '機器の登録＝名前と種類（冷蔵庫・冷凍庫）の欄と保存');
+  doc.getElementById('od_n0').value = '冷蔵庫1'; doc.getElementById('od_k0').value = 'r';
+  doc.getElementById('od_n1').value = '冷凍庫1'; doc.getElementById('od_k1').value = 'f';
+  doc.getElementById('od_n2').value = '冷蔵庫1'; doc.getElementById('od_k2').value = 'r';
+  doc.getElementById('saveOdMaster').onclick();
+  ok(!reps().some(r => r.kind === 'ondomaster'), '同じ名前が2つ＝保存しない');
+  doc.getElementById('od_n2').value = '';
+  doc.getElementById('saveOdMaster').onclick();
+  const ms = reps().filter(r => r.kind === 'ondomaster')[0]; const mi = ms ? JSON.parse(ms.note).items : [];
+  ok(ms && ms.store === S && mi.length === 2 && mi[0].n === '冷蔵庫1' && mi[0].k === 'r' && mi[1].n === '冷凍庫1' && mi[1].k === 'f', '保存＝ondomaster に 冷蔵庫1（r）・冷凍庫1（f）');
+  // ③ きょうの温度＝冷凍庫は「−」が既定・基準内
+  location.hash = '#/app/kyou'; location.hash = '#/app/ondo';
+  h = registry.app.innerHTML;
+  ok(/id="od_q0"/.test(h) && /id="od_q1"/.test(h) && /id="submitOd"/.test(h) && /基準＝冷蔵庫 10℃以下／冷凍庫 −15℃以下/.test(h), '保存後＝入力タブに機器ごとの欄・基準の1行・記録ボタン');
+  ok(/id="od_s0"[^>]*><option value="1" selected>/.test(h) && /id="od_s1"[^>]*><option value="1">＋<\/option><option value="-1" selected>/.test(h), '冷蔵庫は＋・冷凍庫は−が最初から選ばれている');
+  doc.getElementById('od_q0').value = '４'; doc.getElementById('od_s0').value = '1';
+  doc.getElementById('od_q1').value = '12'; doc.getElementById('od_s1').value = '-1';
+  doc.getElementById('od_tm').value = '09:40'; doc.getElementById('od_by').value = '山田';
+  doc.getElementById('submitOd').onclick();
+  let od = reps().filter(r => r.kind === 'ondo');
+  const n1 = od[0] ? JSON.parse(od[0].note) : {};
+  ok(od.length === 1 && od[0].store === S && /^\d{4}-\d{2}-\d{2}$/.test(od[0].item) && n1.v['冷蔵庫1'] === 4 && n1.v['冷凍庫1'] === -12 && n1.tm === '09:40' && n1.by === '山田', '記録＝ondo 1件（冷蔵庫1 4℃・冷凍庫1 −12℃・時刻・担当者）。全角の数字も読む');
+  // ④ 冷凍庫 −12℃ は基準（−15℃）より高い＝赤い案内・画面はそのまま
+  h = registry.app.innerHTML;
+  ok(/基準より高い機器があります：冷凍庫1/.test(h) && /30分後にもう一度計って/.test(h) && !/基準より高い機器があります：[^<]*冷蔵庫1/.test(h), '基準より高い機器＝赤い案内（冷凍庫1 だけ）・30分後に計り直す');
+  // ⑤ 変えずに送る＝増えない／冷凍庫だけ計り直す＝再計測
+  doc.getElementById('od_q0').value = '4'; doc.getElementById('od_s0').value = '1';
+  doc.getElementById('od_q1').value = '12'; doc.getElementById('od_s1').value = '-1'; doc.getElementById('od_tm').value = '09:40';
+  doc.getElementById('submitOd').onclick();
+  ok(reps().filter(r => r.kind === 'ondo').length === 1, '値も時刻も変えずに送っても記録は増えない（再計測に数えない）');
+  ok(n1.k && n1.k['冷凍庫1'] === 'f' && n1.k['冷蔵庫1'] === 'r', '記録に、計ったときの種類（冷蔵庫・冷凍庫）も残す＝あとで登録を変えても判定は変わらない');
+  doc.getElementById('od_q0').value = '4'; doc.getElementById('od_s0').value = '1';
+  doc.getElementById('od_q1').value = '18'; doc.getElementById('od_s1').value = '-1';
+  doc.getElementById('od_tm').value = '10:15';
+  doc.getElementById('submitOd').onclick();
+  od = reps().filter(r => r.kind === 'ondo');
+  const n2 = od[1] ? JSON.parse(od[1].note) : { v: {} };
+  ok(od.length === 2 && n2.v['冷凍庫1'] === -18 && !('冷蔵庫1' in n2.v), '計り直し＝変えた機器（冷凍庫1 −18℃）だけが2件目に入る');
+  // ⑤-2 基準より高いまま同じ値＝時刻を変えて送れば再計測として残る／数字でない・無限大は送らない
+  { const before = reps().filter(r => r.kind === 'ondo').length; const S2 = S;
+    localStorage.setItem('yosakura_demo_reports', JSON.stringify(reps().concat([{ kind:'ondo', store:S2, item: od[0].item, note: JSON.stringify({ v:{ '冷蔵庫1': 13 }, k:{ '冷蔵庫1':'r' }, tm:'11:00', by:'山田' }), photos:[], t: Date.now() }])));
+    location.hash = '#/app/kyou'; location.hash = '#/app/ondo';
+    doc.getElementById('od_q0').value = '13'; doc.getElementById('od_s0').value = '1'; doc.getElementById('od_q1').value = ''; doc.getElementById('od_tm').value = '11:30';
+    doc.getElementById('submitOd').onclick();
+    const last = reps().filter(r => r.kind === 'ondo').slice(-1)[0]; const ln = JSON.parse(last.note);
+    ok(reps().filter(r => r.kind === 'ondo').length === before + 2 && ln.v['冷蔵庫1'] === 13 && ln.tm === '11:30', '基準より高いまま同じ値でも、時刻を変えて送れば再計測として残る');
+    doc.getElementById('od_q0').value = 'Infinity'; doc.getElementById('od_q1').value = '';
+    doc.getElementById('submitOd').onclick();
+    ok(reps().filter(r => r.kind === 'ondo').length === before + 2, '無限大（Infinity）は数字として受けない');
+    // 元に戻す（冷蔵庫1 を 4℃ に計り直した形）
+    doc.getElementById('od_q0').value = '4'; doc.getElementById('od_s0').value = '1'; doc.getElementById('od_q1').value = ''; doc.getElementById('od_tm').value = '11:45';
+    doc.getElementById('submitOd').onclick(); }
+  ok(/const got = Object\.create\(null\); let any = false;/.test(code) && /return um\.length \? um\.every\(it => got\[it\.n\]\) : any;/.test(code), 'ソース＝済みの判定は、登録した機器の全部にその日の値があること（1台だけでは済みにしない）');
+  ok(/if \(!f \|\| f\.store !== store \|\| f\.dk !== today\)/.test(code), 'ソース＝欄を出したあとに店・営業日が変わっていたら送らない（別の日・別の機器に付けない）');
+  ok(/const tx = \(s\) => \{ s = String\(s == null \? '' : s\); return \/\^\[=\+\\-@\\t\\r\]\/\.test\(s\) \? "'" \+ s : s; \};/.test(code), 'ソース＝CSV の名前が = や + で始まっても式として動かさない');
+  // ⑥ きょうやること＝済み
+  location.hash = '#/app/kyou'; h = registry.app.innerHTML;
+  ok(/冷蔵・冷凍庫の温度/.test(h), 'きょうやることに「冷蔵・冷凍庫の温度」の行');
+  // ⑦ 記録（月ごと）＝最後の値・再の印・基準内に戻ったので赤ではない／CSVのボタン
+  localStorage.setItem('yosakura_od_tab', 'rec');
+  location.hash = '#/app/kyou'; location.hash = '#/app/ondo'; h = registry.app.innerHTML;
+  ok(/id="od_ym"/.test(h) && /id="odCsv"/.test(h) && /記録のある日 1日／/.test(h), '記録タブ＝月の切替・CSV・記録のある日の数');
+  ok(/>09:40<\/td>/.test(h) && />山田<\/td>/.test(h) && />4<small[^>]*> 再<\/small><\/td>/.test(h) && />−18<small[^>]*> 再<\/small><\/td>/.test(h), '表＝その日の最初の時刻と担当者・冷蔵庫1 4（再）・冷凍庫1 −18（再）');
+  ok(/const re = units\.filter\(u => \(x\.hist\[u\.n\] \|\| \[\]\)\.length > 1\)/.test(code) && /return String\.fromCharCode\(0xFEFF\) \+ lines\.join\('\\r\\n'\) \+ '\\r\\n';/.test(code) && /a\.download = `温度管理表_\$\{storeShort\(store\)\}_\$\{ym\}\.csv`;/.test(code), 'ソース＝CSVは BOM つき・再計測は前の値も1列に・ファイル名は 温度管理表_店_年月');
+  // ⑧ 基準より高いまま＝表で赤
+  { const today = od[0].item;
+    seed('manager', 'rec', [ { kind:'ondomaster', store:S, item:S, note: JSON.stringify({ items:[{ n:'冷蔵庫1', k:'r' }] }), photos:[], t: Date.now() - 5000 },
+      { kind:'ondo', store:S, item: today, note: JSON.stringify({ v:{ '冷蔵庫1': 12, '旧冷凍庫': -20 }, tm:'09:00', by:'佐藤' }), photos:[], t: Date.now() - 1000 } ]);
+    location.hash = '#/app/kyou'; location.hash = '#/app/ondo'; h = registry.app.innerHTML;
+    ok(/color:#c0392b;font-weight:700;background:#fbf1f2">12<\/td>/.test(h), '基準より高い値は表で赤');
+    ok(/旧冷凍庫/.test(h) && />−20<\/td>/.test(h), '登録から外した機器の記録も、その月の表には残る'); }
+  // ⑨ 見るだけのID・確認用の表示では送らない
+  ok(/const subOd = document\.getElementById\('submitOd'\);\r?\n    if \(subOd\) subOd\.onclick = \(\) => \{\r?\n      if \(isReadOnly_\(\)\) \{ toast\(readOnlyMsg_\(\)\); return; \}\r?\n      if \(inDevView\(\)\)/.test(code), 'ソース＝見るだけのID・確認用の表示では温度を送らない');
+  // ⑩ 同期の振り分けで端末に残る
+  FETCH_ROWS = { ok:true, reports:[
+    { id:'odm1', kind:'ondomaster', store:S, item:S, note: JSON.stringify({ items:[{ n:'冷蔵庫A', k:'r' }] }), photos:[], t: Date.now() - 2000 },
+    { id:'od1', kind:'ondo', store:S, item:'2026-12-09', note: JSON.stringify({ v:{ '冷蔵庫A': 5 }, tm:'09:00', by:'x' }), photos:[], t: Date.now() - 1000 },
+  ]};
+  try { run(() => setLS('hq', 'all', 'ja')); } catch (e) { FAIL++; console.log('  ✗ load threw: ' + e.message); }
+  await new Promise(r => setTimeout(r, 80));
+  ok(reps().some(r => r.kind === 'ondo') && reps().some(r => r.kind === 'ondomaster'), 'ondo・ondomaster の行が同期のあとも端末の控えに残る');
+  FETCH_ROWS = { ok:false };
+}
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);

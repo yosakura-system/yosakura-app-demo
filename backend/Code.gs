@@ -50,6 +50,7 @@ function autoPurgeOn_()    { return getSetting_('ENABLE_AUTO_PURGE', true) === t
    お知らせ本体（news）が恒久保存のため、反応だけ90日で消えると「誰が確認したか」の記録に穴があく。 */
 var PURGE_KEEP_KINDS  = ['submaster', 'subholiday', 'appfb', 'ckitem', 'ckhide', 'zaikomaster', 'staffm',   // staffm＝勤怠の名簿（総括表「勤怠表」から・2026-10-15）   // zaikomaster＝在庫の品目・基準在庫（2026-09-18）
                          'emg', 'linkset', 'faqset', 'study', 'news', 'soukatsu', 'phsample', 'monthly', 'gsnap',
+                         'ondo', 'ondomaster',   // ★2026-12-09 冷蔵・冷凍庫の温度の記録と機器の登録＝保健所へ出す記録なので恒久保存（構築MTG）
                          'rvissue',   // ★2026-11-07 本部の口コミ・盛付チェック表の写し（口コミチェック取込.gs）＝推移を見るので恒久保存
                          'orderforms', // ★2026-11-10 店舗ごとの注文フォーム（新田さんの店舗名マスタの写し・注文フォーム取込.gs）＝消えると注文の入口が消える
                          'newslike', 'newsread', 'newscmt',
