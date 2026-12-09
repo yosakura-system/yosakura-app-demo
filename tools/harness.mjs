@@ -9069,7 +9069,7 @@ console.log('== 2026-11-20 見るだけのID（ユーテク用・増田さん／
   ok(['genkin', 'katteguchi', 'tenpomae', 'ck_besshi', 'unagi_jo', 'unagi_shikomi'].every(k => fs.existsSync(new URL('../manual/' + k + '_kantan.pdf', import.meta.url)) && ('' + k + '_kantan.pdf')), 'Ver1.0＝6本のPDFが manual/ にある');
   /* ★2026-12-03 閉店時の防犯 Ver1.0＝全店向け・同梱PDF／仕込み｜鰻 Ver1.1 */
   ok(g.includes('manual/heiten_bouhan_kantan.pdf') && u.includes('manual/heiten_bouhan_kantan.pdf') && /閉店時の防犯<\/b><span>Ver1\.0 ・ 12\/03 ・ 3枚＋店長が書く欄/.test(g) && fs.existsSync(new URL('../manual/heiten_bouhan_kantan.pdf', import.meta.url)), '12/3＝閉店時の防犯 Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
-  ok(/仕込み｜鰻<\/b><span>Ver1\.1 ・ 12\/03 ・ 1枚/.test(u) && !/仕込み｜鰻<\/b><span>Ver1\.0/.test(u), '12/3＝仕込み｜鰻は Ver1.1・12/03 の表記（Ver1.0 の表記は残らない）');
+  ok(/仕込み｜鰻<\/b><span>Ver1\.2 ・ 12\/09 ・ 1枚/.test(u) && !/仕込み｜鰻<\/b><span>Ver1\.[01] /.test(u), '12/9＝仕込み｜鰻は Ver1.2・12/09 の表記（前の版の表記は残らない）');
   /* ★2026-12-07 発注と在庫 Ver1.0＝全店向け・同梱PDF */
   ok(g.includes('manual/hacchu_kantan.pdf') && u.includes('manual/hacchu_kantan.pdf') && /発注と在庫<\/b><span>Ver1\.0 ・ 12\/06 ・ 4枚＋店で書く表/.test(g) && fs.existsSync(new URL('../manual/hacchu_kantan.pdf', import.meta.url)), '12/7＝発注と在庫 Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
   ok(g.includes('manual/harassment_kantan.pdf') && u.includes('manual/harassment_kantan.pdf') && /社内ハラスメント相談窓口<\/b><span>Ver1\.0 ・ 12\/07 ・ 5枚＋掲示用/.test(g) && fs.existsSync(new URL('../manual/harassment_kantan.pdf', import.meta.url)), '12/7＝社内ハラスメント Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
@@ -9302,6 +9302,16 @@ console.log('== 2026-12-09 マニュアルの「動画」タブ（社長 OK の�
   const m = code.match(/const MANUAL_VIDEOS = \[[\s\S]*?\r?\n  \];/);
   ok(m && (m[0].match(/\{ id:'/g) || []).length === 4 && /食の制限があるお客様への対応/.test(m[0]) && /アプリの使い方/.test(m[0]) && /ja:'衛生'/.test(m[0]) && /はじめての方へ（7DAYS）/.test(m[0]), 'フォルダは4つ（アプリの使い方・衛生・食の制限があるお客様への対応・はじめての方へ）');
   ok(m && (m[0].match(/u:'https:\/\/drive\.google\.com\/file\/d\/[\w-]{20,}\/view'/g) || []).length === (m[0].match(/ u:'/g) || []).length && (m[0].match(/ u:'/g) || []).length === 2, '動画の行は全部 Drive のリンクを持つ（いまは2本）');
+}
+console.log('== 2026-12-09 お知らせの中のマニュアル（PDF）へのリンク＝「ここを押して開く」・鰻2本の版 ==');
+{
+  run(() => { setLS('staff', '日本鰻世桜 祇園店', 'ja'); localStorage.setItem('yosakura_demo_news', JSON.stringify([{ title:'リンクの確認2', body:'■ 上\nhttps://yosakura-system.github.io/yosakura-app-preview/manual/unagi_jo_kantan.pdf\n外のページ https://example.com/a.pdf です', level:'normal', target:'all', t: Date.now() }])); });
+  location.hash = '#/app/kyou'; location.hash = '#/app/news?x=link2'; const h = registry.app.innerHTML;
+  ok(/<a href="https:\/\/yosakura-system\.github\.io\/yosakura-app-preview\/manual\/unagi_jo_kantan\.pdf" target="_blank" rel="noopener" data-newsdoc="1"[^>]*>▶ ここを押して開く<\/a>/.test(h), 'アプリに入っているマニュアルの URL は「▶ ここを押して開く」になる（長い URL を出さない）');
+  ok(/<a href="https:\/\/example\.com\/a\.pdf" target="_blank" rel="noopener" style="color:inherit[^>]*>https:\/\/example\.com\/a\.pdf<\/a>/.test(h) && (h.match(/data-newsdoc=/g) || []).length === 1, '外のページの PDF は今までどおり URL のまま');
+  ok(/closest\('a\[data-newsdoc\]'\) : null; if \(!a\) return; if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.shiftKey \|\| e\.altKey\) return; e\.preventDefault\(\);/.test(code) && /isEvalSupported: false/.test(code) && /try \{ openDoc_\(u, ttl\); \} catch \(e2\) \{ window\.open\(u, '_blank', 'noopener'\); \}/.test(code), '押すとマニュアル画面と同じ開き方（openDoc_）・だめなら新しいタブ');
+  ok(/k:'unagi_jo', st:'all', gy:'unagi', ver:'Ver1\.1', d:'2026-12-09'/.test(code) && /k:'unagi_shikomi', st:'all', gy:'unagi', ver:'Ver1\.2', d:'2026-12-09'/.test(code), '鰻ひつまぶし 上 Ver1.1・鰻の仕込み Ver1.2（12/9）');
+  run(() => { localStorage.removeItem('yosakura_demo_news'); });
 }
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);

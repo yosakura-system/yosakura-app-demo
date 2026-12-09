@@ -834,7 +834,7 @@
     const close = () => { ov.remove(); window.removeEventListener('hashchange', close); };
     ov.querySelector('[data-pdfvclose]').onclick = close; window.addEventListener('hashchange', close);
     ov.querySelector('[data-pdfvzoom]').onclick = (e) => { zoom = zoom === 1 ? 2 : 1; body.querySelectorAll('canvas').forEach(c => { c.style.width = (zoom * 100) + '%'; }); e.currentTarget.textContent = zoom === 1 ? L({ ja:'拡大', en:'Zoom', vi:'Phóng to' }) : L({ ja:'元の大きさ', en:'Fit', vi:'Vừa màn hình' }); };
-    loadPdfjs_().then(lib => lib.getDocument(u).promise).then(async (doc) => {
+    loadPdfjs_().then(lib => lib.getDocument({ url: u, isEvalSupported: false }).promise).then(async (doc) => {
       if (!document.body.contains(ov)) return; body.innerHTML = '';
       const cw = Math.max(320, body.clientWidth - 16), dpr = Math.min(3, window.devicePixelRatio || 1);
       for (let n = 1; n <= doc.numPages; n++) {
@@ -6290,11 +6290,11 @@
     { k:'shiire', st:'test', ver:'Ver0.4', d:'2026-11-23', id:'1_z9dlOqoLPDvpL9_KNQ_GWOvuxjdHCXl', t:{ ja:'仕入情報の扱い', en:'Supplier information', vi:'Thông tin nhà cung cấp' }, s:{ ja:'全体図＋手順3枚＋産地の答え方', en:'4 pages', vi:'4 trang' } },
     { k:'katteguchi', st:'all', ver:'Ver1.0', d:'2026-11-23', pdf:'katteguchi_kantan.pdf', id:'1IxfbDyJU-UBBk3orCqylHy9dmjbT5tFS', t:{ ja:'勝手口・立入禁止・撮影されたとき', en:'Back door & filming', vi:'Cửa sau & khi bị quay phim' }, s:{ ja:'3枚', en:'3 pages', vi:'3 trang' } },
     /* ★2026-12-03 仕込み｜鰻 Ver1.1＝キッチンペーパーの書き方（毛や繊維が付きにくいもの）・ページの上に使用期限の枠。手順は同じ。同梱PDFも差し替え（お知らせとセット） */
-    { k:'unagi_shikomi', st:'all', gy:'unagi', ver:'Ver1.1', d:'2026-12-03', pdf:'unagi_shikomi_kantan.pdf', id:'18eq39gQcZ6SRl4HlR7aSp7uJtoCgDLHY', t:{ ja:'仕込み｜鰻', en:'Prep: eel', vi:'Sơ chế: lươn' }, s:{ ja:'1枚', en:'1 page', vi:'1 trang' } },
+    { k:'unagi_shikomi', st:'all', gy:'unagi', ver:'Ver1.2', d:'2026-12-09', pdf:'unagi_shikomi_kantan.pdf', id:'18eq39gQcZ6SRl4HlR7aSp7uJtoCgDLHY', t:{ ja:'仕込み｜鰻', en:'Prep: eel', vi:'Sơ chế: lươn' }, s:{ ja:'1枚', en:'1 page', vi:'1 trang' } },
     /* ★2026-12-09 高原社長 OK（12/8 タスクシート m4・m5）＝鰻ひつまぶし いくら乗せ（日本鰻世桜の店）／いくらの仕込み（牛カツ世桜の店）Ver1.0・同梱PDF（各1枚） */
     { k:'unagi_ikuranose', st:'all', gy:'unagi', ver:'Ver1.0', d:'2026-12-09', pdf:'unagi_ikuranose_kantan.pdf', id:'1skdf_ZZq6j5ua0Ju7qiFsZ07LHstOGvh', t:{ ja:'商品｜鰻ひつまぶし いくら乗せ', en:'Dish: Unagi hitsumabushi with ikura', vi:'Món: Unagi hitsumabushi trứng cá hồi' }, s:{ ja:'1枚', en:'1 page', vi:'1 trang' } },
     { k:'ikura_shikomi', st:'all', gy:'gyukatsu', ver:'Ver1.0', d:'2026-12-09', pdf:'ikura_shikomi_kantan.pdf', id:'1Wm8wGinjC_zieNX5M2g78CQxYiKxXKaP', t:{ ja:'仕込み｜いくら（いくらご飯）', en:'Prep: ikura (ikura rice)', vi:'Sơ chế: trứng cá hồi (cơm ikura)' }, s:{ ja:'1枚', en:'1 page', vi:'1 trang' } },
-    { k:'unagi_jo', st:'all', gy:'unagi', ver:'Ver1.0', d:'2026-11-23', pdf:'unagi_jo_kantan.pdf', id:'1Z4db4p2U7LBcSGlJGl1NSHWsVTB_XIP-', t:{ ja:'商品｜鰻ひつまぶし 上', en:'Dish: Unagi hitsumabushi (superior)', vi:'Món: Unagi hitsumabushi (thượng)' }, s:{ ja:'1枚', en:'1 page', vi:'1 trang' } },
+    { k:'unagi_jo', st:'all', gy:'unagi', ver:'Ver1.1', d:'2026-12-09', pdf:'unagi_jo_kantan.pdf', id:'1Z4db4p2U7LBcSGlJGl1NSHWsVTB_XIP-', t:{ ja:'商品｜鰻ひつまぶし 上', en:'Dish: Unagi hitsumabushi (superior)', vi:'Món: Unagi hitsumabushi (thượng)' }, s:{ ja:'1枚', en:'1 page', vi:'1 trang' } },
     { k:'koushin', st:'hq', ver:'Ver0.2', d:'2026-10-17', id:'1TPiGS9rg5kPy5P1nVUsBdieGrje7NCch', t:{ ja:'更新ルール（マニュアルの直し方）', en:'Update rules', vi:'Quy tắc cập nhật' }, s:{ ja:'3枚', en:'3 pages', vi:'3 trang' } },
     { k:'haccp', st:'hq', ver:'Ver0.2', d:'2026-10-18', id:'1kNBe5DhUF5qVCrb3PmdH0GruiMUG4woX', t:{ ja:'HACCP（衛生管理計画と記録）', en:'HACCP', vi:'HACCP' }, s:{ ja:'3枚＋日誌', en:'3 pages + log', vi:'3 trang + nhật ký' } },
     /* ★2026-12-07 社内ハラスメント Ver1.0＝社長「全店に出してよい」（12/6）・確認中4点は神田さんが決定（12/7）→ 全店向け・同梱PDF（手順5枚＋掲示用1枚） */ { k:'harassment', st:'all', ver:'Ver1.0', d:'2026-12-07', pdf:'harassment_kantan.pdf', id:'1Mj5Bxs1bXcLXXDCL5FPMA7lHIf59VDkw', t:{ ja:'社内ハラスメント相談窓口', en:'Internal harassment desk', vi:'Đầu mối tư vấn quấy rối' }, s:{ ja:'5枚＋掲示用', en:'6 pages', vi:'6 trang' } },
@@ -13009,7 +13009,14 @@
   const linkText_ = (s) => String(s || '').split(/(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+)/i).map((p, i) => { if (i % 2 === 0) return esc(p);
     let u = p; const cnt = (c) => u.split(c).length - 1;   // Codex（12/5）＝文末の句読点と、対になっていない閉じかっこだけ外す（URL の中のかっこは残す）
     while (u.length > 8 && (/[.,;:!?']$/.test(u) || (/\)$/.test(u) && cnt(')') > cnt('(')))) u = u.slice(0, -1);
+    /* ★2026-12-09 お知らせの中の、アプリに入っているマニュアル（PDF）へのリンク＝長い URL を出さず「▶ ここを押して開く」。開き方はマニュアル画面と同じ（ホーム画面版でも戻れる）。増田さん「お知らせにリンクを」 */
+    if (newsDocUrl_(u)) return `<a href="${esc(u)}" target="_blank" rel="noopener" data-newsdoc="1" style="display:inline-block;margin:2px 0;font-weight:700;color:inherit;text-decoration:underline">▶ ${L({ ja:'ここを押して開く', en:'Tap here to open', vi:'Bấm vào đây để mở' })}</a>${esc(p.slice(u.length))}`;
     return `<a href="${esc(u)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;word-break:break-all">${esc(u)}</a>${esc(p.slice(u.length))}`; }).join('');
+  const newsDocUrl_ = (u) => { try { const x = String(u || ''); if (!/[.]pdf$/i.test(x.split(/[?#]/)[0]) || /[.][.]/.test(x)) return false; return x.indexOf(KANTAN_PDF_BASE) === 0 || inAppScope_(x); } catch (e) { return false; } };   // Codex（12/9）＝拡張子はパスで見る（?file=x.pdf を PDF 扱いにしない）
+  document.addEventListener('click', (e) => { const a = e.target && e.target.closest ? e.target.closest('a[data-newsdoc]') : null; if (!a) return; if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault();
+    let u = a.getAttribute('href') || ''; try { if (u.indexOf(KANTAN_PDF_BASE) === 0 && !inAppScope_(u)) u = new URL('manual/' + u.slice(KANTAN_PDF_BASE.length), location.href).href; } catch (e2) {}   // 配信先が違う場所でも、同じ場所の manual/ を開く
+    let ttl = ''; try { const f = u.split('/').pop().split(/[?#]/)[0]; const m = (typeof KANTAN_MANUALS !== 'undefined' ? KANTAN_MANUALS : []).find(z => z.pdf === f); if (m) ttl = L(m.t); } catch (e2) {}
+    try { openDoc_(u, ttl); } catch (e2) { window.open(u, '_blank', 'noopener'); } });
   const newsRow = (n) => {
     const key = String(n.t);
     const fb = newsFb(key);
