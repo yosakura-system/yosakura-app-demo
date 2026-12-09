@@ -13017,9 +13017,20 @@
     let u = a.getAttribute('href') || ''; try { if (u.indexOf(KANTAN_PDF_BASE) === 0 && !inAppScope_(u)) u = new URL('manual/' + u.slice(KANTAN_PDF_BASE.length), location.href).href; } catch (e2) {}   // 配信先が違う場所でも、同じ場所の manual/ を開く
     let ttl = ''; try { const f = u.split('/').pop().split(/[?#]/)[0]; const m = (typeof KANTAN_MANUALS !== 'undefined' ? KANTAN_MANUALS : []).find(z => z.pdf === f); if (m) ttl = L(m.t); } catch (e2) {}
     try { openDoc_(u, ttl); } catch (e2) { window.open(u, '_blank', 'noopener'); } });
-  const newsRow = (n) => {
+  /* ★2026-12-09 神田さん＝本部の一覧で、同じお知らせが店の数だけ並ぶ → 題・本文が同じで宛先だけ違うものは1件にまとめる（宛先は並べて出す・反応は合算）。
+     店舗の画面は自分の店あての1件しか見えないので、今までどおり。押すボタン（いいね・確認・コメント）は、まとめた中でいちばん新しい1件に付く */
+  const newsGroupKey_ = (n) => (!n || n.kz || (n.target || 'all') === 'all') ? '' : (n.g ? 'g:' + String(n.g) : JSON.stringify([n.title || '', n.body || '', n.level || '', n.video || '', n.photos || []]));   // g＝業態でまとめて出したときの印。印の無い前の投稿は、中身（写真も）が同じで10分以内のものだけ
+  const newsGroups_ = (list) => { const out = [], idx = {};
+    list.forEach(n => { const k = newsGroupKey_(n); const g = k ? idx[k] : null;
+      if (g && Math.abs(Number(g.n.t) - Number(n.t)) <= 10 * 60 * 1000 && !g.m.some(x => x.target === n.target)) { g.m.push(n); return; }
+      const ng = { n, m: [n] }; out.push(ng); if (k) idx[k] = ng; });
+    return out; };
+  const newsRow = (n, grp) => {
     const key = String(n.t);
-    const fb = newsFb(key);
+    const many = !!(grp && grp.m && grp.m.length > 1);
+    let fb = newsFb(key);
+    /* Codex（12/9）＝お知らせごとに数えてから足す（まとめて1回で数えると、別の店あての反応どうしで重なりの整理・取り消しが効いてしまう）。押すボタンの状態は代表の1件（key）で見る */
+    if (many) { const sum = { likeN: 0, likes: [], offs: [], reads: [], cmts: [] }; grp.m.forEach(x => { const f = newsFb(String(x.t)); sum.likeN += f.likeN || 0; ['likes', 'offs', 'reads', 'cmts'].forEach(k => { sum[k] = sum[k].concat(f[k] || []); }); }); sum.cmts.sort((a, b) => (a.t || 0) - (b.t || 0)); fb = Object.assign({}, fb, sum); }
     const liked = fbLiked_(fb, key, lsMap_(NEWS_LIKED_LS)[key]);
     const readed = !!lsMap_(NEWS_READ_LS)[key] || fbMine_(fb.reads, key, true);
     return `
@@ -13029,8 +13040,8 @@
         <div class="l1">${esc(n.title || '—')}</div>
         ${n.body ? `<div class="news-text">${linkText_(n.body)}</div>` : ''}
         ${(n.photos && n.photos.length) ? `<div class="rep-photos">${n.photos.map(p => `<img class="rep-photo" src="${photoThumb(p)}" data-full="${photoFull(p)}" alt="" loading="lazy">`).join('')}</div>` : ''}
-        ${n.video ? `<a class="news-video" href="${esc(n.video)}" target="_blank" rel="noopener">▶ ${L({ ja:'動画を見る', en:'Watch video', vi:'Xem video' })}</a>` : ''}
-        <div class="l2">${esc(newsTargetLabel(n.target))} ・ ${timeAgo(n.t)}</div>
+        ${(n.video && isHttp(n.video)) ? `<a class="news-video" href="${esc(n.video)}" target="_blank" rel="noopener">▶ ${L({ ja:'動画を見る', en:'Watch video', vi:'Xem video' })}</a>` : ''}
+        <div class="l2">${many ? esc(grp.m.slice().sort((a, b) => STORES.indexOf(a.target) - STORES.indexOf(b.target)).map(x => newsTargetLabel(x.target)).join('・')) + L({ ja:`（${grp.m.length}店）`, en:` (${grp.m.length} stores)`, vi:` (${grp.m.length} cửa hàng)` }) : esc(newsTargetLabel(n.target))} ・ ${timeAgo(n.t)}</div>
         <div class="l2" style="display:block;margin-top:6px">
           <button class="mini${liked ? ' pri' : ''}" data-nwlike="${esc(key)}"${liked ? ` title="${L({ ja:'もう一度押すと取り消し', en:'Tap again to undo', vi:'Bấm lại để bỏ' })}"` : ''}>👍 ${L({ ja:'いいね', en:'Like', vi:'Thích' })} <span class="nwlike-n">${fb.likeN}</span></button>
           ${readed ? `<span class="muted" style="margin-left:8px">✓ ${L({ ja:'確認済み', en:'Confirmed', vi:'Đã xem' })}</span>` : `<button class="mini" data-nwread="${esc(key)}" style="margin-left:8px">${L({ ja:'確認しました', en:'Confirm', vi:'Đã xem' })}</button>`}
@@ -13054,6 +13065,7 @@
      イニシャル＝神田さん 12/2「神田であればＫさん、松田であればＭさん」。英字・かなは自動、漢字は読めないので「○さん」で下書きに入れ、本部が直す（最後は人の目）。
      グランプリの画面では、締め切り前は「全店へ共有」を出さない（店名を伏せて投票する決まりを崩さない）。締め切り前に共有するのは、店名が見える「気づき」の一覧から */
   let newsPrefill = null;
+  const newsGyStores_ = (code) => STORES.filter(s => storeGyotai(s) === code);   // ★2026-12-09 お知らせを業態でまとめて出すときの宛先（海外の店も入る）
   /* ★Codex（12/2）＝投稿の画面からほかの画面へ移ったら下書きを捨てる（戻ってきて別のお知らせを書いたときに、前の気づきの印が付かないように） */
   try { window.addEventListener('hashchange', () => { if (newsPrefill && !/\/app\/news/.test(String(location.hash || ''))) newsPrefill = null; }); } catch (e) {}
   /* ★Codex（12/2）＝「全店へ共有済み」と数えるのは全店宛てだけ（気づきから作ったお知らせは、配信のときに全店宛てに固定する） */
@@ -13107,7 +13119,7 @@
         <label class="fld"><span>${L({ ja:'動画リンク（任意・YouTube等）', en:'Video link (optional)', vi:'Link video (tùy chọn)' })}</span>
           <input type="url" id="news_video" placeholder="https://..."></label>
         <label class="fld"><span>${L({ ja:'配信先', en:'Deliver to', vi:'Gửi đến' })}</span>
-          <select id="news_target"${newsPrefill ? ' disabled' : ''}><option value="all">${L({ ja:'全店', en:'All stores', vi:'Toàn bộ' })}</option>${STORES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></label>
+          <select id="news_target"${newsPrefill ? ' disabled' : ''}><option value="all">${L({ ja:'全店', en:'All stores', vi:'Toàn bộ' })}</option>${newsPrefill ? '' : `<optgroup label="${esc(L({ ja:'業態でまとめて', en:'By format', vi:'Theo mô hình' }))}">${GYOTAI.map(g => ({ g, n: newsGyStores_(g.code).length })).filter(x => x.n > 1).map(x => `<option value="gy:${esc(x.g.code)}">${esc(L(x.g.label))}${L({ ja:`の店すべて（${x.n}店）`, en:` stores (${x.n})`, vi:` (${x.n} cửa hàng)` })}</option>`).join('')}</optgroup>`}<optgroup label="${esc(L({ ja:'1店だけ', en:'One store', vi:'Một cửa hàng' }))}">${STORES.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('')}</optgroup></select></label>
         <label class="check-inline"><input type="checkbox" id="news_important"> ${L({ ja:'重要なお知らせとして目立たせる', en:'Mark as important', vi:'Đánh dấu quan trọng' })}</label>
         <button class="btn-primary" id="newsPost" style="margin-top:12px">${L({ ja:'配信する', en:'Publish', vi:'Gửi' })}</button>
         <div class="hint">${L({ ja:'配信すると各店のホームに届きます', en:'Delivered to each store’s home', vi:'Sẽ hiển thị trên trang chủ mỗi cửa hàng' })}</div>
@@ -13117,7 +13129,7 @@
       ${nwTabSeg}
       ${form}
       ${nwTab !== 'list' ? '' : `<div class="card"><h3>${L({ ja:'お知らせ一覧', en:'Announcements', vi:'Danh sách thông báo' })}</h3>
-        ${list.length ? list.map(newsRow).join('') : `<div class="muted">${L({ ja:'まだお知らせはありません', en:'No announcements yet', vi:'Chưa có thông báo' })}</div>`}
+        ${list.length ? (isHq ? newsGroups_(list).map(g => newsRow(g.n, g)).join('') : list.map(n => newsRow(n)).join('')) : `<div class="muted">${L({ ja:'まだお知らせはありません', en:'No announcements yet', vi:'Chưa có thông báo' })}</div>`}
       </div>`}`;
   };
 
@@ -14014,14 +14026,21 @@
       if (kz && kzSharedSet_().has(kz)) { newsPrefill = null; toast(L({ ja:'この気づきは、すでに全店へ共有されています', en:'This insight has already been shared', vi:'Ghi nhận này đã được chia sẻ' })); go('/app/news?tab=list'); return; }
       newsPrefill = null;
       const tgt = kz ? 'all' : target;
-      const arr = getNews(); arr.push(Object.assign({ title, body, level, target: tgt, video, photos, t }, kz ? { kz } : {}));
+      /* ★2026-12-09 業態でまとめて＝その業態の店の数だけ、1店あての行を続けて出す（データの形は今までどおり＝古い版の端末にもそのまま届く）。本部の一覧では1件にまとまる */
+      const tgts = /^gy:/.test(tgt) ? newsGyStores_(tgt.slice(3)) : [tgt];
+      if (!tgts.length) { toast(L({ ja:'配信先の店がありません', en:'No stores for this target', vi:'Không có cửa hàng' })); return; }
+      const arr = getNews(); const grpId = tgts.length > 1 ? t : 0;
+      tgts.forEach((g, i) => { arr.push(Object.assign({ title, body, level, target: g, video, photos, t: t + i }, kz ? { kz } : {}, grpId ? { g: grpId } : {})); });
       try { saveNews(arr.slice(-100)); } catch (e) { saveNews(arr.slice(-40)); }
       lastSync = t;
       toast(L({ ja:'お知らせを配信しました', en:'Announcement published', vi:'Đã đăng thông báo' }));
       // 配信したら「一覧」タブへ＝配信結果がすぐ確かめられる（2026-09-08 タブ分離とセット）
       localStorage.setItem('yosakura_news_tab', 'list');
       go('/app/news?tab=list');
-      postReport({ kind:'news', store:'', note: JSON.stringify(Object.assign({ title, body, level, target: tgt, video }, kz ? { kz } : {})), photos, t });
+      /* 1件ずつ順に送る（同時に送って取りこぼさない）。送れなかった店があれば知らせる */
+      let chain = Promise.resolve(), ng = 0;
+      tgts.forEach((g, i) => { chain = chain.then(() => postReport({ kind:'news', store:'', note: JSON.stringify(Object.assign({ title, body, level, target: g, video }, kz ? { kz } : {}, grpId ? { g: grpId } : {})), photos, t: t + i })).catch(() => { ng++; }); });
+      if (tgts.length > 1) chain.then(() => { if (ng) toast(L({ ja:`⚠ ${ng}店ぶんを送れませんでした。お知らせ一覧で確かめてください`, en:`⚠ ${ng} could not be sent. Check the list.`, vi:`⚠ ${ng} chưa gửi được.` })); });
     };
 
     // 勉強会：本部が登録／削除（全端末へ同期）
@@ -15582,7 +15601,7 @@
         case 'video': video.push({ store, url:r.item, note:r.note, t, id }); break;
         case 'emg': { const p=pj(r.note); if (!emg[store] || t >= emg[store].t) emg[store] = { slots: p.slots || {}, t }; } break; // 店舗ごとに最新版が正
         case 'whistle': { const p=pj(r.note); whistle.push({ store, cat:p.cat||'other', body:p.body||'', anon:!!p.anon, t, id }); } break;
-        case 'news': { if (NEWS_RETIRED_.includes(String(id))) break; const p=pj(r.note); news.push({ title:p.title||'', body:p.body||'', level:p.level||'normal', target:p.target||'all', video:p.video||'', kz:String(p.kz||''), photos:r.photos||[], t, id }); } break;
+        case 'news': { if (NEWS_RETIRED_.includes(String(id))) break; const p=pj(r.note); news.push({ title:p.title||'', body:p.body||'', level:p.level||'normal', target:p.target||'all', video:p.video||'', kz:String(p.kz||''), g:Number(p.g)||0, photos:r.photos||[], t, id }); } break;   // g＝業態でまとめて出したときの印（2026-12-09）
         case 'ckitem': { const p=pj(r.note); const k=`${store}||${p.mode||'open'}`; if (ckitemT[k]==null || t>=ckitemT[k]) { ckitem[k]=Array.isArray(p.items)?p.items:[]; ckitemT[k]=t; } } break; // 店舗×モード（定期衛生は×曜日）ごと最新版が正
         // 見本写真＋注意書き＝店舗×提出物ごと最新版が正（2026-08-30 長田さんのご提案）
         case 'phsample': { const p=pj(r.note); const k=`${store}||${r.item||'openphoto'}`; if (phsT[k]==null || t>=phsT[k]) { phs[k]={ photos: r.photos||[], memo: p.memo||'', by: p.by||'', t }; phsT[k]=t; } } break;

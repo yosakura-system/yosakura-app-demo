@@ -9313,5 +9313,23 @@ console.log('== 2026-12-09 お知らせの中のマニュアル（PDF）への�
   ok(/k:'unagi_jo', st:'all', gy:'unagi', ver:'Ver1\.1', d:'2026-12-09'/.test(code) && /k:'unagi_shikomi', st:'all', gy:'unagi', ver:'Ver1\.2', d:'2026-12-09'/.test(code), '鰻ひつまぶし 上 Ver1.1・鰻の仕込み Ver1.2（12/9）');
   run(() => { localStorage.removeItem('yosakura_demo_news'); });
 }
+console.log('== 2026-12-09 お知らせ：本部の一覧で同じ文を1件にまとめる・業態でまとめて投稿 ==');
+{
+  const T0 = Date.now() - 60000;
+  const mk = (tg, i, ttl) => ({ title: ttl || 'まとめの確認', body:'本文です', level:'normal', target: tg, video:'', photos:[], t: T0 + i });
+  const NW = [mk('日本鰻世桜 長堀橋店', 0), mk('日本鰻世桜 富士山店', 1), mk('日本鰻世桜 京都祇園店', 2), mk('日本鰻世桜 浅草橋店', 3), mk('all', 4, '全店あて'), mk('牛カツ世桜 長堀橋店', 5, '別の題')];
+  run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_demo_news', JSON.stringify(NW)); localStorage.setItem('yosakura_news_tab', 'list'); });
+  location.hash = '#/app/kyou'; location.hash = '#/app/news?tab=list'; let h = registry.app.innerHTML;
+  ok((h.match(/>まとめの確認</g) || []).length === 1 && /長堀橋店・[^<]*富士山店・[^<]*京都祇園店・[^<]*浅草橋店（4店）/.test(h), '本部の一覧＝同じ題・本文で宛先だけ違う4件は1件にまとまり、宛先が店の順に並ぶ（4店）');
+  ok((h.match(/>全店あて</g) || []).length === 1 && (h.match(/>別の題</g) || []).length === 1 && (h.match(/class="rep news-item"/g) || []).length === 3, '全店あて・題が違うものはまとめない（行は3つ）');
+  run(() => { setLS('staff', '日本鰻世桜 富士山店', 'ja'); localStorage.setItem('yosakura_demo_news', JSON.stringify(NW)); });
+  location.hash = '#/app/kyou'; location.hash = '#/app/news'; h = registry.app.innerHTML;
+  ok((h.match(/>まとめの確認</g) || []).length === 1 && !/（4店）/.test(h) && (h.match(/>全店あて</g) || []).length === 1 && !/>別の題</.test(h), '店舗の画面は今までどおり＝自分の店あての1件と全店あてだけ');
+  run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_news_tab', 'post'); });
+  location.hash = '#/app/kyou'; location.hash = '#/app/news?tab=post'; h = registry.app.innerHTML;
+  ok(/<optgroup label="業態でまとめて">/.test(h) && /<option value="gy:unagi">鰻の店すべて（5店）<\/option>/.test(h) && /<option value="gy:gyukatsu">牛カツの店すべて（3店）<\/option>/.test(h) && !/value="gy:wagyu"/.test(h) && /<optgroup label="1店だけ">/.test(h), '投稿の配信先に「業態でまとめて」（2店以上ある業態だけ）と「1店だけ」');
+  ok(/const tgts = \/\^gy:\/\.test\(tgt\) \? newsGyStores_\(tgt\.slice\(3\)\) : \[tgt\];/.test(code) && /tgts\.forEach\(\(g, i\) => \{ chain = chain\.then\(\(\) => postReport\(\{ kind:'news', store:'', note: JSON\.stringify\(Object\.assign\(\{ title, body, level, target: g, video \}/.test(code) && /grpId \? \{ g: grpId \} : \{\}/.test(code) && /<= 10 \* 60 \* 1000 &&/.test(code) && /g:Number\(p\.g\)\|\|0, photos:r\.photos/.test(code), '業態あて＝店の数だけ1店あての行を順に送る（データの形は今までどおり）');
+  run(() => { localStorage.removeItem('yosakura_demo_news'); localStorage.removeItem('yosakura_news_tab'); });
+}
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);
