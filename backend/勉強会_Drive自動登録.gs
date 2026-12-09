@@ -26,6 +26,15 @@ var STUDY_FOLDERS = [
 var STUDY_START_MONTH = '2026-09';         // この月から自動（それより前は手で登録済み）
 var STUDY_SKIP = /アンケート|ボツ|コピー|【案】|FM|テンプレ/;
 var STUDY_PROP = 'study_auto_fp_';         // ScriptProperties のキー（id ごとの指紋）
+/* 題名に日付が無い資料を、ファイルの ID で月に入れる／外す（2026-12-09 神田さん「録画が前の版・マーケの資料が入っていない」）。
+ *   'ID': 'YYYY-MM-DD' ＝その日の勉強会に入れる ／ 'ID': '' ＝どの月にも入れない
+ *   題名に日付を付けてもらえば、ここに書かなくても自動で入る。 */
+var STUDY_PIN = {
+  '1gBl-4yEEllJmErSKIyJx3v8qHOOKZs4n': '2026-12-09',   // 勉強会_原価管理_.mp4（12月の解説動画）
+  '1p-RI2XGDXxdeAAeKI8UUySjgoCYEw7Q-': '2026-12-09',   // 勉強会_原価にはスランプがない改編版.pptx
+  '1sETEfa37ecxlnpE3tWnt1veiWuZaXUcQ': '2026-12-09',   // 世桜グループ勉強会_インバウンドの季節要因と冬季の受け入れ準備.pdf（マーケ）
+  '16ghe3Md-WB-DrVoPH9eMJc4Yo6eciwoz': ''              // マーケティングとレヴュー（動画解説・題名の 2026_12_2 は収録日＝12月の録画ではない）
+};
 
 function 勉強会_トリガー登録() {
   var fn = 'studyAutoRegister';
@@ -46,7 +55,9 @@ function 勉強会_Driveから自動登録() {
   var groups = {};   // 'YYYY-MM' → { date, items[] }
   files.forEach(function (f) {
     if (STUDY_SKIP.test(f.title)) return;
-    var d = studyDateOf_(f.title) || studyDateOf_(f.folder);
+    var pin = STUDY_PIN.hasOwnProperty(f.id) ? STUDY_PIN[f.id] : null;
+    if (pin === '') return;
+    var d = pin || studyDateOf_(f.title) || studyDateOf_(f.folder);
     if (!d) return;
     var ym = d.slice(0, 7);
     if (ym < STUDY_START_MONTH) return;
@@ -91,7 +102,7 @@ function studyWalk_(folder, depth, parentName, out) {
   while (it.hasNext()) {
     var f = it.next();
     var mt = String(f.getMimeType() || '');
-    out.push({ title: f.getName(), url: f.getUrl(), isVideo: /^video\//.test(mt), mime: mt, folder: parentName, modified: f.getLastUpdated().getTime() });
+    out.push({ id: f.getId(), title: f.getName(), url: f.getUrl(), isVideo: /^video\//.test(mt), mime: mt, folder: parentName, modified: f.getLastUpdated().getTime() });
   }
   if (depth >= 2) return;
   var sub = folder.getFolders();
