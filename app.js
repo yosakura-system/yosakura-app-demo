@@ -3826,13 +3826,36 @@
   let skParts_ = null, skShiftCur_ = '', skShiftKey_ = '', skShiftLoaded_ = {};   // skShiftLoaded_＝開いたときの部ごとの中身（この画面で変えていない部は、提出の直前に最新の控えから取り直す）
   const skShiftEl_ = (id) => document.getElementById(id);
   const skShiftNum_ = (x) => Number(String(x == null ? '' : x).normalize('NFKC').replace(/[,，円¥￥\s]/g, '')) || 0;
+  /* ★2026-12-11 レジと同じ区分の国籍の欄（sk_rc_<内訳>_g/_p）⇄ cty.sea／cty.eu（合計＋内訳 d） */
+  const skRcGroups_ = () => SK_REG_CTY.reduce((o, x) => { if (x.m) (o[x.to] = o[x.to] || []).push(x.m); return o; }, {});
+  const skRcNorm_ = (k, c) => {   // 内訳をそろえて返す（内訳の無い前の提出＝「残り」の区分に全部）。内訳を持たない区分は null
+    const ms = skRcGroups_()[k]; if (!ms || !c || typeof c !== 'object') return null;
+    const d = {};
+    if (c.d && typeof c.d === 'object') ms.forEach(m => { const x = c.d[m]; if (x && (Number(x.g) > 0 || Number(x.p) > 0)) d[m] = { g: Number(x.g) || 0, p: Number(x.p) || 0 }; });
+    /* 合計が内訳より多い分（内訳の無い前の提出・内訳つきと内訳なしを足した合計）は「残り」の区分へ＝欄に戻して読み直しても合計が減らない（Codex） */
+    const sg = Object.keys(d).reduce((a, m) => a + d[m].g, 0), sp = Object.keys(d).reduce((a, m) => a + d[m].p, 0);
+    const rg = Math.max(0, (Number(c.g) || 0) - sg), rp = Math.max(0, (Number(c.p) || 0) - sp);
+    if (rg > 0 || rp > 0) { const r = d[SK_REG_REST[k]] || (d[SK_REG_REST[k]] = { g: 0, p: 0 }); r.g += rg; r.p += rp; }
+    return Object.keys(d).length ? d : null; };
+  const skRcGone_ = (k, c) => !!skRcGroups_()[k] && !skRcNorm_(k, c);   // 内訳の欄を通すと消える中身（0組0人だけ）＝変えたかどうかの見比べから外す
+  const skRcMerge_ = (cty) => {   // 画面に内訳の欄があるときだけ、その合計と内訳で cty を入れ替える（欄の無い店・画面では何もしない）
+    const gs = skRcGroups_();
+    Object.keys(gs).forEach(k => { let any = false, g = 0, p = 0; const d = {};
+      gs[k].forEach(m => { const eg = skShiftEl_(`sk_rc_${m}_g`), ep = skShiftEl_(`sk_rc_${m}_p`); if (!eg && !ep) return; any = true;
+        const a = skShiftNum_(eg && eg.value), b = skShiftNum_(ep && ep.value); if (a > 0 || b > 0) { d[m] = { g: a > 0 ? a : 0, p: b > 0 ? b : 0 }; g += d[m].g; p += d[m].p; } });
+      if (!any) return;
+      if (Object.keys(d).length) cty[k] = { g, p, d }; else delete cty[k]; });
+    return cty; };
+  const skRcFill_ = (cty) => { const gs = skRcGroups_();
+    Object.keys(gs).forEach(k => { const d = skRcNorm_(k, cty && cty[k]) || {};
+      gs[k].forEach(m => ['g', 'p'].forEach(x => { const e = skShiftEl_(`sk_rc_${m}_${x}`); if (e) e.value = d[m] ? String(d[m][x]) : ''; })); }); };
   const skShiftName_ = (sh) => sh === 'am' ? L({ ja:'昼の部', en:'Lunch', vi:'Ca trưa' }) : L({ ja:'夜の部', en:'Dinner', vi:'Ca tối' });
   const skShiftHas_ = (p) => !!(p && ((p.tip != null && String(p.tip).trim() !== '') || Object.keys(p.route || {}).length || Object.keys(p.cty || {}).length));
-  const skShiftSig_ = (p) => skShiftHas_(p) ? JSON.stringify([String(p.tip == null ? '' : p.tip).trim(), Object.keys(p.route || {}).sort().map(k => [k, Number(p.route[k]) || 0]), Object.keys(p.cty || {}).sort().map(k => [k, Number((p.cty[k] || {}).g) || 0, Number((p.cty[k] || {}).p) || 0])]) : '';
+  const skShiftSig_ = (p) => skShiftHas_(p) ? JSON.stringify([String(p.tip == null ? '' : p.tip).trim(), Object.keys(p.route || {}).sort().map(k => [k, Number(p.route[k]) || 0]), Object.keys(p.cty || {}).filter(k => !skRcGone_(k, p.cty[k])).sort().map(k => [k, Number((p.cty[k] || {}).g) || 0, Number((p.cty[k] || {}).p) || 0, skRcNorm_(k, p.cty[k])])]) : '';
   const skShiftRead_ = () => {
     const v = (id) => { const e = skShiftEl_(id); return e ? String(e.value || '').trim() : ''; };
     const route = SK_ROUTES.reduce((o, r, i) => { const n = skShiftNum_(v('sk_rt_' + i)); if (n > 0) o[r.k] = n; return o; }, {});
-    const cty = SK_COUNTRIES.concat(SK_VISITKIND).reduce((o, cn) => { const g = v(`sk_cty_${cn.k}_g`), q = v(`sk_cty_${cn.k}_p`); if (g || q) o[cn.k] = { g: skShiftNum_(g), p: skShiftNum_(q) }; return o; }, {});
+    const cty = skRcMerge_(SK_COUNTRIES.concat(SK_VISITKIND).reduce((o, cn) => { const g = v(`sk_cty_${cn.k}_g`), q = v(`sk_cty_${cn.k}_p`); if (g || q) o[cn.k] = { g: skShiftNum_(g), p: skShiftNum_(q) }; return o; }, {}));
     return { tip: v('sk_tipt'), route, cty };
   };
   const skShiftWrite_ = (p) => {
@@ -3841,6 +3864,7 @@
     set('sk_tipt', p.tip == null ? '' : p.tip);
     SK_ROUTES.forEach((r, i) => set('sk_rt_' + i, (p.route && p.route[r.k]) ? p.route[r.k] : ''));
     SK_COUNTRIES.concat(SK_VISITKIND).forEach(cn => { const c = p.cty && p.cty[cn.k]; set(`sk_cty_${cn.k}_g`, c ? c.g : ''); set(`sk_cty_${cn.k}_p`, c ? c.p : ''); });
+    skRcFill_(p.cty);
     try { const nb = skShiftEl_('pbn_tipnone'); if (nb) nb.classList.toggle('on', String(p.tip == null ? '' : p.tip).trim() === '0'); } catch (e) {}
   };
   const skShiftSum_ = (parts) => {
@@ -3848,7 +3872,8 @@
     ['am', 'pm'].forEach(sh => { const p = parts && parts[sh]; if (!skShiftHas_(p)) return;
       out.tip += skShiftNum_(p.tip);
       Object.keys(p.route || {}).forEach(k => { out.route[k] = (out.route[k] || 0) + (Number(p.route[k]) || 0); });
-      Object.keys(p.cty || {}).forEach(k => { const c = p.cty[k] || {}; const o = out.cty[k] || (out.cty[k] = { g: 0, p: 0 }); o.g += Number(c.g) || 0; o.p += Number(c.p) || 0; }); });
+      Object.keys(p.cty || {}).forEach(k => { const c = p.cty[k] || {}; const o = out.cty[k] || (out.cty[k] = { g: 0, p: 0 }); o.g += Number(c.g) || 0; o.p += Number(c.p) || 0;
+        const nd = skRcNorm_(k, c); if (nd) { o.d = o.d || {}; Object.keys(nd).forEach(m => { const x = o.d[m] || (o.d[m] = { g: 0, p: 0 }); x.g += nd[m].g; x.p += nd[m].p; }); } }); });
     return out;
   };
   const skPartsOf_ = (rec, store) => {
@@ -3910,12 +3935,15 @@
     if (!SK_ADDBOX_STORES.includes(String(store || ''))) return '';
     const noUsen = skNoUsen_(store);
     const ctyIn = (cn) => `<label class="fld"><span>${L(cn.t)}</span><div style="display:flex;gap:6px"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_g" placeholder="${L({ ja:'組', en:'grp', vi:'nhóm' })}" style="min-width:0"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_p" placeholder="${L({ ja:'人', en:'ppl', vi:'người' })}" style="min-width:0"></div></label>`;
+    const rcIn = (x) => x.m ? `<label class="fld"><span>${L(x.t)}</span><div style="display:flex;gap:6px"><input type="text" inputmode="numeric" id="sk_rc_${x.m}_g" placeholder="${L({ ja:'組', en:'grp', vi:'nhóm' })}" style="min-width:0"><input type="text" inputmode="numeric" id="sk_rc_${x.m}_p" placeholder="${L({ ja:'人', en:'ppl', vi:'người' })}" style="min-width:0"></div></label>` : ctyIn({ k: x.to, t: x.t });
     return `<details class="pb-nipmore" id="sk_addbox"><summary>${L({ ja:'レジに入れられなかったお客様（締めのときに足す・任意）', en:'Guests not entered at the register (add at closing, optional)', vi:'Khách chưa nhập vào két (thêm khi đóng ca, tùy chọn)' })}</summary>
       <p class="hint" style="display:block;margin:6px 0 8px">${noUsen ? L({ ja:'※ 会計のときにレジへ入れられなかった分だけ、来店経路を組数で入れてください。', en:'Enter only the groups not entered at the register.', vi:'Chỉ nhập số nhóm chưa nhập vào két.' }) : L({ ja:'※ 会計のときにレジへ入れられなかった分だけ入れてください。レジの分に足して集計します。', en:'Enter only what was not entered at the register. It is added to the register counts.', vi:'Chỉ nhập phần chưa nhập vào két. Sẽ cộng vào số của két.' })}</p>
       ${shiftCutOf_(store) ? '<p class="hint" id="sk_shiftnote2" style="display:block;margin:0 0 8px;font-weight:600"></p>' : ''}
       <div class="idlabel">${L({ ja:'来店経路（組数）', en:'How they found us (groups)', vi:'Nguồn khách (nhóm)' })}</div>
       <div class="sk-grid" id="sk_rtgrid">${SK_ROUTES.map((r, i) => `<label class="fld"><span>${L(r.t)}</span><input type="text" inputmode="numeric" id="sk_rt_${i}" placeholder="${L({ ja:'組', en:'grp', vi:'nhóm' })}"></label>`).join('')}</div>
-      ${noUsen ? '' : `<div class="idlabel" style="margin-top:10px">${L({ ja:'国籍（組数／人数）', en:'Country (groups / people)', vi:'Quốc gia (nhóm / người)' })}</div><div class="sk-grid" id="sk_ctyaddgrid">${SK_COUNTRIES.map(ctyIn).join('')}</div>`}
+      ${noUsen ? '' : `<p class="hint" style="display:block;margin:10px 0 0">${L({ ja:'※ 国籍は、レジの国籍①・②と同じ区分です。', en:'Countries use the same categories as the register (Nationality 1 and 2).', vi:'Quốc gia dùng cùng nhóm với két (Quốc tịch ① và ②).' })}</p>
+      ${[1, 2].map(n => `<div class="idlabel" style="margin-top:8px">${L({ ja:`国籍${n === 1 ? '①' : '②'}（組数／人数）`, en:`Nationality ${n} (groups / people)`, vi:`Quốc tịch ${n === 1 ? '①' : '②'} (nhóm / người)` })}</div><div class="sk-grid"${n === 1 ? ' id="sk_ctyaddgrid"' : ' id="sk_ctyaddgrid2"'}>${SK_REG_CTY.filter(x => x.n === n).map(rcIn).join('')}</div>`).join('')}
+      ${SK_COUNTRIES.filter(cn => !SK_REG_CTY.some(x => x.to === cn.k)).map(cn => `<input type="hidden" id="sk_cty_${cn.k}_g"><input type="hidden" id="sk_cty_${cn.k}_p">`).join('')}`}
     </details>`;
   };
   const skPosGridHtml_ = (store) => `
@@ -8594,6 +8622,31 @@
     { k:'ウォークイン', t:{ ja:'ウォークイン', en:'Walk-in', vi:'Khách vãng lai' } },
     { k:'その他', t:{ ja:'その他', en:'Other', vi:'Khác' } }
   ];
+  /* ★2026-12-11 神田さん「国籍の入力画面は新しくなっている」＝「レジに入れられなかったお客様」の国籍を、レジ（USEN 客層「国籍①②」・11/11〜）と同じ区分・同じ名前で出す。
+     保存は今までどおり総括表の列の区分（to）へ足して入れる＝総括表への書き戻し（バックエンド）は変えない。
+     同じ列へ行く区分が2つ以上あるもの（東南アジア・ヨーロッパ）だけ m＝内訳のキーを持ち、cty.sea.d／cty.eu.d に内訳を残す（開き直したときに同じ欄へ戻すため）。
+     レジの「その他」「不明・未確認」は、日報から総括表へ書く先が無いので出さない（足すときはバックエンドの SKWB_CTY_APPKEYS と一緒に） */
+  const SK_REG_CTY = [
+    { n:1, to:'kr', t:{ ja:'韓国', en:'Korea', vi:'Hàn' } },
+    { n:1, to:'tw', t:{ ja:'台湾', en:'Taiwan', vi:'Đài Loan' } },
+    { n:1, to:'cn', t:{ ja:'中国', en:'China', vi:'Trung' } },
+    { n:1, to:'us', t:{ ja:'米国', en:'USA', vi:'Mỹ' } },
+    { n:1, to:'hk', t:{ ja:'香港', en:'Hong Kong', vi:'Hồng Kông' } },
+    { n:1, to:'au', t:{ ja:'オーストラリア', en:'Australia', vi:'Úc' } },
+    { n:1, to:'jp', t:{ ja:'日本', en:'Japan', vi:'Nhật' } },
+    { n:1, to:'ca', t:{ ja:'カナダ', en:'Canada', vi:'Canada' } },
+    { n:1, to:'sea', m:'th', t:{ ja:'タイ', en:'Thailand', vi:'Thái Lan' } },
+    { n:1, to:'sea', m:'sea', t:{ ja:'東南アジア（タイ以外）', en:'SE Asia (excl. Thailand)', vi:'ĐNÁ (trừ Thái)' } },
+    { n:2, to:'sasia', t:{ ja:'インド', en:'India', vi:'Ấn Độ' } },
+    { n:2, to:'me', t:{ ja:'中東', en:'Middle East', vi:'Trung Đông' } },
+    { n:2, to:'eu', m:'uk', t:{ ja:'英国', en:'UK', vi:'Anh' } },
+    { n:2, to:'eu', m:'fr', t:{ ja:'フランス', en:'France', vi:'Pháp' } },
+    { n:2, to:'eu', m:'de', t:{ ja:'ドイツ', en:'Germany', vi:'Đức' } },
+    { n:2, to:'eu', m:'it', t:{ ja:'イタリア', en:'Italy', vi:'Ý' } },
+    { n:2, to:'eu', m:'es', t:{ ja:'スペイン', en:'Spain', vi:'Tây Ban Nha' } },
+    { n:2, to:'eu', m:'oeu', t:{ ja:'その他ヨーロッパ', en:'Other Europe', vi:'Châu Âu khác' } }
+  ];
+  const SK_REG_REST = { sea:'sea', eu:'oeu' };   // 内訳の無い前の提出を欄へ戻すときの入れ先
   // r.cty = { jp:{g:組数,p:人数}, ... }。入力のあるものだけ持つ（空の国は保存しない）
   const ctyOf = (r) => (r && typeof r.cty === 'object' && r.cty) ? r.cty : {};
   // 合計は「国」だけを足す。新規・リピートは同じお客様を別の見方で数えたものなので、
@@ -15295,6 +15348,7 @@
           SK_COUNTRIES.concat(SK_VISITKIND).forEach(cn => {
             ['g', 'p'].forEach(x => { const el = byId('sk_cty_' + cn.k + '_' + x); if (el) el.value = ''; });
           });
+          skRcFill_({});
           SK_ROUTES.forEach((r, i) => { const el = byId('sk_rt_' + i); if (el) el.value = ''; });
           skSupAuto_ = false; skSupApply_();   // 欄を空にしたあと、消耗品の並びの合計を入れ直す
           cumUpd();   // 選び直した日の累計を入れ直す
@@ -15312,6 +15366,7 @@
             SK_COUNTRIES.concat(SK_VISITKIND).forEach(cn => {
               ['g', 'p'].forEach(x => { const el = byId('sk_cty_' + cn.k + '_' + x); if (el) el.value = ''; });
             });
+            skRcFill_({});
             SK_ROUTES.forEach((r, i) => { const el = byId('sk_rt_' + i); if (el) el.value = ''; });
           }
           set('sk_sales', rec.sales); set('sk_guests', rec.guests);
@@ -15332,6 +15387,7 @@
           const c = (rec.cty && typeof rec.cty === 'object') ? rec.cty[cn.k] : null;
           set('sk_cty_' + cn.k + '_g', c ? c.g : ''); set('sk_cty_' + cn.k + '_p', c ? c.p : '');
         });
+        skRcFill_(rec.cty);
         SK_ROUTES.forEach((r, i) => set('sk_rt_' + i, (rec.route && rec.route[r.k]) ? rec.route[r.k] : ''));
         skSupApply_();   // 保存してあった金額を戻したあと、消耗品の内訳があればその合計にそろえる（Codex#6）
         if (note) {
@@ -15490,11 +15546,11 @@
         sand: v('sk_sand'), lossnote: v('sk_lossnote'), bad: v('sk_bad'), action: v('sk_action'),
         hikin: v('sk_hikin'), hikim: v('sk_hikim'),
         // 国別の組数・人数（入力のあるものだけ残す＝空欄は保存しない）
-        cty: SK_COUNTRIES.concat(SK_VISITKIND).reduce((o, cn) => {
+        cty: skRcMerge_(SK_COUNTRIES.concat(SK_VISITKIND).reduce((o, cn) => {
           const g = v(`sk_cty_${cn.k}_g`), p = v(`sk_cty_${cn.k}_p`);
           if (g || p) o[cn.k] = { g: Number(g) || 0, p: Number(p) || 0 };
           return o;
-        }, {}),
+        }, {})),
         // ★2026-12-08 レジに入れられなかった来店経路（組数・入れた区分だけ）。名前はレジと同じ＝本部の集計でレジの組数に足す
         route: SK_ROUTES.reduce((o, r, i) => { const n = Number(String(v('sk_rt_' + i) || '').normalize('NFKC')) || 0; if (n > 0) o[r.k] = n; return o; }, {}),
         by: submitterLabel(), t: Date.now()

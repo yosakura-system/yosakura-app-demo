@@ -1542,7 +1542,14 @@ console.log('== 日報を総括表 Ver.2.6 に合わせる（現金/カード・
   ok(!/id="sk_addbox"/.test(sk), '心斎橋以外の店（長堀橋）には「レジに入れられなかった」枠を出さない（12/8 今は心斎橋だけ）');
   { const ssb = renderView('soukatsu', 'manager', '寿司世桜 心斎橋店', 'ja'); const box = (ssb.match(/<details class="pb-nipmore" id="sk_addbox">[\s\S]*?<\/details>/) || [''])[0];
     ok(/レジに入れられなかったお客様/.test(box) && /id="sk_rt_0"/.test(box) && /AI検索/.test(box) && /sk_cty_jp_g/.test(box) && /レジの分に足して集計/.test(box),
-       'USEN の店＝「レジに入れられなかったお客様」に来店経路（AI検索を含む）と国籍の欄（レジの分に足す）'); }
+       'USEN の店＝「レジに入れられなかったお客様」に来店経路（AI検索を含む）と国籍の欄（レジの分に足す）');
+    /* ★2026-12-11 国籍の欄＝レジの国籍①②と同じ区分（18）。総括表の列だけにある区分（中南米など）は見せず、控えの入れ物だけ持つ */
+    const names = ['韓国', '台湾', '中国', '米国', '香港', 'オーストラリア', '日本', 'カナダ', 'タイ', '東南アジア（タイ以外）', 'インド', '中東', '英国', 'フランス', 'ドイツ', 'イタリア', 'スペイン', 'その他ヨーロッパ'];
+    const pos = names.map(nm => box.indexOf('<span>' + nm + '</span>'));
+    ok(pos.every((x, i) => x > 0 && (i === 0 || x > pos[i - 1])) && /国籍①/.test(box) && /国籍②/.test(box) && box.indexOf('国籍②') > box.indexOf('東南アジア（タイ以外）') && box.indexOf('国籍②') < box.indexOf('<span>インド</span>'),
+       '国籍の欄はレジの国籍①②と同じ区分・同じ順（①＝韓国〜東南アジア（タイ以外）／②＝インド〜その他ヨーロッパ）', pos.join(','));
+    ok(/id="sk_rc_th_g"/.test(box) && /id="sk_rc_oeu_p"/.test(box) && /id="sk_cty_sasia_g"/.test(box) && !/id="sk_cty_sea_g"/.test(box) && !/id="sk_cty_eu_g"/.test(box) && !/<span>(ヨーロッパ|南アジア|中南米|アフリカ|メキシコ|アメリカ)<\/span>/.test(box) && /<input type="hidden" id="sk_cty_latam_g">/.test(box) && (box.match(/id="sk_(cty|rc)_[a-z]+_g"/g) || []).length === 23,
+       '内訳の欄（タイ・英国など）は sk_rc_、総括表だけの区分5つは見えない入れ物（前に入れた分を消さない）'); }
   { const fj = renderView('soukatsu', 'manager', '日本鰻世桜 富士山店', 'ja'); const box = (fj.match(/<details class="pb-nipmore" id="sk_addbox">[\s\S]*?<\/details>/) || [''])[0];
     ok(!box && (fj.match(/id="sk_cty_jp_g"/g) || []).length === 1,
        'USEN 以外の店（富士山）にも枠は出ない・国別の欄は上の1つだけ'); }
@@ -4255,6 +4262,68 @@ console.log('== 日報の累計＝当日だけ入れれば自動で足し上が�
   ok(/\['sk_date', 'sk_store'\]\.forEach/.test(src3), '日付・店舗を変えると累計の起点を取り直す（配線）');
   // 後始末
   run(() => { setLS('hq', 'all', 'ja'); });
+}
+
+console.log('== 日報：レジに入れられなかったお客様の国籍＝レジの国籍①②と同じ区分で入れ、総括表の列の区分に足して保存（2026-12-11）==');
+{
+  const S = '寿司世桜 心斎橋店';
+  const td = new Date().toLocaleDateString('en-CA');
+  const E = (id) => doc.getElementById(id);
+  const last = () => JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').pop();
+  run(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_soukatsu_tab', 'input'); localStorage.setItem('yosakura_demo_soukatsu', '[]'); });
+  location.hash = '#/app/soukatsu?x=rc1';
+  if (E('sk_rc_th_g') && E('sk_shift_am') && typeof E('sk_shift_am').onclick === 'function') {
+    E('sk_store').value = S; E('sk_date').value = td;
+    E('sk_shift_am').onclick();
+    E('sk_tipt').value = '0'; E('sk_rc_th_g').value = '２'; E('sk_rc_th_p').value = '5'; E('sk_rc_sea_g').value = '1'; E('sk_rc_sea_p').value = '2';
+    E('sk_rc_uk_g').value = '1'; E('sk_rc_uk_p').value = '2'; E('sk_rc_fr_g').value = '1'; E('sk_rc_fr_p').value = '4'; E('sk_cty_sasia_g').value = '1'; E('sk_cty_sasia_p').value = '3'; E('sk_cty_us_g').value = '1'; E('sk_cty_us_p').value = '2';
+    E('submitSk').onclick();
+    const a = last(); const ac = (a && a.cty) || {};
+    ok(a && a.ctyAdd === 1 && ac.sea && ac.sea.g === 3 && ac.sea.p === 7 && ac.eu && ac.eu.g === 2 && ac.eu.p === 6 && ac.sasia && ac.sasia.g === 1 && ac.sasia.p === 3 && ac.us && ac.us.p === 2,
+       'タイ＋東南アジア（タイ以外）→ 東南アジア、英国＋フランス → ヨーロッパ、インド → 南アジアに足して保存（総括表への書き戻しは今までの区分を読む）', JSON.stringify(ac));
+    ok(Object.keys(ac).every(k => ['jp', 'kr', 'cn', 'hk', 'tw', 'sea', 'eu', 'au', 'us', 'ca', 'mx', 'br', 'latam', 'sasia', 'casia', 'me', 'af'].includes(k)), '保存する区分のキーは今までの17のまま（バックエンドが読めないキーを作らない）', Object.keys(ac).join(','));
+    ok(a && a.parts && a.parts.am && a.parts.am.cty.sea.d && a.parts.am.cty.sea.d.th.g === 2 && a.parts.am.cty.sea.d.th.p === 5 && a.parts.am.cty.sea.d.sea.p === 2 && a.parts.am.cty.eu.d.fr.p === 4 && !a.parts.am.cty.eu.d.de, '内訳（タイ2組5人など）は cty.sea.d／cty.eu.d に残る', JSON.stringify(a && a.parts));
+    E('sk_shift_pm').onclick();
+    ok(E('sk_rc_th_g').value === '' && E('sk_rc_uk_p').value === '' && E('sk_cty_sasia_g').value === '', '夜の部に切り替えると、内訳の欄も空', [E('sk_rc_th_g').value, E('sk_rc_uk_p').value].join('/'));
+    E('sk_tipt').value = '0'; E('sk_rc_th_g').value = '1'; E('sk_rc_th_p').value = '1'; E('sk_rc_de_g').value = '1'; E('sk_rc_de_p').value = '2';
+    E('submitSk').onclick();
+    const b = last(); const bc = (b && b.cty) || {};
+    ok(b && bc.sea.g === 4 && bc.sea.p === 8 && bc.eu.g === 3 && bc.eu.p === 8 && bc.sea.d.th.g === 3 && bc.sea.d.th.p === 6 && bc.sea.d.sea.g === 1 && bc.eu.d.de.p === 2 && bc.eu.d.uk.g === 1 && b.parts.pm.cty.sea.d.th.g === 1 && !b.parts.pm.cty.sea.d.sea,
+       '昼＋夜の合計は、区分の合計も内訳も足す', JSON.stringify(b && { cty: b.cty, pm: b.parts && b.parts.pm }));
+    E('sk_shift_am').onclick();
+    ok(E('sk_rc_th_g').value === '2' && E('sk_rc_th_p').value === '5' && E('sk_rc_sea_g').value === '1' && E('sk_rc_uk_g').value === '1' && E('sk_rc_fr_p').value === '4' && E('sk_rc_de_g').value === '' && String(E('sk_cty_sasia_p').value) === '3',
+       '昼の部に戻すと、入れたときと同じ欄に同じ数字が戻る（直せる）', [E('sk_rc_th_g').value, E('sk_rc_th_p').value, E('sk_rc_sea_g').value, E('sk_rc_uk_g').value, E('sk_rc_fr_p').value, E('sk_rc_de_g').value].join('/'));
+    /* 直す＝昼のタイを消す → 東南アジアは「タイ以外」の分だけに */
+    E('sk_shift_pm').onclick(); E('sk_shift_am').onclick();
+    E('sk_rc_th_g').value = ''; E('sk_rc_th_p').value = ''; E('submitSk').onclick();
+    { const c = last(); ok(c && c.parts.am.cty.sea.g === 1 && c.parts.am.cty.sea.p === 2 && !c.parts.am.cty.sea.d.th && c.cty.sea.g === 2 && c.cty.sea.p === 3, '内訳の1つを空に直すと、区分の合計も減る', JSON.stringify(c && { cty: c.cty.sea, am: c.parts.am.cty.sea })); }
+    E('sk_shift_pm').onclick(); E('sk_shift_am').onclick();   // 出したあとは「いまの時刻の部」に戻ることがある＝昼の部を開き直してから直す
+    E('sk_rc_sea_g').value = ''; E('sk_rc_sea_p').value = ''; E('submitSk').onclick();
+    { const c = last(); ok(c && !c.parts.am.cty.sea && c.cty.sea.g === 1 && c.cty.sea.p === 1, '区分の内訳を全部空にすると、その部の区分ごと消える（0 を残さない）', JSON.stringify(c && { cty: c.cty.sea, am: c.parts.am.cty })); }
+    /* 前の形の提出（12/8〜12/10＝内訳なし・総括表だけの区分 latam 入り）を開く＝東南アジアは「タイ以外」、ヨーロッパは「その他ヨーロッパ」の欄に出る。出し直しても合計は変わらず、latam も消えない */
+    run(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_soukatsu_tab', 'input'); localStorage.setItem('yosakura_demo_soukatsu', JSON.stringify([{ store: S, date: td, tipt: '0', route: {}, cty: { sea: { g: 2, p: 4 }, eu: { g: 1, p: 2 }, latam: { g: 1, p: 1 }, kr: { g: 1, p: 2 } }, ctyAdd: 1, parts: { pm: { tip: '0', route: {}, cty: { sea: { g: 2, p: 4 }, eu: { g: 1, p: 2 }, latam: { g: 1, p: 1 }, kr: { g: 1, p: 2 } } } }, posWait: true, t: Date.now() - 800 }])); });
+    location.hash = '#/app/soukatsu?x=rc2';
+    E('sk_store').value = S; E('sk_date').value = td;
+    if (E('sk_shift_pm') && typeof E('sk_shift_pm').onclick === 'function') E('sk_shift_pm').onclick();
+    ok(E('sk_rc_sea_g') && E('sk_rc_sea_g').value === '2' && E('sk_rc_sea_p').value === '4' && E('sk_rc_th_g').value === '' && E('sk_rc_oeu_g').value === '1' && E('sk_rc_uk_g').value === '' && String(E('sk_cty_latam_g').value) === '1' && String(E('sk_cty_kr_p').value) === '2',
+       '内訳の無い前の提出＝東南アジアは「タイ以外」、ヨーロッパは「その他ヨーロッパ」の欄に出る', [E('sk_rc_sea_g') && E('sk_rc_sea_g').value, E('sk_rc_oeu_g') && E('sk_rc_oeu_g').value, E('sk_cty_latam_g') && E('sk_cty_latam_g').value].join('/'));
+    E('sk_tipt').value = '0'; E('submitSk').onclick();
+    { const d = last(); ok(d && d.cty.sea.g === 2 && d.cty.sea.p === 4 && d.cty.eu.g === 1 && d.cty.eu.p === 2 && d.cty.latam && d.cty.latam.g === 1 && d.cty.kr.p === 2 && d.ctyAdd === 1, '前の形の提出をそのまま出し直しても、合計は変わらず、見えない区分（中南米）も消えない', JSON.stringify(d && d.cty)); }
+  } else ok(false, '心斎橋の日報に、レジと同じ区分の国籍の欄（sk_rc_）が無い');
+  /* 合計と内訳が合わない控え（合計3組・内訳はタイ1組だけ）＝差の分は「タイ以外」の欄に出る。0組0人だけの区分は、開いて何も変えていなければ「変えていない」扱い（別の端末から届いた分で入れ替わる） */
+  run(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_soukatsu_tab', 'input'); localStorage.setItem('yosakura_demo_soukatsu', JSON.stringify([{ store: S, date: td, tipt: '0', route: {}, cty: {}, ctyAdd: 1, parts: { pm: { tip: '0', route: {}, cty: { sea: { g: 3, p: 6, d: { th: { g: 1, p: 2 } } }, eu: { g: 0, p: 0 } } } }, posWait: true, t: Date.now() - 900 }])); });
+  location.hash = '#/app/soukatsu?x=rc3';
+  if (E('sk_rc_th_g') && E('sk_shift_pm')) {
+    E('sk_store').value = S; E('sk_date').value = td; E('sk_shift_am').onclick(); E('sk_shift_pm').onclick();
+    ok(E('sk_rc_th_g').value === '1' && E('sk_rc_sea_g').value === '2' && E('sk_rc_sea_p').value === '4', '合計が内訳より多い控え＝差の分は「東南アジア（タイ以外）」の欄に出る（出し直しても合計が減らない）', [E('sk_rc_th_g').value, E('sk_rc_sea_g').value, E('sk_rc_sea_p').value].join('/'));
+    localStorage.setItem('yosakura_demo_soukatsu', JSON.stringify([{ store: S, date: td, tipt: '0', route: {}, cty: {}, ctyAdd: 1, parts: { pm: { tip: '0', route: {}, cty: { sea: { g: 5, p: 9, d: { th: { g: 5, p: 9 } } } } } }, posWait: true, t: Date.now() - 100 }]));
+    E('sk_shift_am').onclick(); E('sk_tipt').value = '0'; E('submitSk').onclick();
+    { const f = last(); ok(f && f.parts.pm && f.parts.pm.cty.sea.g === 5 && f.parts.pm.cty.sea.d.th.p === 9, '0組0人だけの区分がある前の提出でも、触っていない部は別の端末から届いた分に入れ替わる', JSON.stringify(f && f.parts)); }
+  } else ok(false, '内訳の欄が無い（rc3）');
+  /* 枠の無い USEN の店（長堀橋）・USEN 以外の店（本店）は今までどおり */
+  { const nb = renderView('soukatsu', 'manager', '日本鰻世桜 長堀橋店', 'ja'), hn = renderView('soukatsu', 'manager', '日本鰻世桜 富士山店', 'ja');
+    ok(!/sk_rc_/.test(nb) && !/sk_rc_/.test(hn) && /id="sk_cty_eu_g"/.test(hn) && /id="sk_cty_sea_g"/.test(hn), '枠の無い店・USEN 以外の店には内訳の欄を出さない（USEN 以外の店の国別の欄は今までの17区分）'); }
+  run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_demo_soukatsu', '[]'); });
 }
 
 console.log('== 日報：2部制の店はチップ・来店経路・国籍を昼の部・夜の部で分けて入れる（2026-12-09 原さん・心斎橋）==');
