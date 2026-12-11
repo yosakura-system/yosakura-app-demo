@@ -3010,9 +3010,13 @@
   }
   function pbMiru_(role) {
     const tile = (key, open, t, s, extra) => `<button class="pb-tile" ${extra || `data-open="${open}"`}>${pbImg_(key, 'pb-tileimg')}<span class="pb-veil"></span><span class="pb-tiletx"><b>${L(t)}</b><small>${L(s)}</small></span></button>`;
+    const pbAl_ = allergyInfo_();
     const tiles = [
       tile('miru_recipe', 'recipes', { ja:'レシピ', en:'Recipes', vi:'Công thức' }, { ja:'作り方・合格の形', en:'How to make', vi:'Cách làm' }),   // ★2026-10-22 案Bの型の4画面へ
-      tile('miru_manual', 'manualtop', { ja:'マニュアル', en:'Manuals', vi:'Cẩm nang' }, { ja:'手順・衛生・アレルギー・緊急', en:'Procedures & hygiene', vi:'Quy trình & vệ sinh' }),
+      tile('miru_manual', 'manualtop', { ja:'マニュアル', en:'Manuals', vi:'Cẩm nang' }, { ja:'項目ごと・写真つき', en:'By topic, with pictures', vi:'Theo chủ đề, có hình' }),
+      /* ★2026-12-10 神田さん「マニュアルの中のアレルギーと緊急は、レシピやマニュアルと同じカード形で外に出した方がいい」＝タイルを2つ足す（マニュアルの中の2つのボタンと、下の緊急の帯は外した） */
+      tile('miru_allergy', '', { ja:'食物アレルギー', en:'Food allergies', vi:'Dị ứng thực phẩm' }, pbAl_.sub, pbAl_.attr),
+      tile('miru_emergency', 'emergency', { ja:'緊急のとき', en:'Emergency', vi:'Khẩn cấp' }, { ja:'火事・けが・お申し出', en:'Fire, injury, complaints', vi:'Cháy, thương tích, khiếu nại' }),
       tile('miru_order', 'ordertop', { ja:'発注', en:'Order', vi:'Đặt hàng' }, OF_PAUSED_ ? { ja:'準備中', en:'Coming soon', vi:'Đang chuẩn bị' } : { ja:'備品・食材の注文先へ', en:'To order forms', vi:'Đến form đặt hàng' }),
       tile('miru_howto', 'othertop', { ja:'その他', en:'More', vi:'Khác' }, { ja:'使い方・ルール集・相談・勉強会', en:'How-to, FAQ, consult', vi:'Hướng dẫn, quy tắc' }),
     ].join('');
@@ -3049,7 +3053,7 @@
       <div class="pb-card pb-voice">${gHalf}<button class="pb-voicehalf" data-open="survey?tab=voice"><div class="l">${L({ja:'サーベイ満足度',en:'Survey score',vi:'Điểm khảo sát'})}</div><div class="v">${svAvg || '—'}</div><div class="d">${L({ja:'今月',en:'This month',vi:'Tháng này'})} ${sv.length}${L({ja:'件',en:'',vi:''})}${svLow ? ` ・ ${L({ja:'低評価',en:'low',vi:'thấp'})} ${svLow}${L({ja:'件',en:'',vi:''})}` : ''}</div></button></div>${rvStrip}` : '';
     const em = `<button class="pb-strip pb-strip--em" data-open="emergency">${pbImg_('miru_emergency', 'pb-th pb-th--s')}<span><b>${L({ja:'緊急のとき',en:'Emergency',vi:'Khẩn cấp'})}</b>${L({ja:'火事・けが・食中毒の疑い・お客様の重大なお申し出',en:'Fire, injury, food poisoning, serious complaint',vi:'Cháy, thương tích, ngộ độc, khiếu nại'})}</span>${svg('chev')}</button>`;
     const search = `<label class="pb-search">${svg('search')}<input id="pbq" type="search" placeholder="${esc(L({ja:'言葉で探す（例：鰻　アレルギー　棚卸）',en:'Search (e.g. eel, allergy, stock)',vi:'Tìm (vd: lươn, dị ứng)'}))}" autocomplete="off" enterkeyhint="search"></label><div id="pbqres"></div>`;
-    return `<main class="screen pb-miru">${search}<div class="pb-tiles">${tiles}</div>${voice}<div class="pb-emwrap">${em}</div>
+    return `<main class="screen pb-miru">${search}<div class="pb-tiles">${tiles}</div>${voice}
       <p class="pb-note">${L({ja:'レシピ・マニュアルは、整備できたものから増えます。',en:'Recipes and manuals are added as they are ready.',vi:'Công thức và cẩm nang sẽ được bổ sung dần.'})}</p></main>`;
   }
   /* 10/19（月）24:00〜10/20（火）6:00 ＝切り替えの休止（神田さん 10/16「6時間でいけますか」）。?nomaint を付けると確認用に通る。
@@ -6233,9 +6237,14 @@
           { t:{ ja:'ビーガン編', en:'Vegan', vi:'Thuần chay' }, m:{ ja:'約3分', en:'approx. 3 min', vi:'khoảng 3 phút' }, u:'https://drive.google.com/file/d/1XF2LhktONipmV5WQZEVid7b5nqqFSfTl/view' } ] },
     { id:'hajime', ic:'play', t:{ ja:'はじめての方へ（7DAYS）', en:'For new staff (7 DAYS)', vi:'Dành cho người mới (7 NGÀY)' }, s:{ ja:'入店して最初の7日間', en:'Your first 7 days', vi:'7 ngày đầu tiên' }, v:[] }
   ];
+  /* 12/12 Codex＝1枚目の絵（manual/*.jpg）が読めなかったときは、絵の無い本と同じ印に替える */
+  try { document.addEventListener('error', (e) => { const t = e && e.target; if (!t || t.tagName !== 'IMG' || !t.classList) return;
+    if (t.classList.contains('pb-kcard__img')) t.outerHTML = `<span class="pb-kcard__img pb-kcard__img--none">${svg('book')}</span>`;
+    else if (t.classList.contains('pb-rdish__img--doc')) t.outerHTML = `<span class="pb-rdish__ph">${svg('food')}</span>`; }, true); } catch (e) {}
+  let manVidHash_ = '', manCatHash_ = '', manVidSeq_ = 0;   // 動画のタイルから開いた回数の印（同じ画面を開き直したときも動画タブにする）
   let manTab_ = 'doc';   // マニュアル画面のタブ（doc 資料／video 動画）。画面を開き直すと資料に戻る（端末には保存しない）
   /* ★マニュアルの画面を離れたら資料に戻す（12/9 Codex＝動画タブのまま別画面へ行き、「全部の資料」から分類を選んで戻ると、動画タブが出て目的の資料が開かない） */
-  try { window.addEventListener('hashchange', () => { if (!/^#\/app\/manual(\?|$)/.test(String(location.hash || ''))) manTab_ = 'doc'; }); } catch (e) {}
+  try { window.addEventListener('hashchange', () => { if (!/^#\/app\/manual(\?|$)/.test(String(location.hash || ''))) { manTab_ = 'doc'; manVidSeq_++; } }); } catch (e) {}
   const manualVideoHtml_ = () => MANUAL_VIDEOS.map(g => {
     const fk = 'video:' + g.id;
     const head = `<div class="mrow" data-mfold="${esc(fk)}"><div class="mi">${svg(g.ic)}</div><div class="mt"><b>${esc(L(g.t))}</b><span>${esc(L(g.s))}</span></div><span class="chev"><small style="color:#8a8">${g.v.length ? L({ ja:`動画${g.v.length}本`, en:`${g.v.length} video${g.v.length > 1 ? 's' : ''}`, vi:`${g.v.length} video` }) : L({ ja:'準備中', en:'Coming', vi:'Sắp có' })}</small>　${svg('chev')}</span></div>`;
@@ -6361,19 +6370,41 @@
     return { attr: 'data-open="allergy"', sub: hqAll ? { ja:'業態を選んで開く', en:'Choose a business type', vi:'Chọn loại hình' } : { ja:'この業態は本部で準備中', en:'Being prepared by HQ', vi:'HQ đang chuẩn bị' }, direct: false };
   };
   const KANTAN_ST = { all: { ja:'全店', en:'All stores', vi:'Tất cả' }, test: { ja:'現場テスト中', en:'Field test', vi:'Đang thử nghiệm' }, hq: { ja:'本部確認中', en:'HQ review', vi:'HQ đang xem' }, hqonly: { ja:'本部資料', en:'HQ only', vi:'Chỉ HQ' } };
+  /* 1枚マニュアルの項目（12/10）。新しい本を足したら KANTAN_CAT_OF に1行。無い本は「そのほか」に出る */
+  const KANTAN_CATS = [
+    { id:'money',  ic:'book', t:{ ja:'お金・在庫', en:'Cash & stock', vi:'Tiền & tồn kho' }, s:{ ja:'現金・月末棚卸・発注', en:'Cash, stocktake, ordering', vi:'Tiền mặt, kiểm kê, đặt hàng' } },
+    { id:'safety', ic:'book', t:{ ja:'防火・防犯', en:'Fire & security', vi:'Phòng cháy & an ninh' }, s:{ ja:'火事・閉店・勝手口・仕入情報', en:'Fire, closing, back door', vi:'Cháy, đóng cửa, cửa sau' } },
+    { id:'staff',  ic:'book', t:{ ja:'スタッフのルール', en:'Staff rules', vi:'Quy định nhân viên' }, s:{ ja:'就労・ハラスメント・情報管理', en:'Work rules, harassment, information', vi:'Lao động, quấy rối, thông tin' } },
+    { id:'guest',  ic:'book', t:{ ja:'お客様への対応', en:'Guest handling', vi:'Ứng xử với khách' }, s:{ ja:'カスタマーハラスメント', en:'Customer harassment', vi:'Quấy rối từ khách' } },
+    { id:'report', ic:'book', t:{ ja:'本部への提出', en:'Reports to HQ', vi:'Nộp cho HQ' }, s:{ ja:'日報・提出物', en:'Daily report, submissions', vi:'Báo cáo ngày, nộp' } },
+    { id:'open',   ic:'book', t:{ ja:'開店・閉店・はじめての方', en:'Open, close, new staff', vi:'Mở, đóng, người mới' }, s:{ ja:'店舗前・チェック・7DAYS・引き継ぎ', en:'Storefront, checks, 7DAYS', vi:'Mặt tiền, kiểm tra, 7 NGÀY' } },
+    { id:'recipe', ic:'book', t:{ ja:'商品・仕込み', en:'Dishes & prep', vi:'Món & sơ chế' }, s:{ ja:'この店の業態の分', en:'For your store’s type', vi:'Theo loại hình cửa hàng' } },
+    { id:'kanri',  ic:'book', t:{ ja:'本部の管理', en:'HQ management', vi:'Quản lý HQ' }, s:{ ja:'衛生計画・届出・表示・更新', en:'HACCP, filings, display', vi:'HACCP, thủ tục, hiển thị' } },
+    { id:'etc',    ic:'book', t:{ ja:'そのほか', en:'Others', vi:'Khác' }, s:{ ja:'', en:'', vi:'' } }
+  ];
+  const KANTAN_CAT_OF = { genkin:'money', tanaoroshi_app:'money', hacchu:'money',
+    bouka:'safety', heiten_bouhan:'safety', katteguchi:'safety', shiire:'safety',
+    gaikokujin:'staff', harassment:'staff', joho:'staff',
+    kasuhara:'guest', kasuhara_post_app:'guest', kasuhara_post_noapp:'guest', kasuhara_record:'guest',
+    nippou:'report', teishutsu:'report',
+    tenpomae:'open', ck_besshi:'open', sevendays_besshi:'open', hikitsugi:'open',
+    unagi_shikomi:'recipe', unagi_ikuranose:'recipe', ikura_shikomi:'recipe', unagi_jo:'recipe',
+    koushin:'kanri', haccp:'kanri', keijibutsu:'kanri', kaigyo:'kanri', hyouji:'kanri' };
   function kantanSection_(role) {
     const isHq = role === 'hq';
     const gySet = isHq ? [] : visibleStores().map(storeGyotai);   // ★2026-11-23 gy つき（鰻の商品・仕込み）は、その業態の店だけに出す。★11/25 複数店のオーナー様＝見えている店のどれかがその業態なら出す（先頭の店だけで決めない・Codex）
     const list = KANTAN_MANUALS.filter(m => isHq || (m.st === 'all' && (!m.gy || gySet.includes(m.gy))));
     if (!list.length) return '';
-    const row = (m) => `<div class="mrow" data-openurl="${esc(openUrlFor(kantanUrl_(m)))}"><div class="mi">${svg('book')}</div><div class="mt"><b>${esc(L(m.t))}</b><span>${[m.ver, m.d ? m.d.slice(5).replace('-', '/') : '', L(m.s)].filter(Boolean).map(esc).join(' ・ ')}</span></div>${isHq ? `<span class="mchip mchip--${m.st}">${esc(L(KANTAN_ST[m.st]))}</span>` : ''}<span class="chev">${svg('chev')}</span></div>`;
-    const order = ['all', 'test', 'hq', 'hqonly'];
-    const groups = order.map(st => ({ st, items: list.filter(m => m.st === st) })).filter(g => g.items.length);
+    /* ★2026-12-10 神田さん「かんたんマニュアルが項目別でなく無差別に並んでいる」「タップしたら文字だけでなく写真付きで」
+       ＝項目（KANTAN_CATS）ごとに畳み、開くと1枚目の絵つきのカードで並ぶ。絵＝manual/<PDFの名前>.jpg（PDFを差し替えたら tools/make-thumbs.py で作り直す）。
+       同梱PDFの無い本（本部だけが見る Drive の本）は、絵の代わりに本の印。 */
+    const card = (m) => `<button type="button" class="pb-kcard" data-openurl="${esc(openUrlFor(kantanUrl_(m)))}">${m.pdf ? `<img class="pb-kcard__img" src="${esc(KANTAN_PDF_BASE + m.pdf.replace(/\.pdf$/, '.jpg'))}" alt="" loading="lazy">` : `<span class="pb-kcard__img pb-kcard__img--none">${svg('book')}</span>`}<span class="pb-kcard__tx"><b>${esc(L(m.t))}</b><small>${[m.ver, m.d ? m.d.slice(5).replace('-', '/') : '', L(m.s)].filter(Boolean).map(esc).join(' ・ ')}</small>${isHq ? `<span class="mchip mchip--${m.st}">${esc(L(KANTAN_ST[m.st]))}</span>` : ''}</span></button>`;
+    const groups = KANTAN_CATS.map(c => ({ c, items: list.filter(m => (KANTAN_CAT_OF[m.k] || 'etc') === c.id) })).filter(g => g.items.length);
     return `
       <div class="sec-h" style="margin:6px 2px 6px"><span class="bar"></span><h2 style="font-size:13px">${L({ ja:'1枚マニュアル（かんたん版）', en:'One-page manuals', vi:'Cẩm nang 1 trang' })}</h2></div>
-      ${isHq ? groups.map(g => `<div class="idlabel" style="margin:8px 2px 2px">${esc(L(KANTAN_ST[g.st]))}（${g.items.length}）</div><div class="card" style="padding:2px 0">${g.items.map(row).join('')}</div>`).join('')
-             : `<div class="card" style="padding:2px 0">${list.map(row).join('')}</div>`}
-      ${isHq ? `<p class="hint" style="display:block;margin:4px 2px 10px">${L({ ja:'店舗の画面には「全店」だけが出ます。状態はいる・いらないスプシのK列が正。版が上がったら同じIDのPDFを置換（アプリの直しは要りません）', en:'Stores see only “All stores”.', vi:'Cửa hàng chỉ thấy mục “Tất cả”.' })}</p>` : ''}`;
+      <div class="card" style="padding:2px 0">${groups.map(g => { const fk = 'kantan:' + g.c.id;
+        return `<div class="mrow" data-mfold="${esc(fk)}"><div class="mi">${svg(g.c.ic)}</div><div class="mt"><b>${esc(L(g.c.t))}</b><span>${esc(L(g.c.s))}</span></div><span class="chev"><small style="color:#8a8">${g.items.length}${L({ ja:'本', en:'', vi:'' })}</small>　${svg('chev')}</span></div><div data-mfoldbody="${esc(fk)}" hidden><div class="pb-klist">${g.items.map(card).join('')}</div></div>`; }).join('')}</div>
+      ${isHq ? `<p class="hint" style="display:block;margin:4px 2px 10px">${L({ ja:'店舗の画面には「全店」の札の本だけが出ます。状態はいる・いらないスプシのK列が正。版が上がったら同じIDのPDFを置換（アプリの直しは要りません）', en:'Stores see only “All stores”.', vi:'Cửa hàng chỉ thấy mục “Tất cả”.' })}</p>` : ''}`;
   }
   /* ---------- 見る・注文するの先の4画面＝案Bの型（2026-10-22 神田さん「B案のデモの見る・注文すると同じ設計に」）----------
      レシピ＝全業態レシピ管理表（田中さん・正）の品目と、Drive「【世桜】レシピ関連」の【レシピ】文書の対応（2026-10-22 フォルダ一覧から）。
@@ -6391,9 +6422,11 @@
     { gy:'gyukatsu', t:{ ja:'Japanese BBQ Set Meal', en:'Japanese BBQ set', vi:'Set BBQ Nhật' }, ph:'rc_bbq' },
     { gy:'gyukatsu', t:{ ja:'焼きひつまぶし', en:'Grilled hitsumabushi', vi:'Hitsumabushi nướng' }, ph:'rc_yaki' },
     { gy:'gyukatsu', t:{ ja:'牛カツサンド', en:'Gyukatsu sandwich', vi:'Bánh mì gyukatsu' }, ph:'rc_sand' },
-    { gy:'unagi', t:{ ja:'鰻ひつまぶし 上（1尾）', en:'Unagi hitsumabushi (superior)', vi:'Unagi hitsumabushi (thượng)' }, ph:'rc_unagi_jo' },
+    { gy:'gyukatsu', t:{ ja:'仕込み｜いくら（いくらご飯）', en:'Prep: ikura', vi:'Sơ chế: trứng cá hồi' }, card:'ikura_shikomi_kantan.pdf' },
+    { gy:'unagi', t:{ ja:'鰻ひつまぶし 上（1尾）', en:'Unagi hitsumabushi (superior)', vi:'Unagi hitsumabushi (thượng)' }, ph:'rc_unagi_jo', card:'unagi_jo_kantan.pdf' },
     { gy:'unagi', t:{ ja:'鰻ひつまぶし 並（半尾）', en:'Unagi hitsumabushi (regular)', vi:'Unagi hitsumabushi (thường)' }, ph:'rc_unagi_nami' },
-    { gy:'unagi', t:{ ja:'鰻ひつまぶし いくら乗せ', en:'Unagi hitsumabushi with ikura', vi:'Unagi hitsumabushi trứng cá' } },
+    { gy:'unagi', t:{ ja:'鰻ひつまぶし いくら乗せ', en:'Unagi hitsumabushi with ikura', vi:'Unagi hitsumabushi trứng cá' }, card:'unagi_ikuranose_kantan.pdf' },
+    { gy:'unagi', t:{ ja:'仕込み｜鰻', en:'Prep: eel', vi:'Sơ chế: lươn' }, card:'unagi_shikomi_kantan.pdf' },
     { gy:'unagi', t:{ ja:'和牛ひつまぶし', en:'Wagyu hitsumabushi', vi:'Hitsumabushi wagyu' }, ph:'rc_wagyu_hitsu' },
     { gy:'unagi', t:{ ja:'和牛ひつまぶし 極', en:'Wagyu hitsumabushi (ultimate)', vi:'Hitsumabushi wagyu (cực)' }, ph:'rc_wagyu_hitsu_kiwami' },
     { gy:'unagi', t:{ ja:'鰻と和牛のひつまぶし', en:'Unagi & wagyu hitsumabushi', vi:'Hitsumabushi lươn & wagyu' } },
@@ -6403,36 +6436,42 @@
     { gy:'wagyu', t:{ ja:'和牛すき焼きひつまぶし 極', en:'Wagyu sukiyaki hitsumabushi (ultimate)', vi:'Hitsumabushi sukiyaki (cực)' }, ph:'rc_sukiyaki_kiwami' }
   ];
   const rcPrep_ = () => L({ ja:'準備中', en:'Coming soon', vi:'Sắp có' });
-  const rcDish_ = (d) => d.card
-    ? `<button type="button" class="pb-rdish" data-openurl="${esc(openUrlFor(d.card))}">${d.ph ? pbImg_(d.ph, 'pb-rdish__img') : `<span class="pb-rdish__ph">${svg('food')}</span>`}<span>${esc(L(d.t))}</span></button>`
-    : `<div class="pb-rdish pb-rdish--prep">${d.ph ? pbImg_(d.ph, 'pb-rdish__img') : `<span class="pb-rdish__ph">${svg('food')}</span>`}<span class="pb-rdish__badge">${rcPrep_()}</span><span>${esc(L(d.t))}</span></div>`;
+  /* ★2026-12-10 神田さん「全部準備中やから、完成したはずのマニュアルが何一つまだ見れない」＝配布済みの本（1枚マニュアルの同梱PDF）を card: に付けた。
+     押せるのは、本部と、その業態の店だけ（1枚マニュアルの出し方と同じ）。ほかの業態の店には、札なし・押せない形で並ぶ。写真の無い品は、PDFの1枚目の絵。 */
+  const rcOpen_ = (d) => !!d.card && (getRole() === 'hq' || visibleStores().map(storeGyotai).includes(d.gy));
+  /* 12/12 Codex＝PDFの1枚目の絵は、開ける人（本部・その業態の店）にだけ出す。ほかの業態の店には本文の絵を見せない */
+  const rcPic_ = (d) => d.ph ? pbImg_(d.ph, 'pb-rdish__img') : (d.card && rcOpen_(d)) ? `<img class="pb-rdish__img pb-rdish__img--doc" src="${esc(KANTAN_PDF_BASE + d.card.replace(/\.pdf$/, '.jpg'))}" alt="" loading="lazy">` : `<span class="pb-rdish__ph">${svg('food')}</span>`;
+  const rcDish_ = (d) => rcOpen_(d)
+    ? `<button type="button" class="pb-rdish" data-openurl="${esc(openUrlFor(KANTAN_PDF_BASE + d.card))}">${rcPic_(d)}<span>${esc(L(d.t))}</span></button>`
+    : `<div class="pb-rdish pb-rdish--prep">${rcPic_(d)}${d.card ? '' : `<span class="pb-rdish__badge">${rcPrep_()}</span>`}<span>${esc(L(d.t))}</span></div>`;
   APP_VIEWS.recipes = () => {
     const st = visibleStores()[0]; const gy = (getRole() === 'hq' && getStoreSel() === 'all') ? null : (st ? storeGyotai(st) : null);
     const mine = gy ? RECIPE_DISHES.filter(d => d.gy === gy) : [];
     const others = RECIPE_DISHES.filter(d => d.gy !== gy);
-    const hero = RECIPE_DISHES.find(d => d.card) || RECIPE_DISHES.find(d => d.ph === 'rc_unagi_jo');
-    const heroCap = `<span class="pb-rhero__cap"><b>${esc(L(hero.t))}</b><span>${hero.card ? L({ ja:'担当は合格した人だけ ・ 押すと1枚マニュアル', en:'Certified staff only. Tap for the card', vi:'Chỉ người đã đạt. Chạm để xem thẻ' }) : L({ ja:'レシピは準備中 ・ 監修が終わった品から出します', en:'Recipes coming soon, after review', vi:'Công thức sắp có, sau khi duyệt' })}</span></span>`;
-    const heroHtml = hero.card ? `<button type="button" class="pb-rhero" data-openurl="${esc(openUrlFor(hero.card))}">${pbImg_(hero.ph, 'pb-rhero__img')}${heroCap}</button>` : `<div class="pb-rhero pb-rhero--prep">${pbImg_(hero.ph, 'pb-rhero__img')}<span class="pb-rdish__badge">${rcPrep_()}</span>${heroCap}</div>`;
+    const heroOk = (d) => rcOpen_(d) && d.ph;   // 主役＝この店で開ける品。無ければ、この店の業態の最初の品（準備中）
+    const hero = mine.find(heroOk) || RECIPE_DISHES.find(heroOk) || mine.find(d => d.ph) || RECIPE_DISHES.find(d => d.ph === 'rc_unagi_jo');
+    const heroCap = `<span class="pb-rhero__cap"><b>${esc(L(hero.t))}</b><span>${rcOpen_(hero) ? L({ ja:'担当は合格した人だけ ・ 押すと1枚マニュアル', en:'Certified staff only. Tap for the card', vi:'Chỉ người đã đạt. Chạm để xem thẻ' }) : L({ ja:'レシピは準備中 ・ 監修が終わった品から出します', en:'Recipes coming soon, after review', vi:'Công thức sắp có, sau khi duyệt' })}</span></span>`;
+    const heroHtml = rcOpen_(hero) ? `<button type="button" class="pb-rhero" data-openurl="${esc(openUrlFor(KANTAN_PDF_BASE + hero.card))}">${pbImg_(hero.ph, 'pb-rhero__img')}${heroCap}</button>` : `<div class="pb-rhero pb-rhero--prep">${pbImg_(hero.ph, 'pb-rhero__img')}<span class="pb-rdish__badge">${rcPrep_()}</span>${heroCap}</div>`;
     const gyHead = (code, items) => `<div class="pb-sec"><h2>${esc(gyotaiLabel(code))}</h2><small>${items.length}${L({ ja:'品', en:' dishes', vi:' món' })}</small></div><div class="pb-rlist">${items.map(rcDish_).join('')}</div>`;
     const byGy = (list) => ['unagi', 'gyukatsu', 'wagyu', 'washoku', 'sushi', 'temaki'].map(c => [c, list.filter(d => d.gy === c)]).filter(([, a]) => a.length).map(([c, a]) => gyHead(c, a)).join('');
     const mineHtml = gy ? `<div class="pb-sec"><h2>${L({ ja:'この店の品', en:'This store’s dishes', vi:'Món của cửa hàng' })}</h2><small>${esc(gyotaiLabel(gy))}</small></div>${mine.length ? `<div class="pb-rlist">${mine.map(rcDish_).join('')}</div>` : `<div class="pb-card"><div class="muted">${L({ ja:'この業態のレシピはまだ整備中です。できたものから増えます。', en:'Recipes for this type are being prepared.', vi:'Công thức đang được chuẩn bị.' })}</div></div>`}` : '';
     const othersHtml = `<div class="pb-sec"><h2>${gy ? L({ ja:'ほかの業態', en:'Other types', vi:'Loại hình khác' }) : L({ ja:'業態ごと', en:'By type', vi:'Theo loại hình' })}</h2><small>${L({ ja:'本部が見せる範囲だけ', en:'As shared by HQ', vi:'Theo phạm vi HQ chia sẻ' })}</small></div>${byGy(others)}`;
     return `${heroHtml}${mineHtml}${othersHtml}
-      <p class="pb-note">${L({ ja:'レシピは本部で監修が終わった品から出します。それまでは「準備中」です。', en:'Recipes appear after HQ review; until then they are marked “coming soon”.', vi:'Công thức sẽ có sau khi HQ duyệt; trước đó là “sắp có”.' })}</p>`;
+      <p class="pb-note">${L({ ja:'レシピは本部で監修が終わった品から出します。それまでは「準備中」です。押せる品は、1枚マニュアルが開きます。', en:'Recipes appear after HQ review; until then they are marked “coming soon”.', vi:'Công thức sẽ có sau khi HQ duyệt; trước đó là “sắp có”.' })}</p>`;
   };
   APP_VIEWS.manualtop = () => {
     const role = getRole();
-    const al = allergyInfo_();   // ★2026-10-22 ホームのカードと同じ＝自店の業態の表が1回で開く（それまでは本部ドライブのフォルダ＝店の端末では開けなかった）
+    // （12/10 食物アレルギー・緊急のときは「見る・注文する」のタイルへ移した）★2026-10-22 ホームのカードと同じ＝自店の業態の表が1回で開く（それまでは本部ドライブのフォルダ＝店の端末では開けなかった）
     const use = [
-      [al.attr, { ja:'食物アレルギー', en:'Food allergies', vi:'Dị ứng thực phẩm' }, al.sub],
-      ['data-open="emergency"', { ja:'緊急のとき', en:'Emergency', vi:'Khẩn cấp' }, { ja:'火事・けが・お申し出', en:'Fire, injury, complaints', vi:'Cháy, thương tích, khiếu nại' }],
       ['data-open="manual?cat=hygiene"', { ja:'衛生のきまり', en:'Hygiene rules', vi:'Quy tắc vệ sinh' }, { ja:'温度・手洗い・期限', en:'Temperature, hand-washing', vi:'Nhiệt độ, rửa tay' }],
       ['data-open="manual?cat=storeops"', { ja:'仕事の手順', en:'Work procedures', vi:'Quy trình' }, { ja:'開店・締め・掃除', en:'Open, close, cleaning', vi:'Mở, đóng, dọn' }]
     ];
     const useHtml = `<div class="pb-use">${use.map(([a, t, sb]) => `<button type="button" ${a}><b>${L(t)}</b><small>${L(sb)}</small></button>`).join('')}</div>`;
     const common = MANUAL_CATALOG.filter(m => m.gyotai === 'all' && !m.gyOnly && manualVisibleRole(m, role));
     const grid = `<div class="pb-mgrid">${common.map(m => `<button type="button" data-open="manual?cat=${esc(m.gid || '')}">${esc(L(m.t))}<small>${L({ ja:'ドライブの資料を開く', en:'Open Drive documents', vi:'Mở tài liệu Drive' })}</small></button>`).join('')}<button type="button" data-open="gyotaiman">${L({ ja:'業態別（レシピ・早見表）', en:'By business type', vi:'Theo loại hình' })}<small>${L({ ja:'自店の業態', en:'Your store’s type', vi:'Loại hình của bạn' })}</small></button></div>`;
-    return `${useHtml}${kantanSection_(role)}
+    /* ★2026-12-12 神田さん「動画はマニュアルの中にまず見やすいカードを作成して、その中に動画マニュアルを見れるように」＝「見る・注文する」の動画タイルはやめ、ここに横いっぱいのカード。押すと動画の一覧（マニュアル画面の動画タブ） */
+    const vidCard = `<button type="button" class="pb-vidcard" data-open="manual?tab=video"><span class="pb-vidcard__ic">${svg('play')}</span><span class="pb-vidcard__tx"><b>${L({ ja:'動画マニュアル', en:'Video manuals', vi:'Cẩm nang video' })}</b><small>${L({ ja:'アプリの使い方・衛生・研修', en:'App how-to, hygiene, training', vi:'Cách dùng, vệ sinh, đào tạo' })}</small></span><span class="pb-vidcard__go">›</span></button>`;
+    return `${vidCard}${useHtml}${kantanSection_(role)}
       <div class="pb-sec"><h2>${L({ ja:'全部の資料', en:'All documents', vi:'Tất cả tài liệu' })}</h2><small>${L({ ja:'本部の目次のまま ・ 上に無いときはここから', en:'HQ index as is', vi:'Theo mục lục HQ' })}</small></div>${grid}
       <p class="pb-note">${L({ ja:'マニュアルは整備できたものから差し替わります。変わったときは「本部から」のお知らせで届きます。', en:'Manuals are replaced as they are ready; changes arrive via HQ notices.', vi:'Cẩm nang sẽ được thay dần; thay đổi sẽ báo qua thông báo HQ.' })}</p>`;
   };
@@ -6545,8 +6584,9 @@
     /* ★2026-08-28 増田さんのご要望＝マニュアルは【全業態共通】だけを出す。
        業態別（レシピ等）は別窓口「業態別マニュアル・レシピ」へ分けた（gyotaiman）。 */
     const common = MANUAL_CATALOG.filter(m => m.gyotai === 'all' && !m.gyOnly && manualVisibleRole(m, role));
+    try { const hc_ = String(location.hash || '') + '|' + manVidSeq_; if (!currentRoute().params.get('cat')) manCatHash_ = ''; else if (manCatHash_ !== hc_) { manCatHash_ = hc_; manTab_ = 'doc'; } } catch (e) {}   // 12/12 Codex＝分類つきで開いたときに資料へ戻すのは最初の1回だけ（そのあと動画タブを押せる）
+    try { const hv_ = String(location.hash || ''); const tv_ = currentRoute().params.get('tab') === 'video'; if (!tv_) manVidHash_ = ''; else if (manVidHash_ !== hv_ + '|' + manVidSeq_) { manVidHash_ = hv_ + '|' + manVidSeq_; manTab_ = 'video'; } } catch (e) {}   // 12/12 Codex＝動画→分類つき→動画 と同じ画面の中で移ったときも動画タブに   // 「動画」のタイルから来たときは動画タブで開く（1回だけ。そのあと資料タブへ切り替えられる）   // 分類を指定して開かれたときは資料（12/9 Codex）
     const tabBar = `<div class="seg" style="margin-bottom:10px">${[['doc', { ja:'資料', en:'Documents', vi:'Tài liệu' }], ['video', { ja:'動画', en:'Videos', vi:'Video' }]].map(([v, t]) => `<button type="button" class="${manTab_ === v ? 'on' : ''}" data-mantab="${v}">${esc(L(t))}</button>`).join('')}</div>`;
-    try { if (currentRoute().params.get('cat')) manTab_ = 'doc'; } catch (e) {}   // 分類を指定して開かれたときは資料（12/9 Codex）
     if (manTab_ === 'video') return `${tabBar}
       ${NOTE({ ja:'◆ 項目をタップすると、中の動画が出ます。動画は音が出ます。', en:'Tap a section to see its videos. Videos have sound.', vi:'Chạm vào mục để xem video. Video có âm thanh.' })}
       ${driveNoteOn_() ? `<p class="hint" style="display:block;margin:0 0 10px">${L({ ja:'※ 動画（本部のドライブ）は、店舗iPadで開けます。個人のスマホで開けないときは「アクセス権をリクエスト」を押さず、店舗iPadでご覧ください。', en:'Videos (HQ Drive) open on the store iPad. If your own phone cannot open one, do not press "Request access" — use the store iPad.', vi:'Video (Drive của HQ) mở được trên iPad cửa hàng. Nếu điện thoại cá nhân không mở được, đừng bấm "Yêu cầu quyền" — hãy xem trên iPad cửa hàng.' })}</p>` : ''}

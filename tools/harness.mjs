@@ -7061,16 +7061,23 @@ console.log('== 2026-10-22 神田さん「B案の見る・注文すると同じ�
   ok(/data-open="recipes"/.test(h) && /data-open="manualtop"/.test(h) && /data-open="ordertop"/.test(h) && /data-open="othertop"/.test(h) && !/data-tab="other"/.test(h), '見る・注文するの4つのタイル＝案Bの型の4画面へ（旧の一覧へは行かない）');
   location.hash = '#/app/recipes'; h = registry.app.innerHTML;
   ok(/pb-app--recipes/.test(h) && /<div class="pb-ttl">レシピ<\/div>/.test(h) && /1枚の形。合格した人が、同じ形に作るためのもの。監修が終わった品から出します。/.test(h), 'レシピ＝案Bの枠（戻る・明朝の題・1行の説明）');
-  ok(/class="pb-rhero pb-rhero--prep"/.test(h) && /鰻ひつまぶし 上（1尾）/.test(h) && /レシピは準備中/.test(h) && !/docs\.google\.com\/document/.test(h), '主役のカード＝鰻ひつまぶし上は「準備中」（監修前＝文書へは飛ばない）');
-  ok(/<h2>この店の品<\/h2><small>牛カツ<\/small>/.test(h) && /牛カツサンド/.test(h) && (h.match(/class="pb-rdish pb-rdish--prep"/g) || []).length === 17 && !/data-openurl="[^"]*docs\.google/.test(h) && (h.match(/pb-rdish__badge">準備中</g) || []).length >= 17, '牛カツの店＝品は17品すべて「準備中」の札つき・押せない（監修が終わるまで文書へ紐付けない）');
+  ok(/class="pb-rhero pb-rhero--prep"/.test(h) && /<b>和牛牛カツ定食<\/b><span>レシピは準備中/.test(h) && !/docs\.google\.com\/document/.test(h), '主役のカード＝牛カツの店は、この店の最初の品（まだ準備中。文書へは飛ばない）');
+  ok(/<h2>この店の品<\/h2><small>牛カツ<\/small>/.test(h) && /牛カツサンド/.test(h) && (h.match(/class="pb-rdish pb-rdish--prep"/g) || []).length === 18 && !/data-openurl="[^"]*docs\.google/.test(h) && (h.match(/pb-rdish__badge">準備中</g) || []).length === 16, '牛カツの店＝19品のうち押せるのは自店の業態の1品（仕込み｜いくら）。配布前の15品は「準備中」の札（＋主役の札1つ）・鰻の3品は札なしで押せない（12/10）');
+  ok(/class="pb-rdish" data-openurl="https:\/\/yosakura-system\.github\.io\/yosakura-app-preview\/manual\/ikura_shikomi_kantan\.pdf"><img class="pb-rdish__img pb-rdish__img--doc" src="[^"]*manual\/ikura_shikomi_kantan\.jpg"/.test(h) && !/data-openurl="[^"]*unagi_jo_kantan\.pdf/.test(h), '12/10 配布済みの本はカードから開く（写真の無い品は PDF の1枚目の絵）。ほかの業態の本は開けない');
+  ok(!/src="[^"]*manual\/unagi_(jo|ikuranose|shikomi)_kantan\.jpg"/.test(h), '12/12 Codex＝牛カツの店に、鰻の本の1枚目の絵（本文）は出ない');
+  seedM('manager', '日本鰻世桜 長堀橋店'); location.hash = '#/app/recipes'; { const hu = registry.app.innerHTML;
+    ok(/class="pb-rhero" data-openurl="[^"]*manual\/unagi_jo_kantan\.pdf"/.test(hu) && /担当は合格した人だけ ・ 押すと1枚マニュアル/.test(hu) && (hu.match(/class="pb-rdish" data-openurl="[^"]*manual\/(unagi_jo|unagi_ikuranose|unagi_shikomi)_kantan\.pdf"/g) || []).length === 3 && !/data-openurl="[^"]*ikura_shikomi_kantan\.pdf/.test(hu), '12/10 鰻の店＝主役は鰻ひつまぶし 上（押すと1枚マニュアル）・押せるのは鰻の3品だけ'); }
+  seedM(); location.hash = '#/app/recipes'; h = registry.app.innerHTML;
   ok((h.match(/class="pb-rdish__img" src="data:image\/webp/g) || []).length === 15, '品の写真＝MOTONの実物15枚（webp）が入っている（いくら乗せ・鰻と和牛は写真なし）');
   ok(/<h2>ほかの業態<\/h2>/.test(h) && /<h2>鰻<\/h2>/.test(h) && /<h2>和牛<\/h2>/.test(h) && !/<h2>牛カツ<\/h2>/.test(h), 'ほかの業態＝鰻・和牛が業態ごとに（自店の業態は重ねない）');
   ok(/監修が終わった品から出します/.test(h), '注記＝監修が終わった品から出す');
   seedM('manager', '寿司世桜 心斎橋店'); location.hash = '#/app/recipes'; h = registry.app.innerHTML;
   ok(/この業態のレシピはまだ整備中です/.test(h) && /<h2>ほかの業態<\/h2>/.test(h), '文書の無い業態（寿司）＝「整備中」と出し、ほかの業態は見える');
   seedM(); location.hash = '#/app/manualtop'; h = registry.app.innerHTML;
-  ok(/<div class="pb-ttl">マニュアル<\/div>/.test(h) && /class="pb-use"/.test(h) && /食物アレルギー/.test(h) && /data-open="emergency"/.test(h) && /data-open="manual\?cat=hygiene"/.test(h) && /data-open="manual\?cat=storeops"/.test(h), 'マニュアル＝よく使う4つ（アレルギー・緊急・衛生・仕事の手順）');
-  ok(/data-openurl="https:\/\/yosakura-system\.github\.io\/yosakura-app-preview\/manual\/allergy_gyukatsu\.pdf"><b>食物アレルギー<\/b><small>押すと、この店の表<\/small>/.test(h) && !/docs\.google\.com\/spreadsheets\/d\/abc/.test(h) && !/drive\.google\.com\/drive\/folders/.test(h), 'アレルギー＝自店の業態（牛カツ）の同梱PDFが1回で開く。本部ドライブのフォルダ・登録リンクは使わない（2026-10-22 店の端末では開けない）');
+  ok(/<div class="pb-ttl">マニュアル<\/div>/.test(h) && /class="pb-use"/.test(h) && !/食物アレルギー/.test(h) && !/data-open="emergency"/.test(h) && /data-open="manual\?cat=hygiene"/.test(h) && /data-open="manual\?cat=storeops"/.test(h), 'マニュアル＝よく使う2つ（衛生・仕事の手順）。アレルギーと緊急は「見る・注文する」のタイルへ（12/10）');
+  location.hash = '#/home?tab=miru'; h = registry.app.innerHTML;
+  ok(/class="pb-tile" data-openurl="https:\/\/yosakura-system\.github\.io\/yosakura-app-preview\/manual\/allergy_gyukatsu\.pdf">[\s\S]{0,60000}?<b>食物アレルギー<\/b><small>押すと、この店の表<\/small>/.test(h) && /class="pb-tile" data-open="emergency"/.test(h) && !/pb-strip--em/.test(h) && !/docs\.google\.com\/spreadsheets\/d\/abc/.test(h) && !/drive\.google\.com\/drive\/folders/.test(h), 'アレルギー＝見る・注文するのタイルから、自店の業態（牛カツ）の同梱PDFが1回で開く。緊急もタイル（下の帯は外した・12/10）');
+  location.hash = '#/app/manualtop'; h = registry.app.innerHTML;
   ok(/1枚マニュアル（かんたん版）/.test(h) && /月末棚卸</.test(h) && !/総括表に入力/.test(h), 'マニュアルの中に1枚マニュアル（かんたん版）＝月末棚卸は1本（10/22 総括表に入力する版は無い）');
   ok(/<h2>全部の資料<\/h2>/.test(h) && /class="pb-mgrid"/.test(h) && /data-open="manual\?cat=service"/.test(h) && /data-open="gyotaiman"/.test(h), '全部の資料＝本部の目次の分類を格子で（押すとその分類を開いた目次へ）');
   location.hash = '#/app/manual?cat=hygiene'; h = registry.app.innerHTML;
@@ -7110,7 +7117,10 @@ console.log('== 2026-10-22 神田さん「棚卸マニュアルとか、すで�
   ok(/1枚マニュアル（かんたん版）/.test(h) && /月末棚卸</.test(h) && /Ver1\.1/.test(h) && !/tanaoroshi_soukatsu/.test(h) && /カスタマーハラスメント対応/.test(h), '店長のマニュアル画面＝先頭に1枚マニュアル（棚卸・カスハラ）');
   ok(/data-openurl="[^"]*yosakura-app-preview\/manual\/tanaoroshi_kantan\.pdf/.test(h) && /manual\/kasuhara\.pdf/.test(h) && !/drive\.google\.com/.test(h), '全店配布＝アプリの公開先 manual/ のPDF（ログイン不要）。店舗の画面にDriveのリンクは無い');
   ok(/提出物のルール/.test(h) && /manual\/teishutsu_kantan\.pdf/.test(h) && !/HACCP（衛生管理計画と記録）/.test(h) && !/表示ルール（総額表示/.test(h) && !/class="mchip/.test(h), '店舗には全店リリース済みだけ（11/10 提出物のルール Ver1.0 も同梱PDFで出る。現場テスト中・本部確認中・本部資料は出ない・札も無し）');
-  const nStore = (h.match(/class="mrow" data-openurl="[^"]*yosakura-app-preview\/manual\//g) || []).length;
+  const nStore = (h.match(/class="pb-kcard" data-openurl="[^"]*yosakura-app-preview\/manual\//g) || []).length;
+  ok(/data-mfold="kantan:money"/.test(h) && /data-mfoldbody="kantan:money" hidden><div class="pb-klist">/.test(h) && /<b>お金・在庫<\/b>/.test(h) && /<b>防火・防犯<\/b>/.test(h) && /<b>本部への提出<\/b>/.test(h) && !/<b>本部の管理<\/b>/.test(h) && !/<b>そのほか<\/b>/.test(h) && /<img class="pb-kcard__img" src="https:\/\/yosakura-system\.github\.io\/yosakura-app-preview\/manual\/tanaoroshi_kantan\.jpg"/.test(h), '12/10 1枚マニュアル＝項目ごとに畳む・開くと1枚目の絵つきのカード（店に本の無い項目は出ない）');
+  ok(code.match(/\{ k:'([a-z_]+)', st:/g).every(x => new RegExp("\\b" + x.slice(5, -6) + ":'").test(code.slice(code.indexOf('const KANTAN_CAT_OF'), code.indexOf('function kantanSection_')))), '12/10 1枚マニュアルの全部の本に項目が決まっている（「そのほか」に落ちる本が無い）');
+  ok(code.match(/pdf:'([a-z_]+)\.pdf'/g).every(x => fs.existsSync(new URL('../manual/' + x.slice(5, -5) + '.jpg', import.meta.url))), '12/10 同梱PDFの全部に、1枚目の絵（同じ名前の .jpg）がある');
   ok(nStore === 19 && /manual\/gaikokujin_kantan\.pdf/.test(h), '店舗に出る1枚マニュアル＝19本（12/9 業態の商品・仕込み Ver1.0 を1本足した・12/7 発注と在庫・社内ハラスメント Ver1.0 を足した・12/3 閉店時の防犯 Ver1.0 を足した・11/23 管理系4本 Ver1.0 を足した・11/18 外国人就労ルール Ver1.0 を足した・棚卸1・防火1・カスハラ4＋11/9 リリースの情報管理・日報・7DAYS別紙＋11/10 提出物のルール）: ' + nStore);
   ok(/data-openurl="[^"]*yosakura-app-preview\/manual\/bouka_kantan\.pdf/.test(h) && /防火・避難/.test(h), '防火・避難＝棚卸と同じ＝店舗にも manual/ のPDFで出る');
   ok(/manual\/joho_kantan\.pdf/.test(h) && /manual\/nippou_kantan\.pdf/.test(h) && /manual\/sevendays_besshi_kantan\.pdf/.test(h) && /日報の出し方と数字の直し方/.test(h), '2026-11-09 増田さんがリリースした3本（情報管理・日報・7DAYS別紙）＝店舗にも同梱PDFで出る（増田さん「アプリでもマニュアル確認できる」）');
@@ -7118,9 +7128,9 @@ console.log('== 2026-10-22 神田さん「棚卸マニュアルとか、すで�
   location.hash = '#/app/manual'; ok(/月末棚卸</.test(registry.app.innerHTML) && !/現場テスト中/.test(registry.app.innerHTML), 'スタッフも同じ（全店だけ）');
   run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_hq_first_mgr_1020', '1'); localStorage.setItem('yosakura_auth', JSON.stringify({ token: 't1', uid: 'takahara', name: 'テスト', role: 'hq', stores: ['*'] })); });
   location.hash = '#/app/manual'; h = registry.app.innerHTML;
-  const nHq = (h.match(/class="mrow" data-openurl="[^"]*(drive\.google\.com\/file\/d\/|yosakura-app-preview\/manual\/)/g) || []).length;
+  const nHq = (h.match(/class="pb-kcard" data-openurl="[^"]*(drive\.google\.com\/file\/d\/|yosakura-app-preview\/manual\/)/g) || []).length;
   ok(nHq === 29 && /mchip--all">全店</.test(h) && /mchip--test">現場テスト中</.test(h) && /mchip--hq">本部確認中</.test(h) && /mchip--hqonly">本部資料</.test(h), '本部には全部（29本）を状態の札つきで（全店／現場テスト中／本部確認中／本部資料）: ' + nHq);
-  ok(/全店（22）/.test(h) && /現場テスト中（1）/.test(h) && /本部確認中（5）/.test(h) && /本部資料（1）/.test(h), '本部の並び＝状態ごとにまとめて件数つき（12/9 全店22・現場テスト中1・本部確認中5）');
+  ok((h.match(/mchip--all">全店</g) || []).length === 22 && (h.match(/mchip--test">現場テスト中</g) || []).length === 1 && (h.match(/mchip--hq">本部確認中</g) || []).length === 5 && (h.match(/mchip--hqonly">本部資料</g) || []).length === 1 && /<b>本部の管理<\/b>/.test(h), '本部の並び＝項目ごと（12/10）。状態は本ごとの札で（全店22・現場テスト中1・本部確認中5・本部資料1）');
   ok(/状態はいる・いらないスプシのK列が正/.test(h), '本部向けの注記＝状態の正はいる・いらないスプシ');
   { const ids = (code.match(/st:'(?:all|test|hq|hqonly)'[^\n]*?id:'(1[A-Za-z0-9_-]{25,})'/g) || []).map(x => x.replace(/^.*id:'/, '').slice(0, -1)); ok(ids.length === 29 && new Set(ids).size === 29, 'ソース＝1枚マニュアルのDrive IDは29本すべて別（重複なし）: ' + ids.length); }
   { const pdfs = (code.match(/pdf:'([a-z_]+\.pdf)'/g) || []).map(x => x.slice(5, -1)); const fsx = fs; ok(pdfs.length === 25 && pdfs.every(f => fsx.existsSync(new URL('../manual/' + f, import.meta.url))), '全店配布の20本＋アレルギー表3本（12/7 発注と在庫・社内ハラスメント・12/3 閉店時の防犯・11/18 外国人就労ルール・2026-10-22・11/3 防火・11/9 情報管理/日報/7DAYS別紙・11/10 提出物のルール）のPDFが manual/ に実在する: ' + pdfs.join(',')); }
@@ -7177,7 +7187,7 @@ console.log('== 2026-10-20 見る・注文する・見出しを案Bの見本に 
   location.hash = '#/home?tab=miru';
   const h = registry.app.innerHTML;
   ok(/id="pbq"/.test(h) && /言葉で探す/.test(h), '見る・注文する：上に「言葉で探す」の欄');
-  ok((h.match(/class="pb-tile"/g) || []).length === 4 && (h.match(/class="pb-veil"/g) || []).length === 4, '見る・注文する：写真いっぱいの4枚（暗いグラデの上に題）');
+  ok((h.match(/class="pb-tile"/g) || []).length === 6 && (h.match(/class="pb-veil"/g) || []).length === 6 && !/data-open="manual\?tab=video"/.test(h) && (() => { location.hash = '#/app/manualtop'; const hm = registry.app.innerHTML; location.hash = '#/home?tab=miru'; return /class="pb-vidcard" data-open="manual\?tab=video"/.test(hm) && /<b>動画マニュアル<\/b>/.test(hm); })(), '12/12 動画はタイルでなくマニュアルの中のカード＝見る・注文する：写真いっぱいの7枚（12/10 食物アレルギー・緊急・動画を足した）');
   ok(/data-open="emergency"/.test(h), '見る・注文する：緊急のときは残す');
   ok(!/数値・原価率/.test(h), '見る・注文する：店の数字の行は外す（下のタブにある）');
   ok(/お客様の声/.test(h) && /data-open="survey\?tab=voice"/.test(h), '見る・注文する：お客様の声（サーベイ）→回答の一覧');
@@ -7315,7 +7325,7 @@ console.log('== 2026-10-16 案B（テーマ pb）＝10/20の全店リリース�
   ok(/class="pb-card pb-nippou"/.test(h) && (h.match(/data-tsub="soukatsu"/g) || []).length === 1 && h.indexOf('pb-nippou') > h.indexOf('pb-flow'), 'pb：日報は時間帯の帯に入れず専用の枠（1か所だけ）＝11/11 からは今日の流れの枠の次に独立して出す（2026-10-16 神田さん「別枠で」・2026-11-11 神田さん）');
   location.hash = '#/home?tab=miru';
   const m = registry.app.innerHTML;
-  ok(/class="pb-tiles"/.test(m) && (m.match(/class="pb-tile"/g) || []).length === 4, 'pb：見る・注文するは4つの写真タイル');
+  ok(/class="pb-tiles"/.test(m) && (m.match(/class="pb-tile"/g) || []).length === 6, 'pb：見る・注文するは6つの写真タイル（12/12 動画はマニュアルの中のカードへ）');
   ok(/data-open="recipes"/.test(m) && /data-open="manualtop"/.test(m) && /data-open="othertop"/.test(m), 'pb：レシピ・マニュアル・その他へつながる（2026-10-22 案Bの型の4画面）');
   location.hash = '#/home?tab=other';
   ok(/data-open="guide"|data-open="faq"/.test(registry.app.innerHTML), 'pb：その他は今までの一覧（使い方・ルール集）');
@@ -7848,12 +7858,12 @@ console.log('== 2026-10-22 神田さん「食物アレルギーをカードボ�
   location.hash = '#/app/allergy'; h = registry.app.innerHTML;
   ok(/<div class="pb-ttl">食物アレルギー<\/div>/.test(h) && /寿司のアレルギー表は本部で準備中です/.test(h) && (h.match(/class="pb-orow"/g) || []).length === 3 && /<span class="nm">牛カツ<\/span>/.test(h) && /<span class="nm">鰻<\/span>/.test(h) && /<span class="nm">和牛<\/span>/.test(h) && /2026\/10\/05 ・ 1枚/.test(h), '選ぶ画面＝準備中の説明＋ある3業態の表（牛カツ 2026/10/05・鰻・和牛）');
   ok(/推測で答えずに本部へ確認します/.test(h), '注記＝表に無いことは推測で答えず本部へ');
-  seed('hq', 'all'); location.hash = '#/home'; location.hash = '#/app/manualtop'; h = registry.app.innerHTML;
-  ok(/data-open="allergy"><b>食物アレルギー<\/b><small>業態を選んで開く<\/small>/.test(h), '本部の全店表示＝マニュアル画面の食物アレルギーは「業態を選んで開く」');
+  seed('hq', 'all'); location.hash = '#/home'; location.hash = '#/home?tab=miru'; h = registry.app.innerHTML;
+  ok(/class="pb-tile" data-open="allergy">[\s\S]{0,200000}?<b>食物アレルギー<\/b><small>業態を選んで開く<\/small>/.test(h), '本部の全店表示＝見る・注文するの食物アレルギーは「業態を選んで開く」（12/10 タイルへ移した）');
   location.hash = '#/app/allergy'; h = registry.app.innerHTML;
   ok(/業態を選んでください/.test(h) && (h.match(/class="pb-orow"/g) || []).length === 3, '本部の選ぶ画面＝3業態');
-  seed('hq', '牛カツ世桜 富士山店'); location.hash = '#/home'; location.hash = '#/app/manualtop'; h = registry.app.innerHTML;   // 本部のホームは本部画面（カード無し）＝マニュアル画面で見る
-  ok(new RegExp('data-openurl="' + PDF + 'allergy_gyukatsu\\.pdf"><b>食物アレルギー').test(h), '本部が店を選んで見るとき＝マニュアル画面の食物アレルギーはその店の業態の表が1回で開く');
+  seed('hq', '牛カツ世桜 富士山店'); location.hash = '#/home'; location.hash = '#/home?tab=miru'; h = registry.app.innerHTML;   // 本部のホームは本部画面（カード無し）＝見る・注文するのタイルで見る（12/10）
+  ok(new RegExp('class="pb-tile" data-openurl="' + PDF + 'allergy_gyukatsu\\.pdf">').test(h), '本部が店を選んで見るとき＝見る・注文するの食物アレルギーはその店の業態の表が1回で開く');
   ok(['allergy_gyukatsu.pdf', 'allergy_unagi.pdf', 'allergy_wagyu.pdf'].every(f => fs.existsSync(new URL('../manual/' + f, import.meta.url)) && fs.statSync(new URL('../manual/' + f, import.meta.url)).size > 100000), 'アレルギー表のPDF3本が manual/ に実在する（各100KB超）');
   ok(/ALLERGY_TABLES = \{[\s\S]*?gyukatsu: \{ pdf:'allergy_gyukatsu\.pdf', id:'1fkax360lOtD15t1DibYCzpNBJ_cfZBOTMu_az5-lq5c', d:'2026-10-05'[^}]*\}/.test(code), 'ソース＝牛カツは 10/5 の新しいスライド（9行）の方を元にしている');
   ok(/html\[data-theme="pb"\] \.pb-chips--home \{ grid-template-columns: 1fr 1fr; \}/.test(fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8')), 'CSS＝ホームのカード4枚は2列（3列だと「食物アレルギー」がはみ出す）');
@@ -9137,11 +9147,11 @@ console.log('== 2026-11-20 見るだけのID（ユーテク用・増田さん／
   ok(/manual\/unagi_ikuranose_kantan\.pdf/.test(u) && !/unagi_ikuranose_kantan/.test(g) && /manual\/ikura_shikomi_kantan\.pdf/.test(g) && !/ikura_shikomi_kantan/.test(u) && ['unagi_ikuranose', 'ikura_shikomi'].every(k => fs.existsSync(new URL('../manual/' + k + '_kantan.pdf', import.meta.url))), '12/9＝いくら乗せは日本鰻世桜の店だけ・いくらの仕込みは牛カツ世桜の店だけに出る（高原社長 OK）');
   ok(['genkin', 'katteguchi', 'tenpomae', 'ck_besshi', 'unagi_jo', 'unagi_shikomi'].every(k => fs.existsSync(new URL('../manual/' + k + '_kantan.pdf', import.meta.url)) && ('' + k + '_kantan.pdf')), 'Ver1.0＝6本のPDFが manual/ にある');
   /* ★2026-12-03 閉店時の防犯 Ver1.0＝全店向け・同梱PDF／仕込み｜鰻 Ver1.1 */
-  ok(g.includes('manual/heiten_bouhan_kantan.pdf') && u.includes('manual/heiten_bouhan_kantan.pdf') && /閉店時の防犯<\/b><span>Ver1\.0 ・ 12\/03 ・ 3枚＋店長が書く欄/.test(g) && fs.existsSync(new URL('../manual/heiten_bouhan_kantan.pdf', import.meta.url)), '12/3＝閉店時の防犯 Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
-  ok(/仕込み｜鰻<\/b><span>Ver1\.2 ・ 12\/09 ・ 1枚/.test(u) && !/仕込み｜鰻<\/b><span>Ver1\.[01] /.test(u), '12/9＝仕込み｜鰻は Ver1.2・12/09 の表記（前の版の表記は残らない）');
+  ok(g.includes('manual/heiten_bouhan_kantan.pdf') && u.includes('manual/heiten_bouhan_kantan.pdf') && /閉店時の防犯<\/b><small>Ver1\.0 ・ 12\/03 ・ 3枚＋店長が書く欄/.test(g) && fs.existsSync(new URL('../manual/heiten_bouhan_kantan.pdf', import.meta.url)), '12/3＝閉店時の防犯 Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
+  ok(/仕込み｜鰻<\/b><small>Ver1\.2 ・ 12\/09 ・ 1枚/.test(u) && !/仕込み｜鰻<\/b><small>Ver1\.[01] /.test(u), '12/9＝仕込み｜鰻は Ver1.2・12/09 の表記（前の版の表記は残らない）');
   /* ★2026-12-07 発注と在庫 Ver1.0＝全店向け・同梱PDF */
-  ok(g.includes('manual/hacchu_kantan.pdf') && u.includes('manual/hacchu_kantan.pdf') && /発注と在庫<\/b><span>Ver1\.0 ・ 12\/06 ・ 4枚＋店で書く表/.test(g) && fs.existsSync(new URL('../manual/hacchu_kantan.pdf', import.meta.url)), '12/7＝発注と在庫 Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
-  ok(g.includes('manual/harassment_kantan.pdf') && u.includes('manual/harassment_kantan.pdf') && /社内ハラスメント相談窓口<\/b><span>Ver1\.0 ・ 12\/07 ・ 5枚＋掲示用/.test(g) && fs.existsSync(new URL('../manual/harassment_kantan.pdf', import.meta.url)), '12/7＝社内ハラスメント Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
+  ok(g.includes('manual/hacchu_kantan.pdf') && u.includes('manual/hacchu_kantan.pdf') && /発注と在庫<\/b><small>Ver1\.0 ・ 12\/06 ・ 4枚＋店で書く表/.test(g) && fs.existsSync(new URL('../manual/hacchu_kantan.pdf', import.meta.url)), '12/7＝発注と在庫 Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
+  ok(g.includes('manual/harassment_kantan.pdf') && u.includes('manual/harassment_kantan.pdf') && /社内ハラスメント相談窓口<\/b><small>Ver1\.0 ・ 12\/07 ・ 5枚＋掲示用/.test(g) && fs.existsSync(new URL('../manual/harassment_kantan.pdf', import.meta.url)), '12/7＝社内ハラスメント Ver1.0 はどの店にも同梱PDFで出る（版・日付・枚数の表記つき）');
   run(() => { setLS('hq', 'all', 'ja'); });
 }
 
@@ -9365,7 +9375,7 @@ console.log('== 2026-12-09 マニュアルの「動画」タブ（社長 OK の�
   console.log('    （資料タブの行 ' + (h.match(/mrow--sub/g) || []).length + '・大項目 ' + (h.match(/data-mfold=/g) || []).length + '）');
   ok((h.match(/data-mfold=/g) || []).length >= 5 && !/video:/.test(h) && !/統合していく構想/.test(h), '資料タブは今までどおり大項目が並ぶ・動画の行は混ざらない・「構想です」の一文は外した');
   ok(/if \(t\.dataset\.mantab !== undefined\) \{ const nx = t\.dataset\.mantab === 'video' \? 'video' : 'doc'; if \(manTab_ !== nx\) \{ manTab_ = nx; render\(true\); \} return; \}/.test(code) && /\[data-odtab\],\[data-mantab\],/.test(code), 'タブを押すと切り替わる・同じタブは描き直さない（押した所を拾う一覧にも入っている）');
-  ok(/if \(!\/\^#\\\/app\\\/manual\(\\\?\|\$\)\/\.test\(String\(location\.hash \|\| ''\)\)\) manTab_ = 'doc';/.test(code) && /if \(currentRoute\(\)\.params\.get\('cat'\)\) manTab_ = 'doc';/.test(code), 'マニュアルを離れたら資料に戻る・分類つきで開かれたら資料（Codex）');
+  ok(/if \(!\/\^#\\\/app\\\/manual\(\\\?\|\$\)\/\.test\(String\(location\.hash \|\| ''\)\)\) \{ manTab_ = 'doc'; manVidSeq_\+\+; \}/.test(code) && /if \(!currentRoute\(\)\.params\.get\('cat'\)\) manCatHash_ = ''; else if \(manCatHash_ !== hc_\) \{ manCatHash_ = hc_; manTab_ = 'doc'; \}/.test(code) && /const tv_ = currentRoute\(\)\.params\.get\('tab'\) === 'video'; if \(!tv_\) manVidHash_ = ''; else if \(manVidHash_ !== /.test(code), 'マニュアルを離れたら資料に戻る・分類つきで開かれたら資料（Codex）');
   ok(!/data-mock="1" style="padding-left:22px"><div class="mt"><span>\$\{L\(\{ ja:'準備中です/.test(code) && /この項目の動画は準備中です/.test(code), '空のフォルダの行は押しても「この画面は準備中」と出ない（Codex）');
   ok(/if \(manTab_ === 'video'\) return `\$\{tabBar\}/.test(code) && /const fk = 'video:' \+ g\.id;/.test(code) && /g\.v\.length \? L\(\{ ja:`動画\$\{g\.v\.length\}本`/.test(code), '動画タブ＝項目ごとに折りたたみ・本数か「準備中」を出す');
   const m = code.match(/const MANUAL_VIDEOS = \[[\s\S]*?\r?\n  \];/);
