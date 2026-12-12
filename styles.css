@@ -1485,17 +1485,45 @@ html[data-theme="pb"] .pb-sobrow .pb-numseg { flex: 0 0 auto; margin: 0; }
 html[data-theme="pb"] .pb-sobrow .pb-numseg button { padding: 5px 10px; font-size: 12.5px; }
 html[data-theme="pb"] .pb-sobchg { color: var(--suou-d); font-weight: 600; }
 /* ★2026-12-10 1枚マニュアル＝項目ごとに畳み、開くと1枚目の絵つきのカード（神田さん「文字だけでなく写真付きで」）。見る・注文するのタイルは6枚＝広い画面は3列 */
-.pb-klist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 2px 12px; }
-.pb-kcard { font: inherit; color: var(--sumi); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; padding: 0; text-align: left; display: flex; flex-direction: column; cursor: pointer; }
-.pb-kcard__img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; display: block; border-bottom: 1px solid var(--line); background: #fff; }
-.pb-kcard__img--none { display: grid; place-items: center; background: var(--kinari); color: var(--gray); }
-.pb-kcard__img--none svg { width: 30px; height: 30px; }
-.pb-kcard__tx { display: block; padding: 7px 9px 9px; }
-.pb-kcard__tx b { display: block; font-size: 13px; line-height: 1.35; }
-.pb-kcard__tx small { display: block; font-size: 11px; color: var(--gray); margin-top: 2px; line-height: 1.4; }
-.pb-kcard__tx .mchip { display: inline-block; margin-top: 4px; }
 html[data-theme="pb"] .pb-rdish__img--doc { object-position: top; background: #fff; }
-@media (min-width: 700px) { .pb-klist { grid-template-columns: repeat(4, 1fr); } }
+/* ★2026-12-12 神田さん「写真があった方が分かりやすい・大項目／中項目で」＝項目は写真つきの横長カード、開くと本が「左に写真と色の札・右に題と説明」で並ぶ */
+.pb-sec--k { margin-top: 18px !important; }
+.pb-sec--k h2 { font-size: 14px !important; letter-spacing: .08em !important; color: var(--sumi) !important; padding-left: 9px; border-left: 4px solid var(--suou); }
+.pb-kcats { display: grid; gap: 8px; }
+.pb-kcat { font: inherit; width: 100%; display: flex; align-items: center; padding: 0 12px 0 0; min-height: 80px; text-align: left; color: var(--sumi); background: var(--paper, #fff); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; cursor: pointer; box-shadow: 0 3px 10px rgba(43,39,36,.07); }
+.pb-kcat__img { flex: 0 0 104px; width: 104px; height: 80px; object-fit: cover; display: block; }
+.pb-kcat__tx { flex: 1 1 auto; min-width: 0; }
+.pb-kcat__tx b { display: block; font-family: var(--serif); font-size: 17px; line-height: 1.3; letter-spacing: .02em; }
+.pb-kcat__tx small { display: block; font-size: 11.5px; color: var(--gray); margin-top: 3px; line-height: 1.4; }
+.pb-kcat__n { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #fff; background: var(--suou); border-radius: 999px; padding: 2px 10px; }
+.pb-kcat__chev { flex: 0 0 auto; display: flex; color: var(--gray); }
+.pb-kcat__chev svg { width: 18px; height: 18px; transform: rotate(90deg); transition: transform .15s; }
+.pb-kcat.is-open .pb-kcat__chev svg { transform: rotate(-90deg); }
+.pb-kcat.is-open { border-color: var(--sumi); }
+.pb-klist { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0 0 6px 14px; padding: 0 0 0 12px; border-left: 2px solid var(--line); }
+.pb-kcard { font: inherit; width: 100%; color: var(--sumi); background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 11px 2px; text-align: left; display: flex; flex-direction: row; align-items: flex-start; cursor: pointer; }
+.pb-kcard:last-child { border-bottom: 0; }
+.pb-kcard__ph { position: relative; flex: 0 0 112px; width: 112px; height: 112px; border-radius: 10px; overflow: hidden; background: #EDE7DF; display: block; }
+.pb-kcard__img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pb-kcard__lab { position: absolute; left: 0; right: 0; bottom: 0; min-height: 40px; display: flex; align-items: flex-end; padding: 15px 8px 6px; color: #fff; font-weight: 800; font-size: 12.5px; line-height: 1.25; clip-path: polygon(0 13px, 100% 0, 100% 100%, 0 100%); background: rgba(31,28,27,.9); }
+.pb-kcard__lab--money { background: rgba(138,106,31,.93); }
+.pb-kcard__lab--safety { background: rgba(166,61,47,.93); }
+.pb-kcard__lab--staff { background: rgba(47,93,124,.93); }
+.pb-kcard__lab--guest { background: rgba(122,78,138,.93); }
+.pb-kcard__lab--report { background: rgba(62,107,79,.93); }
+.pb-kcard__lab--open { background: rgba(31,111,107,.93); }
+.pb-kcard__lab--recipe { background: rgba(140,47,57,.93); }
+.pb-kcard__tx { flex: 1 1 auto; min-width: 0; display: block; padding: 0; }
+.pb-kcard__tx small { display: block; font-size: 11px; color: var(--gray); line-height: 1.4; }
+.pb-kcard__tx b { display: block; font-size: 15.5px; line-height: 1.35; margin-top: 2px; }
+.pb-kcard__ds { display: block; font-size: 12.5px; line-height: 1.55; color: #4a4542; margin-top: 3px; }
+.pb-kcard__tx .mchip { display: inline-block; margin-top: 5px; }
+html[data-theme="pb"] .pb-use--ph button { padding: 0; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 3px 10px rgba(43,39,36,.07); }
+.pb-use__img { width: 100%; height: 84px; object-fit: cover; display: block; }
+.pb-use__tx { display: block; padding: 8px 12px 10px; }
+/* 12/12 Codex＝項目カードは広い画面でも1列（開いたときに隣のカードが動かない）。古い iPad は flex の gap が効かない＝間隔は margin で */
+.pb-kcat > * + *, .pb-kcard > * + * { margin-left: 12px; }
+@media (min-width: 700px) { .pb-klist { grid-template-columns: 1fr 1fr; column-gap: 22px; } }
 /* 2026-12-12 マニュアルの入口：動画マニュアルのカード（横いっぱい・高さは固定＝古い iPad でも崩れない） */
 html[data-theme="pb"] .pb-vidcard { font: inherit; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 14px; margin: 0 0 10px; text-align: left; color: #fff; background: var(--suou); border: 0; border-radius: 14px; box-shadow: 0 6px 18px rgba(43,39,36,.14); cursor: pointer; }
 html[data-theme="pb"] .pb-vidcard__ic { flex: 0 0 44px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
