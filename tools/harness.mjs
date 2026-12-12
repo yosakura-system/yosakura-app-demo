@@ -7061,14 +7061,14 @@ console.log('== 2026-10-22 神田さん「B案の見る・注文すると同じ�
   ok(/data-open="recipes"/.test(h) && /data-open="manualtop"/.test(h) && /data-open="ordertop"/.test(h) && /data-open="othertop"/.test(h) && !/data-tab="other"/.test(h), '見る・注文するの4つのタイル＝案Bの型の4画面へ（旧の一覧へは行かない）');
   location.hash = '#/app/recipes'; h = registry.app.innerHTML;
   ok(/pb-app--recipes/.test(h) && /<div class="pb-ttl">レシピ<\/div>/.test(h) && /1枚の形。合格した人が、同じ形に作るためのもの。監修が終わった品から出します。/.test(h), 'レシピ＝案Bの枠（戻る・明朝の題・1行の説明）');
-  ok(/class="pb-rhero pb-rhero--prep"/.test(h) && /<b>和牛牛カツ定食<\/b><span>レシピは準備中/.test(h) && !/docs\.google\.com\/document/.test(h), '主役のカード＝牛カツの店は、この店の最初の品（まだ準備中。文書へは飛ばない）');
-  ok(/<h2>この店の品<\/h2><small>牛カツ<\/small>/.test(h) && /牛カツサンド/.test(h) && (h.match(/class="pb-rdish pb-rdish--prep"/g) || []).length === 18 && !/data-openurl="[^"]*docs\.google/.test(h) && (h.match(/pb-rdish__badge">準備中</g) || []).length === 16, '牛カツの店＝19品のうち押せるのは自店の業態の1品（仕込み｜いくら）。配布前の15品は「準備中」の札（＋主役の札1つ）・鰻の3品は札なしで押せない（12/10）');
-  ok(/class="pb-rdish" data-openurl="https:\/\/yosakura-system\.github\.io\/yosakura-app-preview\/manual\/ikura_shikomi_kantan\.pdf"><img class="pb-rdish__img pb-rdish__img--doc" src="[^"]*manual\/ikura_shikomi_kantan\.jpg"/.test(h) && !/data-openurl="[^"]*unagi_jo_kantan\.pdf/.test(h), '12/10 配布済みの本はカードから開く（写真の無い品は PDF の1枚目の絵）。ほかの業態の本は開けない');
+  ok(/class="pb-rhero" data-openurl="[^"]*manual\/ikura_shikomi_kantan\.pdf"/.test(h) && /<b>仕込み｜いくら（いくらご飯）<\/b><span>担当は合格した人だけ/.test(h) && !/docs\.google\.com\/document/.test(h), '主役のカード＝牛カツの店は、この店で開ける品（仕込み｜いくら・12/12 写真を付けたので主役に）');
+  ok(/<h2>この店の品<\/h2><small>牛カツ<\/small>/.test(h) && /牛カツサンド/.test(h) && (h.match(/class="pb-rdish pb-rdish--prep"/g) || []).length === 18 && !/data-openurl="[^"]*docs\.google/.test(h) && (h.match(/pb-rdish__badge">準備中</g) || []).length === 15, '牛カツの店＝19品のうち押せるのは自店の業態の1品（仕込み｜いくら）。配布前の15品は「準備中」の札・鰻の3品は札なしで押せない（12/10・12/12 主役は開ける品＝札なし）');
+  ok(/class="pb-rdish" data-openurl="https:\/\/yosakura-system\.github\.io\/yosakura-app-preview\/manual\/ikura_shikomi_kantan\.pdf"><img[^>]*class="pb-rdish__img"[^>]*data-ph="rc_ikura"/.test(h) && !/pb-rdish__img--doc/.test(h) && !/data-openurl="[^"]*unagi_jo_kantan\.pdf/.test(h), '12/10 配布済みの本はカードから開く（12/12 神田さん＝カードの絵はメニューの写真。PDF の1枚目の絵は出さない）。ほかの業態の本は開けない');
   ok(!/src="[^"]*manual\/unagi_(jo|ikuranose|shikomi)_kantan\.jpg"/.test(h), '12/12 Codex＝牛カツの店に、鰻の本の1枚目の絵（本文）は出ない');
   seedM('manager', '日本鰻世桜 長堀橋店'); location.hash = '#/app/recipes'; { const hu = registry.app.innerHTML;
     ok(/class="pb-rhero" data-openurl="[^"]*manual\/unagi_jo_kantan\.pdf"/.test(hu) && /担当は合格した人だけ ・ 押すと1枚マニュアル/.test(hu) && (hu.match(/class="pb-rdish" data-openurl="[^"]*manual\/(unagi_jo|unagi_ikuranose|unagi_shikomi)_kantan\.pdf"/g) || []).length === 3 && !/data-openurl="[^"]*ikura_shikomi_kantan\.pdf/.test(hu), '12/10 鰻の店＝主役は鰻ひつまぶし 上（押すと1枚マニュアル）・押せるのは鰻の3品だけ'); }
   seedM(); location.hash = '#/app/recipes'; h = registry.app.innerHTML;
-  ok((h.match(/class="pb-rdish__img" src="data:image\/webp/g) || []).length === 15, '品の写真＝MOTONの実物15枚（webp）が入っている（いくら乗せ・鰻と和牛は写真なし）');
+  ok((h.match(/class="pb-rdish__img" src="data:image\/webp/g) || []).length === 19, '品の写真＝MOTONの実物が19品すべてに入っている（12/12 いくら乗せ・鰻と和牛はメニュー表から・仕込みは品の写真）');
   ok(/<h2>ほかの業態<\/h2>/.test(h) && /<h2>鰻<\/h2>/.test(h) && /<h2>和牛<\/h2>/.test(h) && !/<h2>牛カツ<\/h2>/.test(h), 'ほかの業態＝鰻・和牛が業態ごとに（自店の業態は重ねない）');
   ok(/監修が終わった品から出します/.test(h), '注記＝監修が終わった品から出す');
   seedM('manager', '寿司世桜 心斎橋店'); location.hash = '#/app/recipes'; h = registry.app.innerHTML;
