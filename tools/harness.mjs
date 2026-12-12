@@ -9457,6 +9457,10 @@ console.log('== 2026-12-12 Codex の採用分＝直す対象が選び直した�
   ok(/・ Vさん ・/.test(h) && /・ Yさん ・/.test(h) && !/ヴァン/.test(h), '入力で通す字（ヴ・小さい字）にも頭文字が出る');
   run(() => { localStorage.removeItem('yosakura_demo_kizuki'); });
   ok(/const i = kzInitial_\(w\) \|\| kzIniKnown_\(store, w\);/.test(code) && /const KZ_INI_KNOWN_ = \{[^}]*\};/.test(code) && !/KZ_INI_KNOWN_ = \{[^}]*[\u4E00-\u9FFF]/.test(code), '漢字のお名前は対応表から頭文字を引く・対応表にお名前（漢字）を平文で置かない');
+  { const S2 = '寿司世桜 心斎橋店', T1 = Date.now() - 3000000; const KZ2 = [{ store: S2, cat: 'good', note: '対応表にある漢字のお名前', photos: [], t: T1, who: '原 和弘' }, { store: S2, cat: 'good', note: '対応表に無い漢字のお名前', photos: [], t: T1 + 1, who: '山田' }];
+    run(() => { setLS('staff', S2, 'ja'); localStorage.setItem('yosakura_demo_kizuki', JSON.stringify(KZ2)); }); location.hash = '#/app/kyou'; location.hash = '#/app/kizuki'; const h2 = registry.app.innerHTML;
+    ok(/・ Hさん ・/.test(h2) && !/和弘/.test(h2) && !/山田/.test(h2) && (code.match(/KZ_INI_KNOWN_ = \{([^}]*)\}/) || ['', ''])[1].split(',').length === 12, '12/12 神田さん「読みどおり」＝対応表の11人（長堀橋は2店ぶん＝12行）は頭文字・無い漢字のお名前は出さない');
+    run(() => { localStorage.removeItem('yosakura_demo_kizuki'); }); }
   const tool = fs.readFileSync(new URL('./kz-hash.mjs', import.meta.url), 'utf8'); const fn = (src) => (src.match(/const kzHash_ = [\s\S]*?toString\(36\); \};/) || [''])[0].replace(/\s+/g, ' ');
   ok(fn(code) && fn(code) === fn(tool), '記号を出す道具（tools/kz-hash.mjs）とアプリの記号の作り方が同じ');
 }

@@ -13184,7 +13184,7 @@
   const kzHash_ = (s) => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
     h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
   const kzWhoKey_ = (store, who) => kzHash_(String(store || '').trim() + '|' + String(who || '').normalize('NFKC').replace(/[\s\u3000]+/g, ''));
-  const KZ_INI_KNOWN_ = {};
+  const KZ_INI_KNOWN_ = { 'a9hjs1lvhi':'K', '1w9292d752a':'M', '1uxnjp9tv2c':'I', '6iwve7dlc0':'H', '2fpla70wlt4':'H', '2apqgaepzn':'I', 'xpnalgtnq3':'T', '1lx0ad0vdoa':'A', '23fnv5n3il5':'T', '1cfab11vm8a':'A', 'rr81amdc8y':'A', 'att2f1zbxq':'A' };
   const kzIniKnown_ = (store, who) => KZ_INI_KNOWN_[kzWhoKey_(store, who)] || '';
   const kzInitial_ = (who) => {
     const c = String(who || '').trim().normalize('NFKC').charAt(0); if (!c) return '';
