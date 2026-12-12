@@ -6438,7 +6438,8 @@
   function kantanSection_(role) {
     const isHq = role === 'hq';
     const gySet = isHq ? [] : visibleStores().map(storeGyotai);   // ★2026-11-23 gy つき（鰻の商品・仕込み）は、その業態の店だけに出す。★11/25 複数店のオーナー様＝見えている店のどれかがその業態なら出す（先頭の店だけで決めない・Codex）
-    const list = KANTAN_MANUALS.filter(m => isHq || (m.st === 'all' && (!m.gy || gySet.includes(m.gy))));
+    /* ★2026-12-12 神田さん「商品はマニュアルから外して。レシピに入っているからダブルで入れる必要ない」＝商品・仕込みの本（KANTAN_CAT_OF が recipe）は、ここには出さない（本部も同じ）。見る場所は「レシピ」の1か所 */
+    const list = KANTAN_MANUALS.filter(m => KANTAN_CAT_OF[m.k] !== 'recipe' && (isHq || (m.st === 'all' && (!m.gy || gySet.includes(m.gy)))));
     if (!list.length) return '';
     /* ★2026-12-10 神田さん「かんたんマニュアルが項目別でなく無差別に並んでいる」「タップしたら文字だけでなく写真付きで」
        ＝項目（KANTAN_CATS）ごとに畳み、開くと1枚目の絵つきのカードで並ぶ。絵＝manual/<PDFの名前>.jpg（PDFを差し替えたら tools/make-thumbs.py で作り直す）。
