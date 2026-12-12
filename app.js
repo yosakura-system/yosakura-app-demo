@@ -13093,7 +13093,9 @@
     }
     return fbCalc_(_kzFbMemo[key] || []);
   }
-  const kzLikeWho_ = (fb) => fb.likes.map(x => (x.by || L({ ja:'名前なし', en:'(no name)', vi:'(không tên)' })) + (x.hq ? L({ ja:'（本部）', en:' (HQ)', vi:' (HQ)' }) : '')).join('、');
+  /* ★2026-12-12 神田さん「はい」＝いいね・コメントのお名前も、スタッフの画面では頭文字（気づきを書いた人と同じ案A）。本部の方のお名前はそのまま。頭文字を出せないお名前は「名前なし」 */
+  const fbByShow_ = (x) => { const by = String((x && x.by) || '').trim(); if (!by || getRole() !== 'staff' || (x && x.hq)) return by; return kzWhoShow_(by, x && x.store); };
+  const kzLikeWho_ = (fb) => fb.likes.map(x => (fbByShow_(x) || L({ ja:'名前なし', en:'(no name)', vi:'(không tên)' })) + (x.hq ? L({ ja:'（本部）', en:' (HQ)', vi:' (HQ)' }) : '')).join('、');
   const kzFbBlock_ = (r) => {
     const key = kzFbKey_(r); const fb = kzFb_(key);
     const liked = fbLiked_(fb, key, (_kzLikedMemo || lsMap_(NEWS_LIKED_LS))[fbLikedId_(key)]);
@@ -13110,7 +13112,7 @@
           <div style="margin-top:4px"><button class="mini" data-nwcmtsend="${esc(key)}">${L({ ja:'コメントを送る', en:'Send', vi:'Gửi' })}</button></div>
         </div>`;
   };
-  const newsCmtLine = (c) => `<div class="l2" style="display:block;white-space:pre-wrap;margin-top:4px">💬 ${esc(c.body)}　<span class="muted">${esc(c.by || L({ ja:'名前なし', en:'(no name)', vi:'(không tên)' }))}${c.store && c.store !== '*' && !c.hq ? ' ・ ' + esc(storeShort(c.store)) : ' ・ ' + L({ ja:'本部', en:'HQ', vi:'HQ' })} ・ ${timeAgo(c.t)}</span></div>`;
+  const newsCmtLine = (c) => `<div class="l2" style="display:block;white-space:pre-wrap;margin-top:4px">💬 ${esc(c.body)}　<span class="muted">${esc(fbByShow_(c) || L({ ja:'名前なし', en:'(no name)', vi:'(không tên)' }))}${c.store && c.store !== '*' && !c.hq ? ' ・ ' + esc(storeShort(c.store)) : ' ・ ' + L({ ja:'本部', en:'HQ', vi:'HQ' })} ・ ${timeAgo(c.t)}</span></div>`;
   /* ★2026-10-20 神田さん「いいねを誰が押したか、本部の方だけわかるように」＝本部IDでログインしているときだけ、いいね・確認済みの一覧を出す（店舗責任者・スタッフの見え方でも。店舗には件数だけ） */
   /* ★2026-12-05 神田さん「訪日ラボのリンク先がタップしても飛びません」＝本文の URL を押せるリンクにする（文末の句読点・かっこは含めない） */
   const linkText_ = (s) => String(s || '').split(/(https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+)/i).map((p, i) => { if (i % 2 === 0) return esc(p);

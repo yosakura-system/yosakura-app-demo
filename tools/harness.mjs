@@ -8892,7 +8892,7 @@ console.log('== 2026-11-16 気づきに いいね・コメント／「みんな�
   seedKz('staff', S); location.hash = '#/app/kizuki?tab=list'; let v = registry.app.innerHTML;
   ok(/この店の気づき（直近2か月）/.test(v) && /折り紙/.test(v) && /英語の一言カード/.test(v) && !/長堀橋の気づき/.test(v) && !/id="submitKz"/.test(v), 'みんなの気づき（スタッフ）＝自店の直近2か月を全部・ほかの店の分は出ない・送るフォームは出ない');
   ok(/data-kztab="send"/.test(v) && /data-kztab="list" class="on"/.test(v) && /仕事の前に目を通してください。いいね・コメントは、この店と本部にだけ見えます。/.test(v), '切り替え（送る／みんなの気づき）と案内2文');
-  ok(v.indexOf('data-nwlike="' + k1 + '"') >= 0 && /class="nwlike-n">2</.test(v) && /ユン、神田（本部）/.test(v) && !/田中/.test(v), 'いいね＝件数と押した人の名前（取り消した人は出ない・本部は「（本部）」）');
+  ok(v.indexOf('data-nwlike="' + k1 + '"') >= 0 && /class="nwlike-n">2</.test(v) && /Yさん、神田（本部）/.test(v) && !/ユン/.test(v) && !/田中/.test(v), 'いいね＝件数と押した人（12/12〜スタッフの画面は頭文字・取り消した人は出ない・本部は「（本部）」でお名前のまま）');
   ok(/あしたの朝礼で共有します/.test(v) && /全店にも紹介したいです[\s\S]{0,120}神田 ・ 本部/.test(v) && v.indexOf('data-nwcmtsend="' + k1 + '"') >= 0 && /この店と本部に見えます/.test(v), 'コメント＝店の人と本部の分が並ぶ（本部が書いた分は「本部」）・入力欄がある');
   // ② 送る側はこれまでどおり（フォーム＋最近の分）
   location.hash = '#/app/kizuki'; v = registry.app.innerHTML;
@@ -9461,6 +9461,7 @@ console.log('== 2026-12-12 Codex の採用分＝直す対象が選び直した�
     run(() => { setLS('staff', S2, 'ja'); localStorage.setItem('yosakura_demo_kizuki', JSON.stringify(KZ2)); }); location.hash = '#/app/kyou'; location.hash = '#/app/kizuki'; const h2 = registry.app.innerHTML;
     ok(/・ Hさん ・/.test(h2) && !/和弘/.test(h2) && !/山田/.test(h2) && (code.match(/KZ_INI_KNOWN_ = \{([^}]*)\}/) || ['', ''])[1].split(',').length === 12, '12/12 神田さん「読みどおり」＝対応表の11人（長堀橋は2店ぶん＝12行）は頭文字・無い漢字のお名前は出さない');
     run(() => { localStorage.removeItem('yosakura_demo_kizuki'); }); }
+  ok(/const fbByShow_ = \(x\) => \{ const by = String\(\(x && x\.by\) \|\| ''\)\.trim\(\); if \(!by \|\| getRole\(\) !== 'staff' \|\| \(x && x\.hq\)\) return by; return kzWhoShow_\(by, x && x\.store\); \};/.test(code) && /fb\.likes\.map\(x => \(fbByShow_\(x\) \|\| L\(/.test(code) && /esc\(fbByShow_\(c\) \|\| L\(\{ ja:'名前なし'/.test(code), 'いいね・コメントのお名前も、スタッフの画面では頭文字（本部の方はそのまま・配線）');
   const tool = fs.readFileSync(new URL('./kz-hash.mjs', import.meta.url), 'utf8'); const fn = (src) => (src.match(/const kzHash_ = [\s\S]*?toString\(36\); \};/) || [''])[0].replace(/\s+/g, ' ');
   ok(fn(code) && fn(code) === fn(tool), '記号を出す道具（tools/kz-hash.mjs）とアプリの記号の作り方が同じ');
 }
