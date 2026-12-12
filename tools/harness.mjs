@@ -8858,7 +8858,7 @@ console.log('== 2026-11-15 過去の日の日報から撮った納品書＝そ�
   ok(/const nd = nouhinDateParam_\(store\);/.test(code) && /const dk = nd \|\| dateKeyFor\(store, Date\.now\(\)\);/.test(code), '提出の日付＝渡された日付があればそれ・無ければ撮った日');
   ok(/dv < dateKeyFor\(st, Date\.now\(\)\)\) \{/.test(code) && /nq = 'd=' \+ dv;/.test(code) && /2か月より前の日付は、写真から入れられません/.test(code), '日報の「納品書を撮る」＝店の営業日で今日より前のときだけ d= を付ける・2か月より前は止めて手入力へ（Codex#5・#6）');
   ok(/id=\"nouhin_datenote\"/.test(code) && (code.match(/id=\"nouhin_datenote\"/g) || []).length === 2, '写真の画面に「○/○ の日報の分として出します」を出す（2つの見た目の両方）');
-  ok(/if \(nd\) \{ try \{ localStorage\.setItem\('yosakura_sk_edit', store \+ '\|\|' \+ nd\);/.test(code), '出したあとは、その日の日報へ戻る');
+  ok(/if \(nd\) \{ skPickClear_\(\); try \{ localStorage\.setItem\('yosakura_sk_edit', store \+ '\|\|' \+ nd\);/.test(code), '出したあとは、その日の日報へ戻る');
   ok(/skSlipsCand_ = nouhinDrafts\(store, dk\)\.filter\(p => p\.photo && !havePh\.has\(p\.photo\) && !usedO\.has\(p\.photo\)\);/.test(code), '提出済みの日＝まだ入っていない写真は「足す」の候補に並べる（勝手に足さない・ほかの日で使った写真は出さない）');
   ok(/else if \(b\.dataset\.scand != null\) \{ const c = skSlipsCand_\.splice\(Number\(b\.dataset\.scand\), 1\)\[0\]; if \(c\) \{ if \(skSupIsVendor_\(c\.v\)\) \{[^}]*\} else skSlips_\.push/.test(code) && /id=\"sk_slipcand\"/.test(code), '候補の「足す」を押したものだけ伝票に入る（手で足すのと同じ道）');
   ok(!/src: 'seen'/.test(code) && /slips: skSlips_\.length \? skSlips_\.map\(s => \(\{ v: s\.v \|\| '', a8: s\.a8 \|\| '', a10: s\.a10 \|\| '', photo: s\.photo \|\| '', src: s\.src \|\| 'app', ret: s\.ret \? 1 : 0 \}\)\) : undefined,/.test(code), '提出データの形（slips）は今までと同じ＝総括表・集約の読み方を変えない');
@@ -9444,6 +9444,21 @@ console.log('== 2026-12-12 神田さん「はい」＝気づきはスタッフ�
   const fj = renderView('soukatsu', 'manager', '日本鰻世桜 富士山店', 'ja'); const grid = (fj.match(/id="sk_ctygrid">[\s\S]*?<\/div>\s*<\/div>|id="sk_ctygrid">[\s\S]{0,6000}/) || [''])[0];
   ok(!/<span>その他<\/span>/.test(grid) && /type="hidden" id="sk_cty_other_g"/.test(fj), 'レジの無い店の国別の欄には「その他」を見せない（入れ物だけ）');
   ok(/other: 'その他'/.test(fs.readFileSync(new URL('../backend/総括表書き戻し.gs', import.meta.url), 'utf8')), '書き戻しの対応表に other → その他 がある');
+}
+
+console.log('== 2026-12-12 Codex の採用分＝直す対象が選び直した店に負けない／提出の歯止め／ヴなどの頭文字／漢字のお名前は対応表（記号） ==');
+{
+  ok(/const skEditClear_ = \(\) => \{ skPickClear_\(\);/.test(code) && /skPickClear_\(\); try \{ localStorage\.setItem\('yosakura_sk_edit', t\.dataset\.skedit\)/.test(code) && /if \(nd\) \{ skPickClear_\(\);/.test(code), '「この日報を直す」・タブの切替・提出で、選び直した店を忘れる（配線）');
+  ok(/de0\.addEventListener\('change', \(\) => \{ if \(skPickStore_\) skPickDate_ = String\(de0\.value \|\| ''\); \}\)/.test(code), '店を選び直したあとに日付だけ変えても覚え直す（配線）');
+  ok(/if \(se && skRebuild_ && String\(se\.value \|\| ''\) !== skFormStore_\) \{ skPickStore_ = String\(se\.value \|\| ''\); toast\(/.test(code), '画面の形と選んだ店が食い違ったままでは送らない（配線）');
+  const S = '寿司世桜 心斎橋店', T0 = Date.now() - 3600000;
+  const KZ = [{ store: S, cat: 'good', note: 'ヴの名前の気づき', photos: [], t: T0, who: 'ヴァン' }, { store: S, cat: 'good', note: '小さい字の名前の気づき', photos: [], t: T0 + 1, who: 'ょしだ' }];
+  run(() => { setLS('staff', S, 'ja'); localStorage.setItem('yosakura_demo_kizuki', JSON.stringify(KZ)); }); location.hash = '#/app/kyou'; location.hash = '#/app/kizuki'; const h = registry.app.innerHTML;
+  ok(/・ Vさん ・/.test(h) && /・ Yさん ・/.test(h) && !/ヴァン/.test(h), '入力で通す字（ヴ・小さい字）にも頭文字が出る');
+  run(() => { localStorage.removeItem('yosakura_demo_kizuki'); });
+  ok(/const i = kzInitial_\(w\) \|\| kzIniKnown_\(store, w\);/.test(code) && /const KZ_INI_KNOWN_ = \{[^}]*\};/.test(code) && !/KZ_INI_KNOWN_ = \{[^}]*[\u4E00-\u9FFF]/.test(code), '漢字のお名前は対応表から頭文字を引く・対応表にお名前（漢字）を平文で置かない');
+  const tool = fs.readFileSync(new URL('./kz-hash.mjs', import.meta.url), 'utf8'); const fn = (src) => (src.match(/const kzHash_ = [\s\S]*?toString\(36\); \};/) || [''])[0].replace(/\s+/g, ' ');
+  ok(fn(code) && fn(code) === fn(tool), '記号を出す道具（tools/kz-hash.mjs）とアプリの記号の作り方が同じ');
 }
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);

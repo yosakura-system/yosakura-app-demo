@@ -3578,13 +3578,13 @@
      欄の最初の値＝前にこの端末で入れたお名前 → 右上で登録したお名前（読める字のときだけ）。漢字の登録名は欄に出さない */
   const kzWhoOk_ = (w) => /^[\u3041-\u3096\u30A1-\u30FAー・A-Za-z .　]+$/.test(String(w || '').normalize('NFKC').trim());
   const kzWhoDefault_ = (uname) => { let last = ''; try { last = String(localStorage.getItem('yosakura_kz_who') || ''); } catch (e) {} return kzWhoOk_(last) ? last : (kzWhoOk_(uname) ? String(uname) : ''); };
-  const kzWhoShow_ = (who) => { const w = String(who || '').trim(); if (!w) return ''; if (getRole() !== 'staff') return w; const i = kzInitial_(w); return i ? i + 'さん' : ''; };
+  const kzWhoShow_ = (who, store) => { const w = String(who || '').trim(); if (!w) return ''; if (getRole() !== 'staff') return w; const i = kzInitial_(w) || kzIniKnown_(store, w); return i ? i + 'さん' : ''; };
   const kzRow = (r) => `
     <div class="rep">
       <span class="kind ${(r.cat==='good'||r.cat==='food')?'a':'b'}">${esc(kzCatLabel(r.cat))}</span>
       <div class="body">
         <div class="l1">${esc(r.note||'—')}</div>
-        <div class="l2">${esc(r.store)}${kzWhoShow_(r.who) ? ' ・ ' + esc(kzWhoShow_(r.who)) : ''} ・ ${timeAgo(r.t)}</div>
+        <div class="l2">${esc(r.store)}${kzWhoShow_(r.who, r.store) ? ' ・ ' + esc(kzWhoShow_(r.who, r.store)) : ''} ・ ${timeAgo(r.t)}</div>
         ${hqAckLine('kizuki', r.t, r.store)}
         ${kzInFaq(ackKey('kizuki', r.t, r.store)) ? `<div class="l2" style="color:#2a7">${L({ ja:'この気づきは、全店のよくある質問に載りました', en:'This insight is now in the shared FAQ', vi:'Ghi nhận này đã được đưa vào FAQ chung' })}</div>` : ''}
         ${kzShareLine_(r)}
@@ -7797,7 +7797,7 @@
     /* ★2026-12-12 日報の枠（レジに入れられなかったお客様・昼の部と夜の部・レジの有無）は「1つ目の店」の形で組んでいた＝複数の店を持つ方が別の店を選んで出すと、
        その店の枠が無いまま送られ、来店経路・国籍が空で上書きされうる。選んだ店（skPickStore_）か、直す対象の店を先頭に置いて、その店の形で組む。 */
     const vis = (() => { const a = visibleStores(); const p = skPickStore_ || skEditTarget_().store; return (p && a.includes(p)) ? [p].concat(a.filter(x => x !== p)) : a; })();
-    skFormStore_ = vis[0] || '';
+    skFormStore_ = vis[0] || ''; skRebuild_ = false;
     /* ★「最近」は対象日の新しい順（2026-08-27 神田さんのご指摘）。
        提出時刻（t）で並べると、過去分の取り込み（6/1など）が取り込んだ時刻の新しさで
        先頭に来てしまう。総括表は「どの日の分か」が主役＝date で並べ、同日は t の新しい順 */
@@ -8030,7 +8030,7 @@
   }
   /* ★「この日報を直す」で開いた対象（店舗と日付）。提出したら消す＝次は本日の入力に戻る。
      端末に持つ（画面を作り直しても残る／別の端末には影響しない） */
-  let skPickStore_ = '', skPickDate_ = '', skFormStore_ = '';   // ★2026-12-12 日報の画面で選び直した店と、そのときの日付（画面を離れたら忘れる）
+  let skPickStore_ = '', skPickDate_ = '', skFormStore_ = '', skRebuild_ = false;   // ★2026-12-12 日報の画面で選び直した店と、そのときの日付（画面を離れたら忘れる）
   try { window.addEventListener('hashchange', () => { if (!/^#\/app\/soukatsu(\?|$)/.test(String(location.hash || ''))) { skPickStore_ = ''; skPickDate_ = ''; } }); } catch (e) {}
   function skEditTarget_() {
     try {
@@ -8042,7 +8042,8 @@
       return { store, date };
     } catch (e) { return { store:'', date:'' }; }
   }
-  const skEditClear_ = () => { try { localStorage.removeItem('yosakura_sk_edit'); } catch (e) {} };
+  const skPickClear_ = () => { skPickStore_ = ''; skPickDate_ = ''; };   // ★Codex（12/12）＝「この日報を直す」で開いた店・日付より、前に選び直した店が勝たないように
+  const skEditClear_ = () => { skPickClear_(); try { localStorage.removeItem('yosakura_sk_edit'); } catch (e) {} };
   const skRow = (r) => `
     <div class="rep tapable" data-skday="${esc((r.store||'') + '||' + (r.date||''))}" role="button" tabindex="0">
       <span class="kind b">${esc((r.date||'').slice(5))}</span>
@@ -11751,7 +11752,7 @@
       items.push({ kind, label, t, store, title, detail, photos: photos || [], key, state: ack.state || '', by: ack.by, memo: ack.memo });
     };
     try {
-      getKz().filter(r => vis.includes(r.store)).forEach(r => add('kizuki', { ja:'気づき', en:'Insight', vi:'Ghi nhận' }, r.t, r.store, kzCatLabel(r.cat) + (kzWhoShow_(r.who) ? '・' + kzWhoShow_(r.who) : ''), r.note, r.photos));   // 投稿者のお名前（2026-10-23）
+      getKz().filter(r => vis.includes(r.store)).forEach(r => add('kizuki', { ja:'気づき', en:'Insight', vi:'Ghi nhận' }, r.t, r.store, kzCatLabel(r.cat) + (kzWhoShow_(r.who, r.store) ? '・' + kzWhoShow_(r.who, r.store) : ''), r.note, r.photos));   // 投稿者のお名前（2026-10-23）
       getReports().filter(r => (r.kind === 'a' || r.kind === 'b') && vis.includes(r.store)).forEach(r => add('waste', { ja:'食べ残し', en:'Waste', vi:'Đồ thừa' }, r.t, r.store, r.item, L(r.note) || '', r.photos));
       getFP().filter(r => vis.includes(r.store)).forEach(r => add('firstphoto', { ja:'1食目写真', en:'First-plate', vi:'Ảnh món đầu' }, r.t, r.store, r.item || '', '', r.photos));
       /* ★detail はここで切らない（2026-09-05 神田さんの実機報告＝気づき・コメントの全文が見えず、
@@ -11885,7 +11886,7 @@
       return `<div class="card kzgp-row${(top || isMvp) ? ' top' : ''}" data-kzrow="${esc(k)}"><div class="kzgp-no">#${i + 1}${isMvp ? ` <span class="kzgp-top">MVP</span>` : top ? ` <span class="kzgp-top">${L({ja:'いま1位',en:'Leading',vi:'Dẫn đầu'})}</span>` : ''}</div>
         <div class="kzgp-note">${esc(r.note)}</div>
         ${r.photos && r.photos.length ? `<div class="photo-thumbs">${r.photos.slice(0, 3).map(p => `<img class="rep-photo" src="${esc(photoThumb(p))}" data-full="${esc(photoFull(p))}" alt="" loading="lazy">`).join('')}</div>` : ''}
-        <div class="l2 muted">${esc(kzCatLabel(r.cat))} ・ ${show ? `${esc(storeShort(r.store))}${kzWhoShow_(r.who) ? ' ・ ' + esc(kzWhoShow_(r.who)) : ''}` : L({ja:'店名・お名前は締め切りまで伏せています',en:'Store and name hidden until the deadline',vi:'Ẩn cửa hàng và tên đến hạn chót'})} ・ ${esc(mdLabel(dateKeyFor(r.store, r.t)))}</div>
+        <div class="l2 muted">${esc(kzCatLabel(r.cat))} ・ ${show ? `${esc(storeShort(r.store))}${kzWhoShow_(r.who, r.store) ? ' ・ ' + esc(kzWhoShow_(r.who, r.store)) : ''}` : L({ja:'店名・お名前は締め切りまで伏せています',en:'Store and name hidden until the deadline',vi:'Ẩn cửa hàng và tên đến hạn chót'})} ・ ${esc(mdLabel(dateKeyFor(r.store, r.t)))}</div>
         <div class="kzgp-vote">${closed ? '' : `<button class="mini${mine.includes(k) ? ' pri' : ''}" data-kzvote="${esc(k)}" data-kzvoteym="${esc(ym)}">${mine.includes(k) ? L({ja:'投票済み（押すと取り消し）',en:'Voted (tap to undo)',vi:'Đã bỏ phiếu (bấm để bỏ)'}) : L({ja:'この投稿に投票',en:'Vote for this',vi:'Bỏ phiếu'})}</button> `}<b>${vs.length}</b>${L({ja:'票',en:' vote(s)',vi:' phiếu'})} ${facKz.has(k) ? `<span class="kzgp-top">${L({ja:'FACに載せ済み',en:'In FAC',vi:'Đã vào FAC'})}</span>` : `<button class="mini" data-kzfac="${esc(k)}">${L({ja:'FACに流す',en:'Send to FAC',vi:'Đưa vào FAC'})}</button>`} ${!closed ? '' : kzSharedSet_().has(k) ? `<span class="kzgp-top">${L({ja:'全店へ共有済み',en:'Shared',vi:'Đã chia sẻ'})}</span>` : (closed ? `<button class="mini" data-kzshare="${esc(k)}">${L({ja:'全店へ共有',en:'Share with all stores',vi:'Chia sẻ toàn hệ thống'})}</button>` : '')}</div></div>`; }).join('');
     const status = closed
       ? (mvps.length
@@ -12210,7 +12211,7 @@
       // 「この日報を直す」＝その日の内容を入れた状態で入力画面を開く（2026-09-03 ユンさんのご要望）
       if (t.dataset.skedit) {
         document.querySelectorAll('.sheet-mask').forEach(m => m.remove());
-        try { localStorage.setItem('yosakura_sk_edit', t.dataset.skedit); } catch (e) {}
+        skPickClear_(); try { localStorage.setItem('yosakura_sk_edit', t.dataset.skedit); } catch (e) {}
         localStorage.setItem('yosakura_soukatsu_tab', 'input');
         go('/app/soukatsu?tab=input');
         return;
@@ -12444,7 +12445,7 @@
         postSub(SUB_KINDS.open, store, `${target}|${dk}`, { by: submitterLabel(), role: getRole() }, photos);
         pushAudit('open_submit', store);
         toast(`${L(tm && tm.name || {ja:'オープン写真',en:'Opening photo',vi:'Ảnh mở cửa'})}${L({ja:'を提出しました。ありがとうございます！',en:' submitted. Thank you!',vi:' đã gửi. Cảm ơn!'})}`);
-        if (nd) { try { localStorage.setItem('yosakura_sk_edit', store + '||' + nd); localStorage.setItem('yosakura_soukatsu_tab', 'input'); } catch (e) {} go('/app/soukatsu?tab=input'); return; }   // その日の日報へ戻る
+        if (nd) { skPickClear_(); try { localStorage.setItem('yosakura_sk_edit', store + '||' + nd); localStorage.setItem('yosakura_soukatsu_tab', 'input'); } catch (e) {} go('/app/soukatsu?tab=input'); return; }   // その日の日報へ戻る
         go('/app/kyou');
         return;
       }
@@ -13176,8 +13177,15 @@
   try { window.addEventListener('hashchange', () => { if (newsPrefill && !/\/app\/news/.test(String(location.hash || ''))) newsPrefill = null; }); } catch (e) {}
   /* ★Codex（12/2）＝「全店へ共有済み」と数えるのは全店宛てだけ（気づきから作ったお知らせは、配信のときに全店宛てに固定する） */
   const kzSharedSet_ = () => new Set(getNews().filter(n => n && n.kz && (n.target || 'all') === 'all').map(n => String(n.kz)));
-  const KZ_INI_ = { A:'あア', I:'いイ', U:'うウ', E:'えエ', O:'おオ', K:'かきくけこカキクケコ', G:'がぎぐげごガギグゲゴ', S:'さしすせそサシスセソ', Z:'ざずぜぞザズゼゾ', J:'じジ', T:'たつてとタツテト', C:'ちチ', D:'だぢづでどダヂヅデド',
-    N:'なにぬねのナニヌネノ', H:'はひへほハヒヘホ', F:'ふフ', B:'ばびぶべぼバビブベボ', P:'ぱぴぷぺぽパピプペポ', M:'まみむめもマミムメモ', Y:'やゆよヤユヨ', R:'らりるれろラリルレロ', W:'わをワヲ' };
+  const KZ_INI_ = { A:'あアぁァ', I:'いイぃィ', U:'うウぅゥ', E:'えエぇェ', O:'おオぉォ', V:'ゔヴ', K:'かきくけこカキクケコ', G:'がぎぐげごガギグゲゴ', S:'さしすせそサシスセソ', Z:'ざずぜぞザズゼゾ', J:'じジ', T:'たつてとタツテトっッ', C:'ちチ', D:'だぢづでどダヂヅデド',
+    N:'なにぬねのナニヌネノ', H:'はひへほハヒヘホ', F:'ふフ', B:'ばびぶべぼバビブベボ', P:'ぱぴぷぺぽパピプペポ', M:'まみむめもマミムメモ', Y:'やゆよヤユヨゃゅょャュョ', R:'らりるれろラリルレロ', W:'わをワヲゎヮ' };
+  /* ★2026-12-12 すでに漢字で入っているお名前の頭文字（神田さんから受領）。公開される JS にお名前を平文で置かない＝「店|お名前」を記号（kzHash_）にして頭文字と対応させる。
+     足すとき＝node tools/kz-hash.mjs "店の名前" "お名前" で記号を出す */
+  const kzHash_ = (s) => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36); };
+  const kzWhoKey_ = (store, who) => kzHash_(String(store || '').trim() + '|' + String(who || '').normalize('NFKC').replace(/[\s\u3000]+/g, ''));
+  const KZ_INI_KNOWN_ = {};
+  const kzIniKnown_ = (store, who) => KZ_INI_KNOWN_[kzWhoKey_(store, who)] || '';
   const kzInitial_ = (who) => {
     const c = String(who || '').trim().normalize('NFKC').charAt(0); if (!c) return '';
     if (/[A-Za-z]/.test(c)) return c.toUpperCase();
@@ -15457,7 +15465,8 @@
       };
       ['sk_date', 'sk_store'].forEach(id => { const el = byId(id); if (el) el.addEventListener('change', () => { skFill_(true); skShiftAfterFill_(); }); });
       /* ★2026-12-12 店を選び直したら、その店の形で画面を組み直す（日付はそのまま）。入れかけの値は、今までも店を変えると入れ直していた */
-      { const se = byId('sk_store'); if (se) se.addEventListener('change', () => { const nv = String(se.value || ''); if (!nv || nv === skFormStore_) return; const de = byId('sk_date'); skPickStore_ = nv; skPickDate_ = String((de && de.value) || ''); setTimeout(() => { try { render(true); } catch (e) {} }, 0); }); }
+      { const de0 = byId('sk_date'); if (de0) de0.addEventListener('change', () => { if (skPickStore_) skPickDate_ = String(de0.value || ''); }); }   // ★Codex（12/12）＝店を選び直したあとに日付だけ変えても、組み直しで前の日付へ戻さない
+      { const se = byId('sk_store'); if (se) se.addEventListener('change', () => { const nv = String(se.value || ''); if (!nv || nv === skFormStore_) return; const de = byId('sk_date'); skPickStore_ = nv; skPickDate_ = String((de && de.value) || ''); skRebuild_ = true; setTimeout(() => { try { render(true); } catch (e) {} }, 0); }); }
       if (isPb() && getRole() !== 'hq') setTimeout(() => { try { pbNippouLayout_(); } catch (e) {} }, 0);   // ★2026-10-20 案Bの店舗側＝見本の並び
       /* ★今日の納品書の操作（2026-10-01）＝仕入先を選ぶ・金額を直す・足す・消す → 仕入3欄と累計を入れ直す */
       const slipsRefresh = (rerender) => { if (rerender) skSlipsRender_(); skSlipsApply_(); skSupApply_(); cumUpd(); };
@@ -15570,6 +15579,8 @@
     const subSk = byId('submitSk');
     if (subSk) subSk.onclick = () => {
       const v = (id) => { const e = byId(id); return e ? e.value.trim() : ''; };
+      /* ★Codex（12/12）＝店を選び直した直後で、画面がまだ前の店の形のとき（組み直しに失敗したとき）は送らない＝その店の枠が無いまま上書きしない */
+      { const se = byId('sk_store'); if (se && skRebuild_ && String(se.value || '') !== skFormStore_) { skPickStore_ = String(se.value || ''); toast(L({ ja:'店舗を切り替えています。もう一度押してください', en:'Switching store. Please tap again', vi:'Đang đổi cửa hàng. Vui lòng bấm lại' })); render(true); return; } }
       /* ★2026-10-18 チップは必須（USENで取れないため・神田さん）。無い日は0を入れる */
       if (byId('sk_tipt') && v('sk_tipt') === '') { toast(L({ ja:'チップを入れてください（無い日は0）', en:'Enter tips (0 if none)', vi:'Nhập tip (0 nếu không có)' })); try { byId('sk_tipt').focus(); } catch (e) {} return; }
       /* 画面304＝仕入の税込3欄が入っていれば、提出の直前にも税抜合計を入れ直す（入力イベントを取りこぼしても保存値は正しい） */
