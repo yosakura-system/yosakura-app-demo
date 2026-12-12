@@ -1548,8 +1548,8 @@ console.log('== 日報を総括表 Ver.2.6 に合わせる（現金/カード・
     const pos = names.map(nm => box.indexOf('<span>' + nm + '</span>'));
     ok(pos.every((x, i) => x > 0 && (i === 0 || x > pos[i - 1])) && /国籍①/.test(box) && /国籍②/.test(box) && box.indexOf('国籍②') > box.indexOf('東南アジア（タイ以外）') && box.indexOf('国籍②') < box.indexOf('<span>インド</span>'),
        '国籍の欄はレジの国籍①②と同じ区分・同じ順（①＝韓国〜東南アジア（タイ以外）／②＝インド〜その他ヨーロッパ）', pos.join(','));
-    ok(/id="sk_rc_th_g"/.test(box) && /id="sk_rc_oeu_p"/.test(box) && /id="sk_cty_sasia_g"/.test(box) && !/id="sk_cty_sea_g"/.test(box) && !/id="sk_cty_eu_g"/.test(box) && !/<span>(ヨーロッパ|南アジア|中南米|アフリカ|メキシコ|アメリカ)<\/span>/.test(box) && /<input type="hidden" id="sk_cty_latam_g">/.test(box) && (box.match(/id="sk_(cty|rc)_[a-z]+_g"/g) || []).length === 23,
-       '内訳の欄（タイ・英国など）は sk_rc_、総括表だけの区分5つは見えない入れ物（前に入れた分を消さない）'); }
+    ok(/id="sk_rc_th_g"/.test(box) && /id="sk_rc_oeu_p"/.test(box) && /id="sk_cty_sasia_g"/.test(box) && !/id="sk_cty_sea_g"/.test(box) && !/id="sk_cty_eu_g"/.test(box) && !/<span>(ヨーロッパ|南アジア|中南米|アフリカ|メキシコ|アメリカ)<\/span>/.test(box) && /<input type="hidden" id="sk_cty_latam_g">/.test(box) && (box.match(/id="sk_(cty|rc)_[a-z]+_g"/g) || []).length === 24 && /<span>その他<\/span>/.test(box),
+       '内訳の欄（タイ・英国など）は sk_rc_、総括表だけの区分5つは見えない入れ物（前に入れた分を消さない）・12/12「その他」を足して24'); }
   { const fj = renderView('soukatsu', 'manager', '日本鰻世桜 富士山店', 'ja'); const box = (fj.match(/<details class="pb-nipmore" id="sk_addbox">[\s\S]*?<\/details>/) || [''])[0];
     ok(!box && (fj.match(/id="sk_cty_jp_g"/g) || []).length === 1,
        'USEN 以外の店（富士山）にも枠は出ない・国別の欄は上の1つだけ'); }
@@ -7943,12 +7943,13 @@ console.log('== 2026-10-23 神田さん「気づきは誰が投稿したか分�
   // 本部データから同期で戻ってきた形（level 列＝お名前）で画面に出る
   FETCH_ROWS = { ok:true, reports:[
     { kind:'kizuki', store:S, item:'service', level:'テスト 太郎', note:'雨の日に傘袋をお渡ししたら喜ばれました', photos:[], t: Date.now(), id:'kzwho1' },
+    { kind:'kizuki', store:S, item:'service', level:'てすと たろう', note:'かなのお名前の投稿', photos:[], t: Date.now() - 500, id:'kzwho3' },
     { kind:'kizuki', store:S, item:'other', level:'', note:'名前なしの投稿', photos:[], t: Date.now() - 1000, id:'kzwho2' },
   ]};
   run(() => { setLS('staff', S, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); });
   await new Promise(r => setTimeout(r, 50));
   location.hash = '#/app/kizuki'; const h = registry.app.innerHTML;
-  ok(/牛カツ世桜 長堀橋店 ・ テスト 太郎 ・ /.test(h), '最近の気づきに「店 ・ お名前 ・ 時刻」で出る');
+  ok(/牛カツ世桜 長堀橋店 ・ Tさん ・ /.test(h) && !/テスト 太郎/.test(h), '最近の気づきに「店 ・ 頭文字 ・ 時刻」で出る（12/12 スタッフの画面は頭文字・漢字は出さない）');
   const i2 = h.indexOf('名前なしの投稿');
   ok(i2 >= 0 && /牛カツ世桜 長堀橋店 ・ (たった今|\d)/.test(h.slice(i2, i2 + 200)) && !/ ・  ・ /.test(h), 'お名前を登録していない端末＝名前なし（空の「 ・ 」を出さない）');
   run(() => { setLS('hq', 'all', 'ja'); });
@@ -8542,11 +8543,11 @@ console.log('== 2026-11-11 構築MTG（社長）＋神田さん＝気づきを�
   ok(!/そのままの言葉で。本部から返答が来ます/.test(code) && !/HQ will reply/.test(code) && !/HQ sẽ trả lời/.test(code), 'ソース＝「本部から返答が来ます」は3言語とも消えた（社長 11/11）');
   ok(/kizuki:'kyou_kizuki_team'/.test(code) && /pbImg_\('kyou_kizuki_team', 'pb-chipimg'\)/.test(code) && /"kyou_kizuki_team": 'data:image\/webp/.test(code), '気づきの写真＝社長提供の実物写真（kyou_kizuki_team）が埋め込まれ、小窓と流れの行で使われる');
   let v = renderView('kizuki', 'staff', S, 'ja');
-  ok(/id="kz_who"/.test(v) && /ログインした人と違うときは/.test(v), '気づき＝お名前の欄（任意・ログインした人と違う人が書ける）');
+  ok(/id="kz_who"/.test(v) && /ログインした人と違うときは/.test(v) && /ひらがな か ローマ字・任意/.test(v), '気づき＝お名前の欄（任意・ログインした人と違う人が書ける・12/12 ひらがなかローマ字）');
   ok(/こうしたらどうかな？/.test(v) && !/こうしたら？/.test(v), '気づき＝「こうしたら？」→「こうしたらどうかな？」（神田さん 11/11 夕）');
   ok(/data-v="good"/.test(v) && /data-v="idea"/.test(v) && /data-v="trouble"/.test(v) && !/data-v="food"/.test(v), '気づき＝区分は「うれしかった・喜ばれた／こうしたら？／困った・気になる」（旧の料理／サービスは選べない）');
   ok(/もっと喜ばれるかも/.test(v) && /ひと言でOK/.test(v) && !/本部が改善に活用/.test(v), '気づき＝案内はフランクに（「これしたらもっと喜ばれるかも」も気づき）');
-  ok(/const cat = catEl \? catEl\.dataset\.v : 'good';/.test(code) && /const who = String\(\(whoEl && whoEl\.value\) \|\| ''\)\.trim\(\) \|\| getUserName\(\);/.test(code), 'ソース＝送信時はお名前欄が優先・既定の区分は good');
+  ok(/const cat = catEl \? catEl\.dataset\.v : 'good';/.test(code) && /const whoIn = String\(\(whoEl && whoEl\.value\) \|\| ''\)\.trim\(\);/.test(code) && /const who = whoIn \|\| getUserName\(\);/.test(code) && /if \(whoIn && !kzWhoOk_\(whoIn\)\) \{ toast\(/.test(code), 'ソース＝送信時はお名前欄が優先・既定の区分は good');
   ok(/\{ v:'food',\s+t:\{ ja:'料理'[^}]*\}, old:true \}/.test(code), 'ソース＝旧区分は表示用に残す（過去の投稿の札が消えない）');
   // 店長＝スタッフの気づきを全部読める
   run(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_theme', 'pb');
@@ -9409,6 +9410,40 @@ console.log('== 2026-12-09 お知らせ：本部の一覧で同じ文を1件に�
   ok(/<optgroup label="業態でまとめて">/.test(h) && /<option value="gy:unagi">鰻の店すべて（5店）<\/option>/.test(h) && /<option value="gy:gyukatsu">牛カツの店すべて（3店）<\/option>/.test(h) && !/value="gy:wagyu"/.test(h) && /<optgroup label="1店だけ">/.test(h), '投稿の配信先に「業態でまとめて」（2店以上ある業態だけ）と「1店だけ」');
   ok(/const tgts = \/\^gy:\/\.test\(tgt\) \? newsGyStores_\(tgt\.slice\(3\)\) : \[tgt\];/.test(code) && /tgts\.forEach\(\(g, i\) => \{ chain = chain\.then\(\(\) => postReport\(\{ kind:'news', store:'', note: JSON\.stringify\(Object\.assign\(\{ title, body, level, target: g, video \}/.test(code) && /grpId \? \{ g: grpId \} : \{\}/.test(code) && /\(n\.g \|\| Math\.abs\(Number\(g\.n\.t\) - Number\(n\.t\)\) <= 10 \* 60 \* 1000\) &&/.test(code) && /g:Number\(p\.g\)\|\|0, photos:r\.photos/.test(code), '業態あて＝店の数だけ1店あての行を順に送る（データの形は今までどおり）');
   run(() => { localStorage.removeItem('yosakura_demo_news'); localStorage.removeItem('yosakura_news_tab'); });
+}
+
+console.log('== 2026-12-12 神田さん「はい」＝気づきはスタッフに頭文字／日報は選んだ店の形で組む／国籍に「その他」 ==');
+{
+  const S = '寿司世桜 心斎橋店', T0 = Date.now() - 3600000;
+  const KZ = [{ store: S, cat: 'good', note: 'かなの名前の気づき', photos: [], t: T0, who: 'かんだ' }, { store: S, cat: 'good', note: '英字の名前の気づき', photos: [], t: T0 + 1, who: 'tanaka' }, { store: S, cat: 'good', note: '漢字の名前の気づき', photos: [], t: T0 + 2, who: '松田' }];
+  const kzView = (role) => { run(() => { setLS(role, S, 'ja'); localStorage.setItem('yosakura_demo_kizuki', JSON.stringify(KZ)); }); location.hash = '#/app/kyou'; location.hash = '#/app/kizuki'; return registry.app.innerHTML; };
+  let h = kzView('staff');
+  ok(/・ Kさん ・/.test(h) && /・ Tさん ・/.test(h) && !/かんだ/.test(h.replace(/value="[^"]*"/g, '')) && !/tanaka/.test(h) && !/松田/.test(h), 'スタッフの画面＝気づきのお名前は頭文字（かな・英字）。漢字で出せないときはお名前を出さない');
+  h = kzView('manager');
+  ok(/・ かんだ ・/.test(h) && /・ tanaka ・/.test(h) && /・ 松田 ・/.test(h), '店舗責任者の画面＝お名前のまま（声かけのため）');
+  h = '';
+  ok(/if \(getRole\(\) !== 'staff'\) return w;/.test(code), 'オーナー・本部の画面＝お名前のまま（頭文字にするのはスタッフの役割だけ・配線）');
+  ok(JSON.parse(localStorage.getItem('yosakura_demo_kizuki') || '[]').some(r => r.who === '松田'), '保存しているお名前は変えない');
+  run(() => { localStorage.removeItem('yosakura_demo_kizuki'); });
+
+  /* 日報＝複数の店が見える人（本部・全店）。1つ目の店は心斎橋ではない＝今までは心斎橋を選んでも「レジに入れられなかったお客様」の枠が出なかった */
+  run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_soukatsu_tab', 'input'); localStorage.removeItem('yosakura_sk_edit'); });
+  location.hash = '#/app/kyou'; location.hash = '#/app/soukatsu?tab=input'; h = registry.app.innerHTML;
+  const first = (h.match(/<select id="sk_store"><option[^>]*>([^<]+)</) || [])[1] || '';
+  ok(first && first !== S && !/id="sk_addbox"/.test(h), '全店が見える人＝1つ目の店（心斎橋以外）の形で開く（枠は無い）');
+  run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_soukatsu_tab', 'input'); localStorage.setItem('yosakura_sk_edit', S + '||' + new Date(Date.now() - 86400000 * 2).toISOString().slice(0, 10)); });
+  location.hash = '#/app/kyou'; location.hash = '#/app/soukatsu?tab=input'; h = registry.app.innerHTML;
+  ok(/id="sk_addbox"/.test(h) && /id="sk_shiftbar"/.test(h) && new RegExp('<option selected>' + S + '</option>').test(h), '心斎橋の日報を直すとき＝心斎橋の形で組む（レジに入れられなかったお客様・昼の部と夜の部が出る）');
+  ok(/se\.addEventListener\('change', \(\) => \{ const nv = String\(se\.value \|\| ''\); if \(!nv \|\| nv === skFormStore_\) return;/.test(code) && /skPickStore_ = nv; skPickDate_ = /.test(code) && /setTimeout\(\(\) => \{ try \{ render\(true\); \}/.test(code), '店を選び直したら、その店の形で組み直す（配線）');
+  ok(/if \(!\/\^#\\\/app\\\/soukatsu\(\\\?\|\$\)\/\.test\(String\(location\.hash \|\| ''\)\)\) \{ skPickStore_ = ''; skPickDate_ = ''; \}/.test(code), '日報の画面を離れたら、選び直した店を忘れる');
+  run(() => { localStorage.removeItem('yosakura_sk_edit'); localStorage.removeItem('yosakura_soukatsu_tab'); localStorage.removeItem('yosakura_theme'); });
+
+  /* 国籍の「その他」＝心斎橋の枠に出る・レジの無い店の欄には出さない・バックエンドの対応表にある */
+  const ssb = renderView('soukatsu', 'manager', S, 'ja'); const box = (ssb.match(/<details class="pb-nipmore" id="sk_addbox">[\s\S]*?<\/details>/) || [''])[0];
+  ok(/<span>その他<\/span>[\s\S]{0,200}id="sk_cty_other_g"/.test(box) && /id="sk_cty_other_p"/.test(box), '心斎橋の「レジに入れられなかったお客様」の国籍②に「その他」がある');
+  const fj = renderView('soukatsu', 'manager', '日本鰻世桜 富士山店', 'ja'); const grid = (fj.match(/id="sk_ctygrid">[\s\S]*?<\/div>\s*<\/div>|id="sk_ctygrid">[\s\S]{0,6000}/) || [''])[0];
+  ok(!/<span>その他<\/span>/.test(grid) && /type="hidden" id="sk_cty_other_g"/.test(fj), 'レジの無い店の国別の欄には「その他」を見せない（入れ物だけ）');
+  ok(/other: 'その他'/.test(fs.readFileSync(new URL('../backend/総括表書き戻し.gs', import.meta.url), 'utf8')), '書き戻しの対応表に other → その他 がある');
 }
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);
