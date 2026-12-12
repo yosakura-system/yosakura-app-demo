@@ -6517,17 +6517,12 @@
   APP_VIEWS.manualtop = () => {
     const role = getRole();
     // （12/10 食物アレルギー・緊急のときは「見る・注文する」のタイルへ移した）★2026-10-22 ホームのカードと同じ＝自店の業態の表が1回で開く（それまでは本部ドライブのフォルダ＝店の端末では開けなかった）
-    const use = [
-      ['data-open="manual?cat=hygiene"', { ja:'衛生のきまり', en:'Hygiene rules', vi:'Quy tắc vệ sinh' }, { ja:'温度・手洗い・期限', en:'Temperature, hand-washing', vi:'Nhiệt độ, rửa tay' }],
-      ['data-open="manual?cat=storeops"', { ja:'仕事の手順', en:'Work procedures', vi:'Quy trình' }, { ja:'開店・締め・掃除', en:'Open, close, cleaning', vi:'Mở, đóng, dọn' }]
-    ];
-    const usePh = ['miru_hygiene_rule', 'miru_howto'];   // 12/12 よく使う2つも写真つきのカードに
-    const useHtml = `<div class="pb-sec pb-sec--k"><h2>${L({ ja:'よく使う', en:'Often used', vi:'Hay dùng' })}</h2><small>${L({ ja:'本部の資料を開く', en:'Opens HQ documents', vi:'Mở tài liệu HQ' })}</small></div><div class="pb-use pb-use--ph">${use.map(([a, t, sb], i) => `<button type="button" ${a}>${pbImg_(usePh[i], 'pb-use__img')}<span class="pb-use__tx"><b>${L(t)}</b><small>${L(sb)}</small></span></button>`).join('')}</div>`;
+    /* ★2026-12-12 神田さん「よく使う項目も不要。入口が何か所もあったらややこしい」＝衛生のきまり・仕事の手順の2つのカードは外した（同じ資料は下の「全部の資料」の 05・07 から開く） */
     const common = MANUAL_CATALOG.filter(m => m.gyotai === 'all' && !m.gyOnly && manualVisibleRole(m, role));
     const grid = `<div class="pb-mgrid">${common.map(m => `<button type="button" data-open="manual?cat=${esc(m.gid || '')}">${esc(L(m.t))}<small>${L({ ja:'ドライブの資料を開く', en:'Open Drive documents', vi:'Mở tài liệu Drive' })}</small></button>`).join('')}<button type="button" data-open="gyotaiman">${L({ ja:'業態別（レシピ・早見表）', en:'By business type', vi:'Theo loại hình' })}<small>${L({ ja:'自店の業態', en:'Your store’s type', vi:'Loại hình của bạn' })}</small></button></div>`;
     /* ★2026-12-12 神田さん「動画はマニュアルの中にまず見やすいカードを作成して、その中に動画マニュアルを見れるように」＝「見る・注文する」の動画タイルはやめ、ここに横いっぱいのカード。押すと動画の一覧（マニュアル画面の動画タブ） */
     const vidCard = `<button type="button" class="pb-vidcard" data-open="manual?tab=video"><span class="pb-vidcard__ic">${svg('play')}</span><span class="pb-vidcard__tx"><b>${L({ ja:'動画マニュアル', en:'Video manuals', vi:'Cẩm nang video' })}</b><small>${L({ ja:'アプリの使い方・衛生・研修', en:'App how-to, hygiene, training', vi:'Cách dùng, vệ sinh, đào tạo' })}</small></span><span class="pb-vidcard__go">›</span></button>`;
-    return `${vidCard}${useHtml}${kantanSection_(role)}
+    return `${vidCard}${kantanSection_(role)}
       <div class="pb-sec"><h2>${L({ ja:'全部の資料', en:'All documents', vi:'Tất cả tài liệu' })}</h2><small>${L({ ja:'本部の目次のまま ・ 上に無いときはここから', en:'HQ index as is', vi:'Theo mục lục HQ' })}</small></div>${grid}
       <p class="pb-note">${L({ ja:'マニュアルは整備できたものから差し替わります。変わったときは「本部から」のお知らせで届きます。', en:'Manuals are replaced as they are ready; changes arrive via HQ notices.', vi:'Cẩm nang sẽ được thay dần; thay đổi sẽ báo qua thông báo HQ.' })}</p>`;
   };
@@ -13688,7 +13683,7 @@
   if (!appById('emergency')) {
     /* ★2026-10-22 見る・注文するの先の4画面（案Bの型） */
     APPS.push({ id:'recipes', group:'learn', icon:'food', live:true, tabHide:true, roles:['staff','manager','owner','hq'], name:{ ja:'レシピ', en:'Recipes', vi:'Công thức' }, desc:{ ja:'1枚の形。合格した人が、同じ形に作るためのもの。監修が終わった品から出します。', en:'One-page cards for certified staff. Published after review.', vi:'Thẻ 1 trang cho người đã đạt. Ra mắt sau khi duyệt.' } });
-    APPS.push({ id:'manualtop', group:'learn', icon:'book', live:true, tabHide:true, roles:['staff','manager','owner','hq'], name:{ ja:'マニュアル', en:'Manuals', vi:'Cẩm nang' }, desc:{ ja:'よく使うものを上に。全部の資料は下の目次から（いまの本部の目次のまま）。', en:'Frequently used first; all documents below in HQ’s index.', vi:'Mục hay dùng ở trên; toàn bộ ở mục lục HQ bên dưới.' } });
+    APPS.push({ id:'manualtop', group:'learn', icon:'book', live:true, tabHide:true, roles:['staff','manager','owner','hq'], name:{ ja:'マニュアル', en:'Manuals', vi:'Cẩm nang' }, desc:{ ja:'項目ごと・写真つき。上に無いときは、下の「全部の資料」から。', en:'By topic, with pictures. If not above, see “All documents” below.', vi:'Theo chủ đề, có hình. Nếu không có ở trên, xem “Tất cả tài liệu” bên dưới.' } });
     APPS.push({ id:'ordertop', group:'learn', icon:'box', live:true, tabHide:true, roles:['staff','manager','owner','hq'], name:{ ja:'備品・食材を注文する', en:'Order supplies', vi:'Đặt vật tư & nguyên liệu' }, desc: OF_PAUSED_ ? { ja:'準備中です。', en:'Coming soon.', vi:'Đang chuẩn bị.' } : { ja:'注文先を押すと、その注文画面が開きます。注文先が変わったら本部がここを直すので、URLを探す必要はありません。', en:'Tap a supplier to open its order page. HQ keeps this list current.', vi:'Chạm để mở trang đặt hàng. HQ cập nhật danh sách.' } });
     APPS.push({ id:'othertop', group:'learn', icon:'dots', live:true, tabHide:true, roles:['staff','manager','owner','hq'], name:{ ja:'その他', en:'More', vi:'Khác' }, desc:{ ja:'', en:'', vi:'' } });
     APPS.push({ id:'allergy', group:'learn', icon:'book', live:true, tabHide:true, roles:['staff','manager','owner','hq'], name:{ ja:'食物アレルギー', en:'Food allergies', vi:'Dị ứng thực phẩm' }, desc:{ ja:'本部の正式な表（業態ごと1枚）。', en:'Official HQ tables, one per business type.', vi:'Bảng chính thức của HQ, mỗi loại hình 1 trang.' } });   // ★2026-10-22
