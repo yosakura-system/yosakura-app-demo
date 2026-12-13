@@ -1526,5 +1526,6 @@ html[data-theme="pb"] .pb-use--ph button { padding: 0; overflow: hidden; display
 @media (min-width: 700px) { .pb-klist { grid-template-columns: 1fr 1fr; column-gap: 22px; } }
 /* 2026-12-13 動画マニュアル＝1枚マニュアルと同じ形（見出し→写真つきの項目→動画）。準備中の札は灰色・動画の札は蘇芳 */
 .pb-kcat__n--prep { background: #6f6762; }
+.pb-nb { display: inline-block; }
 .pb-kcard__lab--video { background: rgba(140,47,57,.93); }
 .pb-kempty { margin: 0; padding: 12px 2px; font-size: 13px; line-height: 1.6; color: var(--gray); }

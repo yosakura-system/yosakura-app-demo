@@ -6240,10 +6240,10 @@
   const MANUAL_VIDEOS = [
     { id:'app',   ic:'play', ph:'miru_howto',  t:{ ja:'アプリの使い方', en:'How to use the app', vi:'Cách dùng ứng dụng' }, s:{ ja:'入力のしかたを、画面を見ながら', en:'Step-by-step on screen', vi:'Từng bước trên màn hình' }, v:[] },
     { id:'eisei', ic:'play', ph:'kyou_hygiene',  t:{ ja:'衛生', en:'Hygiene', vi:'Vệ sinh' }, s:{ ja:'手洗い・手袋など', en:'Hand washing, gloves', vi:'Rửa tay, găng tay' }, v:[] },
-    { id:'shoku', ic:'play', ph:'kyou_survey',  t:{ ja:'食の制限があるお客様への対応', en:'Guests with dietary restrictions', vi:'Khách có hạn chế về ăn uống' }, s:{ ja:'ハラル・ビーガンなど', en:'Halal, vegan, etc.', vi:'Halal, thuần chay...' },
+    { id:'shoku', ic:'play', ph:'kyou_survey', br:['食の制限がある', 'お客様への対応'],  t:{ ja:'食の制限があるお客様への対応', en:'Guests with dietary restrictions', vi:'Khách có hạn chế về ăn uống' }, s:{ ja:'ハラル・ビーガンなど', en:'Halal, vegan, etc.', vi:'Halal, thuần chay...' },
       v:[ { t:{ ja:'ムスリム・ハラル編', en:'Muslim / Halal', vi:'Hồi giáo / Halal' }, m:{ ja:'約3分', en:'approx. 3 min', vi:'khoảng 3 phút' }, u:'https://drive.google.com/file/d/1ne9fHxEuc7-l6G4u0iW5X2T1H7CRiG4Z/view' },
           { t:{ ja:'ビーガン編', en:'Vegan', vi:'Thuần chay' }, m:{ ja:'約3分', en:'approx. 3 min', vi:'khoảng 3 phút' }, u:'https://drive.google.com/file/d/1XF2LhktONipmV5WQZEVid7b5nqqFSfTl/view' } ] },
-    { id:'hajime', ic:'play', ph:'kyou_kizuki_team', t:{ ja:'はじめての方へ（7DAYS）', en:'For new staff (7 DAYS)', vi:'Dành cho người mới (7 NGÀY)' }, s:{ ja:'入店して最初の7日間', en:'Your first 7 days', vi:'7 ngày đầu tiên' }, v:[] }
+    { id:'hajime', ic:'play', ph:'kyou_kizuki_team', br:['はじめての方へ', '（7DAYS）'], t:{ ja:'はじめての方へ（7DAYS）', en:'For new staff (7 DAYS)', vi:'Dành cho người mới (7 NGÀY)' }, s:{ ja:'入店して最初の7日間', en:'Your first 7 days', vi:'7 ngày đầu tiên' }, v:[] }
   ];
   /* 12/12 Codex＝1枚目の絵（manual/*.jpg）が読めなかったときは、絵の無い本と同じ印に替える */
   try { document.addEventListener('error', (e) => { const t = e && e.target; if (!t || t.tagName !== 'IMG' || !t.classList) return;
@@ -6257,11 +6257,12 @@
      動画が無い項目は、本数の代わりに「準備中」の札。押すと「準備中です」の一文が出る（data-mock は付けない＝12/9 Codex）。マニュアルの入口（manualtop）と、マニュアル画面の動画タブの両方がこれを出す。 */
   /* 12/13 Codex＝入口（manualtop）から動画を開く人にも、Drive の案内を出す（動画タブと同じ一文） */
   const manualVideoNote_ = () => driveNoteOn_() ? `<p class="hint" style="display:block;margin:8px 2px 10px">${L({ ja:'※ 動画（本部のドライブ）は、店舗iPadで開けます。個人のスマホで開けないときは「アクセス権をリクエスト」を押さず、店舗iPadでご覧ください。', en:'Videos (HQ Drive) open on the store iPad. If your own phone cannot open one, do not press "Request access" — use the store iPad.', vi:'Video (Drive của HQ) mở được trên iPad cửa hàng. Nếu điện thoại cá nhân không mở được, đừng bấm "Yêu cầu quyền" — hãy xem trên iPad cửa hàng.' })}</p>` : '';
+  /* 12/13 神田さんの iPhone の画面＝項目の題が「食の制限があるお／客様への対応」と言葉の途中で折れた → br（日本語の題の切れ目）ごとにひとかたまりで折る */
   const manualVideoHtml_ = () => { const tot = MANUAL_VIDEOS.reduce((n, g) => n + g.v.length, 0);
     const vcard = (g, x) => `<button type="button" class="pb-kcard" data-openurl="${esc(openUrlFor(x.u))}"><span class="pb-kcard__ph">${pbImg_(g.ph, 'pb-kcard__img')}<span class="pb-kcard__lab pb-kcard__lab--video">${L({ ja:'▶ 動画', en:'▶ Video', vi:'▶ Video' })}</span></span><span class="pb-kcard__tx"><small>${esc(L(x.m))} ・ ${L({ ja:'音が出ます', en:'has sound', vi:'có âm thanh' })}</small><b>${esc(L(x.t))}</b></span></button>`;
     const rows = MANUAL_VIDEOS.map(g => { const fk = 'video:' + g.id;
       const body = g.v.map(x => vcard(g, x)).join('') || `<p class="pb-kempty">${L({ ja:'この項目の動画は準備中です。できしだい、ここに出ます。', en:'Videos for this section are coming soon.', vi:'Video của mục này sắp có.' })}</p>`;
-      return `<button type="button" class="pb-kcat" data-mfold="${esc(fk)}">${pbImg_(g.ph, 'pb-kcat__img')}<span class="pb-kcat__tx"><b>${esc(L(g.t))}</b><small>${esc(L(g.s))}</small></span><span class="pb-kcat__n${g.v.length ? '' : ' pb-kcat__n--prep'}">${g.v.length ? L({ ja:`動画${g.v.length}本`, en:`${g.v.length} video${g.v.length > 1 ? 's' : ''}`, vi:`${g.v.length} video` }) : L({ ja:'準備中', en:'Coming', vi:'Sắp có' })}</span><span class="pb-kcat__chev">${svg('chev')}</span></button><div data-mfoldbody="${esc(fk)}" hidden><div class="pb-klist">${body}</div></div>`; }).join('');
+      return `<button type="button" class="pb-kcat" data-mfold="${esc(fk)}">${pbImg_(g.ph, 'pb-kcat__img')}<span class="pb-kcat__tx"><b>${(LANG === 'ja' && g.br) ? g.br.map(x => `<span class="pb-nb">${esc(x)}</span>`).join('') : esc(L(g.t))}</b><small>${esc(L(g.s))}</small></span><span class="pb-kcat__n${g.v.length ? '' : ' pb-kcat__n--prep'}">${g.v.length ? L({ ja:`動画${g.v.length}本`, en:`${g.v.length} video${g.v.length > 1 ? 's' : ''}`, vi:`${g.v.length} video` }) : L({ ja:'準備中', en:'Coming', vi:'Sắp có' })}</span><span class="pb-kcat__chev">${svg('chev')}</span></button><div data-mfoldbody="${esc(fk)}" hidden><div class="pb-klist">${body}</div></div>`; }).join('');
     return `<div class="pb-sec pb-sec--k"><h2>${L({ ja:'動画マニュアル', en:'Video manuals', vi:'Cẩm nang video' })}</h2><small>${tot}${L({ ja:'本', en:' videos', vi:' video' })}</small></div><div class="pb-kcats">${rows}</div>`; };
   const manualRow = (m, gyCode) => {
     /* 並び順は番号を数として見る（numeric）。
