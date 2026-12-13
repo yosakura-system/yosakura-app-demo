@@ -6255,6 +6255,8 @@
   try { window.addEventListener('hashchange', () => { if (!/^#\/app\/manual(\?|$)/.test(String(location.hash || ''))) { manTab_ = 'doc'; manVidSeq_++; } }); } catch (e) {}
   /* ★2026-12-13 神田さん「動画マニュアルも毎日の仕事のような感じで」＝1枚マニュアルと同じ形：大項目の見出し「動画マニュアル」→ 項目（写真つきのカード・押すと開く）→ 動画（左に写真と「動画」の札・右に長さと題）。
      動画が無い項目は、本数の代わりに「準備中」の札。押すと「準備中です」の一文が出る（data-mock は付けない＝12/9 Codex）。マニュアルの入口（manualtop）と、マニュアル画面の動画タブの両方がこれを出す。 */
+  /* 12/13 Codex＝入口（manualtop）から動画を開く人にも、Drive の案内を出す（動画タブと同じ一文） */
+  const manualVideoNote_ = () => driveNoteOn_() ? `<p class="hint" style="display:block;margin:8px 2px 10px">${L({ ja:'※ 動画（本部のドライブ）は、店舗iPadで開けます。個人のスマホで開けないときは「アクセス権をリクエスト」を押さず、店舗iPadでご覧ください。', en:'Videos (HQ Drive) open on the store iPad. If your own phone cannot open one, do not press "Request access" — use the store iPad.', vi:'Video (Drive của HQ) mở được trên iPad cửa hàng. Nếu điện thoại cá nhân không mở được, đừng bấm "Yêu cầu quyền" — hãy xem trên iPad cửa hàng.' })}</p>` : '';
   const manualVideoHtml_ = () => { const tot = MANUAL_VIDEOS.reduce((n, g) => n + g.v.length, 0);
     const vcard = (g, x) => `<button type="button" class="pb-kcard" data-openurl="${esc(openUrlFor(x.u))}"><span class="pb-kcard__ph">${pbImg_(g.ph, 'pb-kcard__img')}<span class="pb-kcard__lab pb-kcard__lab--video">${L({ ja:'▶ 動画', en:'▶ Video', vi:'▶ Video' })}</span></span><span class="pb-kcard__tx"><small>${esc(L(x.m))} ・ ${L({ ja:'音が出ます', en:'has sound', vi:'có âm thanh' })}</small><b>${esc(L(x.t))}</b></span></button>`;
     const rows = MANUAL_VIDEOS.map(g => { const fk = 'video:' + g.id;
@@ -6522,7 +6524,7 @@
     const common = MANUAL_CATALOG.filter(m => m.gyotai === 'all' && !m.gyOnly && manualVisibleRole(m, role));
     const grid = `<div class="pb-mgrid">${common.map(m => `<button type="button" data-open="manual?cat=${esc(m.gid || '')}">${esc(L(m.t))}<small>${L({ ja:'ドライブの資料を開く', en:'Open Drive documents', vi:'Mở tài liệu Drive' })}</small></button>`).join('')}<button type="button" data-open="gyotaiman">${L({ ja:'業態別（レシピ・早見表）', en:'By business type', vi:'Theo loại hình' })}<small>${L({ ja:'自店の業態', en:'Your store’s type', vi:'Loại hình của bạn' })}</small></button></div>`;
     /* ★2026-12-12 神田さん「動画はマニュアルの中に」→ 12/13「動画マニュアルも毎日の仕事のような感じで」＝赤い1枚のカード（動画タブへ飛ぶ）はやめ、1枚マニュアルと同じ形でここに並べる（項目を押すと、その場で動画が出る） */
-    return `${manualVideoHtml_()}${kantanSection_(role)}
+    return `${manualVideoHtml_()}${manualVideoNote_()}${kantanSection_(role)}
       <div class="pb-sec"><h2>${L({ ja:'全部の資料', en:'All documents', vi:'Tất cả tài liệu' })}</h2><small>${L({ ja:'本部の目次のまま ・ 上に無いときはここから', en:'HQ index as is', vi:'Theo mục lục HQ' })}</small></div>${grid}
       <p class="pb-note">${L({ ja:'マニュアルは整備できたものから差し替わります。変わったときは「本部から」のお知らせで届きます。', en:'Manuals are replaced as they are ready; changes arrive via HQ notices.', vi:'Cẩm nang sẽ được thay dần; thay đổi sẽ báo qua thông báo HQ.' })}</p>`;
   };
@@ -6640,7 +6642,7 @@
     const tabBar = `<div class="seg" style="margin-bottom:10px">${[['doc', { ja:'資料', en:'Documents', vi:'Tài liệu' }], ['video', { ja:'動画', en:'Videos', vi:'Video' }]].map(([v, t]) => `<button type="button" class="${manTab_ === v ? 'on' : ''}" data-mantab="${v}">${esc(L(t))}</button>`).join('')}</div>`;
     if (manTab_ === 'video') return `${tabBar}
       ${NOTE({ ja:'◆ 項目をタップすると、中の動画が出ます。動画は音が出ます。', en:'Tap a section to see its videos. Videos have sound.', vi:'Chạm vào mục để xem video. Video có âm thanh.' })}
-      ${driveNoteOn_() ? `<p class="hint" style="display:block;margin:0 0 10px">${L({ ja:'※ 動画（本部のドライブ）は、店舗iPadで開けます。個人のスマホで開けないときは「アクセス権をリクエスト」を押さず、店舗iPadでご覧ください。', en:'Videos (HQ Drive) open on the store iPad. If your own phone cannot open one, do not press "Request access" — use the store iPad.', vi:'Video (Drive của HQ) mở được trên iPad cửa hàng. Nếu điện thoại cá nhân không mở được, đừng bấm "Yêu cầu quyền" — hãy xem trên iPad cửa hàng.' })}</p>` : ''}
+      ${manualVideoNote_()}
       ${manualVideoHtml_()}`;
     return `${tabBar}
       ${TAIKEN ? `<p class="hint" style="display:block;margin:0 0 10px">${L({
