@@ -6238,12 +6238,12 @@
      ・載せるのは、高原社長の OK が出た動画だけ。動画そのものは Drive（加盟店の方が見られるフォルダ）に置き、ここからはリンクで開く。
      ・足すとき＝下の v に1行（t 題・m 長さ・u Drive のリンク）。フォルダを足すとき＝MANUAL_VIDEOS に1つ。v が空のフォルダは「準備中」と出る。 */
   const MANUAL_VIDEOS = [
-    { id:'app',   ic:'play',  t:{ ja:'アプリの使い方', en:'How to use the app', vi:'Cách dùng ứng dụng' }, s:{ ja:'入力のしかたを、画面を見ながら', en:'Step-by-step on screen', vi:'Từng bước trên màn hình' }, v:[] },
-    { id:'eisei', ic:'play',  t:{ ja:'衛生', en:'Hygiene', vi:'Vệ sinh' }, s:{ ja:'手洗い・手袋など', en:'Hand washing, gloves', vi:'Rửa tay, găng tay' }, v:[] },
-    { id:'shoku', ic:'play',  t:{ ja:'食の制限があるお客様への対応', en:'Guests with dietary restrictions', vi:'Khách có hạn chế về ăn uống' }, s:{ ja:'ハラル・ビーガンなど', en:'Halal, vegan, etc.', vi:'Halal, thuần chay...' },
+    { id:'app',   ic:'play', ph:'miru_howto',  t:{ ja:'アプリの使い方', en:'How to use the app', vi:'Cách dùng ứng dụng' }, s:{ ja:'入力のしかたを、画面を見ながら', en:'Step-by-step on screen', vi:'Từng bước trên màn hình' }, v:[] },
+    { id:'eisei', ic:'play', ph:'kyou_hygiene',  t:{ ja:'衛生', en:'Hygiene', vi:'Vệ sinh' }, s:{ ja:'手洗い・手袋など', en:'Hand washing, gloves', vi:'Rửa tay, găng tay' }, v:[] },
+    { id:'shoku', ic:'play', ph:'kyou_survey',  t:{ ja:'食の制限があるお客様への対応', en:'Guests with dietary restrictions', vi:'Khách có hạn chế về ăn uống' }, s:{ ja:'ハラル・ビーガンなど', en:'Halal, vegan, etc.', vi:'Halal, thuần chay...' },
       v:[ { t:{ ja:'ムスリム・ハラル編', en:'Muslim / Halal', vi:'Hồi giáo / Halal' }, m:{ ja:'約3分', en:'approx. 3 min', vi:'khoảng 3 phút' }, u:'https://drive.google.com/file/d/1ne9fHxEuc7-l6G4u0iW5X2T1H7CRiG4Z/view' },
           { t:{ ja:'ビーガン編', en:'Vegan', vi:'Thuần chay' }, m:{ ja:'約3分', en:'approx. 3 min', vi:'khoảng 3 phút' }, u:'https://drive.google.com/file/d/1XF2LhktONipmV5WQZEVid7b5nqqFSfTl/view' } ] },
-    { id:'hajime', ic:'play', t:{ ja:'はじめての方へ（7DAYS）', en:'For new staff (7 DAYS)', vi:'Dành cho người mới (7 NGÀY)' }, s:{ ja:'入店して最初の7日間', en:'Your first 7 days', vi:'7 ngày đầu tiên' }, v:[] }
+    { id:'hajime', ic:'play', ph:'kyou_kizuki_team', t:{ ja:'はじめての方へ（7DAYS）', en:'For new staff (7 DAYS)', vi:'Dành cho người mới (7 NGÀY)' }, s:{ ja:'入店して最初の7日間', en:'Your first 7 days', vi:'7 ngày đầu tiên' }, v:[] }
   ];
   /* 12/12 Codex＝1枚目の絵（manual/*.jpg）が読めなかったときは、絵の無い本と同じ印に替える */
   try { document.addEventListener('error', (e) => { const t = e && e.target; if (!t || t.tagName !== 'IMG' || !t.classList) return;
@@ -6253,13 +6253,14 @@
   let manTab_ = 'doc';   // マニュアル画面のタブ（doc 資料／video 動画）。画面を開き直すと資料に戻る（端末には保存しない）
   /* ★マニュアルの画面を離れたら資料に戻す（12/9 Codex＝動画タブのまま別画面へ行き、「全部の資料」から分類を選んで戻ると、動画タブが出て目的の資料が開かない） */
   try { window.addEventListener('hashchange', () => { if (!/^#\/app\/manual(\?|$)/.test(String(location.hash || ''))) { manTab_ = 'doc'; manVidSeq_++; } }); } catch (e) {}
-  const manualVideoHtml_ = () => MANUAL_VIDEOS.map(g => {
-    const fk = 'video:' + g.id;
-    const head = `<div class="mrow" data-mfold="${esc(fk)}"><div class="mi">${svg(g.ic)}</div><div class="mt"><b>${esc(L(g.t))}</b><span>${esc(L(g.s))}</span></div><span class="chev"><small style="color:#8a8">${g.v.length ? L({ ja:`動画${g.v.length}本`, en:`${g.v.length} video${g.v.length > 1 ? 's' : ''}`, vi:`${g.v.length} video` }) : L({ ja:'準備中', en:'Coming', vi:'Sắp có' })}</small>　${svg('chev')}</span></div>`;
-    const rows = g.v.map(x => `<div class="mrow mrow--sub" data-openurl="${esc(openUrlFor(x.u))}" style="padding-left:22px"><div class="mi">${svg('play')}</div><div class="mt"><b>${esc(L(x.t))}</b><span>${esc(L(x.m))} ・ ${L({ ja:'音が出ます', en:'has sound', vi:'có âm thanh' })}</span></div><span class="chev">${svg('chev')}</span></div>`).join('')
-      || `<div class="mrow mrow--sub" style="padding-left:22px;cursor:default"><div class="mt"><span>${L({ ja:'この項目の動画は準備中です。できしだい、ここに出ます。', en:'Videos for this section are coming soon.', vi:'Video của mục này sắp có.' })}</span></div></div>`;   // data-mock は付けない（押すと「この画面は準備中です」と出て、画面ごと使えないように聞こえる・12/9 Codex）
-    return head + `<div data-mfoldbody="${esc(fk)}" hidden>` + rows + `</div>`;
-  }).join('');
+  /* ★2026-12-13 神田さん「動画マニュアルも毎日の仕事のような感じで」＝1枚マニュアルと同じ形：大項目の見出し「動画マニュアル」→ 項目（写真つきのカード・押すと開く）→ 動画（左に写真と「動画」の札・右に長さと題）。
+     動画が無い項目は、本数の代わりに「準備中」の札。押すと「準備中です」の一文が出る（data-mock は付けない＝12/9 Codex）。マニュアルの入口（manualtop）と、マニュアル画面の動画タブの両方がこれを出す。 */
+  const manualVideoHtml_ = () => { const tot = MANUAL_VIDEOS.reduce((n, g) => n + g.v.length, 0);
+    const vcard = (g, x) => `<button type="button" class="pb-kcard" data-openurl="${esc(openUrlFor(x.u))}"><span class="pb-kcard__ph">${pbImg_(g.ph, 'pb-kcard__img')}<span class="pb-kcard__lab pb-kcard__lab--video">${L({ ja:'▶ 動画', en:'▶ Video', vi:'▶ Video' })}</span></span><span class="pb-kcard__tx"><small>${esc(L(x.m))} ・ ${L({ ja:'音が出ます', en:'has sound', vi:'có âm thanh' })}</small><b>${esc(L(x.t))}</b></span></button>`;
+    const rows = MANUAL_VIDEOS.map(g => { const fk = 'video:' + g.id;
+      const body = g.v.map(x => vcard(g, x)).join('') || `<p class="pb-kempty">${L({ ja:'この項目の動画は準備中です。できしだい、ここに出ます。', en:'Videos for this section are coming soon.', vi:'Video của mục này sắp có.' })}</p>`;
+      return `<button type="button" class="pb-kcat" data-mfold="${esc(fk)}">${pbImg_(g.ph, 'pb-kcat__img')}<span class="pb-kcat__tx"><b>${esc(L(g.t))}</b><small>${esc(L(g.s))}</small></span><span class="pb-kcat__n${g.v.length ? '' : ' pb-kcat__n--prep'}">${g.v.length ? L({ ja:`動画${g.v.length}本`, en:`${g.v.length} video${g.v.length > 1 ? 's' : ''}`, vi:`${g.v.length} video` }) : L({ ja:'準備中', en:'Coming', vi:'Sắp có' })}</span><span class="pb-kcat__chev">${svg('chev')}</span></button><div data-mfoldbody="${esc(fk)}" hidden><div class="pb-klist">${body}</div></div>`; }).join('');
+    return `<div class="pb-sec pb-sec--k"><h2>${L({ ja:'動画マニュアル', en:'Video manuals', vi:'Cẩm nang video' })}</h2><small>${tot}${L({ ja:'本', en:' videos', vi:' video' })}</small></div><div class="pb-kcats">${rows}</div>`; };
   const manualRow = (m, gyCode) => {
     /* 並び順は番号を数として見る（numeric）。
        ★これが無いと 03-1／03-10／03-11／03-2 の順に並ぶ＝本部の目次と突き合わせられない。 */
@@ -6520,9 +6521,8 @@
     /* ★2026-12-12 神田さん「よく使う項目も不要。入口が何か所もあったらややこしい」＝衛生のきまり・仕事の手順の2つのカードは外した（同じ資料は下の「全部の資料」の 05・07 から開く） */
     const common = MANUAL_CATALOG.filter(m => m.gyotai === 'all' && !m.gyOnly && manualVisibleRole(m, role));
     const grid = `<div class="pb-mgrid">${common.map(m => `<button type="button" data-open="manual?cat=${esc(m.gid || '')}">${esc(L(m.t))}<small>${L({ ja:'ドライブの資料を開く', en:'Open Drive documents', vi:'Mở tài liệu Drive' })}</small></button>`).join('')}<button type="button" data-open="gyotaiman">${L({ ja:'業態別（レシピ・早見表）', en:'By business type', vi:'Theo loại hình' })}<small>${L({ ja:'自店の業態', en:'Your store’s type', vi:'Loại hình của bạn' })}</small></button></div>`;
-    /* ★2026-12-12 神田さん「動画はマニュアルの中にまず見やすいカードを作成して、その中に動画マニュアルを見れるように」＝「見る・注文する」の動画タイルはやめ、ここに横いっぱいのカード。押すと動画の一覧（マニュアル画面の動画タブ） */
-    const vidCard = `<button type="button" class="pb-vidcard" data-open="manual?tab=video"><span class="pb-vidcard__ic">${svg('play')}</span><span class="pb-vidcard__tx"><b>${L({ ja:'動画マニュアル', en:'Video manuals', vi:'Cẩm nang video' })}</b><small>${L({ ja:'アプリの使い方・衛生・研修', en:'App how-to, hygiene, training', vi:'Cách dùng, vệ sinh, đào tạo' })}</small></span><span class="pb-vidcard__go">›</span></button>`;
-    return `${vidCard}${kantanSection_(role)}
+    /* ★2026-12-12 神田さん「動画はマニュアルの中に」→ 12/13「動画マニュアルも毎日の仕事のような感じで」＝赤い1枚のカード（動画タブへ飛ぶ）はやめ、1枚マニュアルと同じ形でここに並べる（項目を押すと、その場で動画が出る） */
+    return `${manualVideoHtml_()}${kantanSection_(role)}
       <div class="pb-sec"><h2>${L({ ja:'全部の資料', en:'All documents', vi:'Tất cả tài liệu' })}</h2><small>${L({ ja:'本部の目次のまま ・ 上に無いときはここから', en:'HQ index as is', vi:'Theo mục lục HQ' })}</small></div>${grid}
       <p class="pb-note">${L({ ja:'マニュアルは整備できたものから差し替わります。変わったときは「本部から」のお知らせで届きます。', en:'Manuals are replaced as they are ready; changes arrive via HQ notices.', vi:'Cẩm nang sẽ được thay dần; thay đổi sẽ báo qua thông báo HQ.' })}</p>`;
   };
@@ -6641,7 +6641,7 @@
     if (manTab_ === 'video') return `${tabBar}
       ${NOTE({ ja:'◆ 項目をタップすると、中の動画が出ます。動画は音が出ます。', en:'Tap a section to see its videos. Videos have sound.', vi:'Chạm vào mục để xem video. Video có âm thanh.' })}
       ${driveNoteOn_() ? `<p class="hint" style="display:block;margin:0 0 10px">${L({ ja:'※ 動画（本部のドライブ）は、店舗iPadで開けます。個人のスマホで開けないときは「アクセス権をリクエスト」を押さず、店舗iPadでご覧ください。', en:'Videos (HQ Drive) open on the store iPad. If your own phone cannot open one, do not press "Request access" — use the store iPad.', vi:'Video (Drive của HQ) mở được trên iPad cửa hàng. Nếu điện thoại cá nhân không mở được, đừng bấm "Yêu cầu quyền" — hãy xem trên iPad cửa hàng.' })}</p>` : ''}
-      <div class="card" style="padding:2px 0">${manualVideoHtml_()}</div>`;
+      ${manualVideoHtml_()}`;
     return `${tabBar}
       ${TAIKEN ? `<p class="hint" style="display:block;margin:0 0 10px">${L({
           ja:'※ 資料は本部のドライブにあります。閲覧権限をお持ちの方は、そのまま開きます。開かない場合は「アクセス権をリクエスト」は押さず、本部の増田までご連絡ください。',

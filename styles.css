@@ -1524,11 +1524,7 @@ html[data-theme="pb"] .pb-use--ph button { padding: 0; overflow: hidden; display
 /* 12/12 Codex＝項目カードは広い画面でも1列（開いたときに隣のカードが動かない）。古い iPad は flex の gap が効かない＝間隔は margin で */
 .pb-kcat > * + *, .pb-kcard > * + * { margin-left: 12px; }
 @media (min-width: 700px) { .pb-klist { grid-template-columns: 1fr 1fr; column-gap: 22px; } }
-/* 2026-12-12 マニュアルの入口：動画マニュアルのカード（横いっぱい・高さは固定＝古い iPad でも崩れない） */
-html[data-theme="pb"] .pb-vidcard { font: inherit; width: 100%; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 14px; margin: 0 0 10px; text-align: left; color: #fff; background: var(--suou); border: 0; border-radius: 14px; box-shadow: 0 6px 18px rgba(43,39,36,.14); cursor: pointer; }
-html[data-theme="pb"] .pb-vidcard__ic { flex: 0 0 44px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
-html[data-theme="pb"] .pb-vidcard__ic svg { width: 40px; height: 40px; }
-html[data-theme="pb"] .pb-vidcard__tx { flex: 1 1 auto; min-width: 0; }
-html[data-theme="pb"] .pb-vidcard__tx b { display: block; font-size: 17px; font-weight: 700; line-height: 1.3; }
-html[data-theme="pb"] .pb-vidcard__tx small { display: block; font-size: 12px; margin-top: 2px; opacity: .9; }
-html[data-theme="pb"] .pb-vidcard__go { flex: 0 0 auto; font-size: 26px; line-height: 1; }
+/* 2026-12-13 動画マニュアル＝1枚マニュアルと同じ形（見出し→写真つきの項目→動画）。準備中の札は灰色・動画の札は蘇芳 */
+.pb-kcat__n--prep { background: #8d8580; }
+.pb-kcard__lab--video { background: rgba(140,47,57,.93); }
+.pb-kempty { margin: 0; padding: 12px 2px; font-size: 13px; line-height: 1.6; color: var(--gray); }
