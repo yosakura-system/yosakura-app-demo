@@ -2370,8 +2370,8 @@
     const slotOrd_ = (it) => ({ asa:0, mid:1, shime:2 })[pbSlotKey_(kyouSlotOf(it.m))];
     let amIts = [], pmIts = [];
     if (shiftCut) {
-      amIts = todayItemsFor(store, 'am').filter(it => it.m.freq === 'daily' && !isNippou(it) && (slotOrd_(it) < 2 || it.m.id === 'kizuki')).sort((a, b) => slotOrd_(a) - slotOrd_(b));
-      pmIts = todayItemsFor(store, 'pm').filter(it => it.m.freq === 'daily' && !isNippou(it) && slotOrd_(it) !== 1).sort((a, b) => slotOrd_(a) - slotOrd_(b));
+      amIts = todayItemsFor(store, 'am').filter(it => it.m.freq === 'daily' && !isNippou(it) && (slotOrd_(it) < 2 || it.m.id === 'kizuki') && !(it.m.detect === 'ondo' && odSOfMaster_(it.m) === 'pm')).sort((a, b) => slotOrd_(a) - slotOrd_(b));
+      pmIts = todayItemsFor(store, 'pm').filter(it => it.m.freq === 'daily' && !isNippou(it) && slotOrd_(it) !== 1 && !(it.m.detect === 'ondo' && odSOfMaster_(it.m) === 'am')).sort((a, b) => slotOrd_(a) - slotOrd_(b));   // ★2026-12-14 温度＝開店前の行は昼の部だけ・閉店後の行は夜の部（締め）だけ（Codex：朝に入れた開店前が夜の部で未済に見えた）
     }
     const allDaily = todayItemsFor(store).filter(it => it.m.freq === 'daily');
     const items = shiftCut ? amIts.concat(pmLocked ? [] : pmIts) : allDaily;
@@ -4878,6 +4878,11 @@
   const OD_SLOTS = [['am', { ja:'開店前', en:'Before opening', vi:'Trước mở cửa' }], ['pm', { ja:'閉店後', en:'After closing', vi:'Sau đóng cửa' }]];
   const odSlotName_ = (s) => L((OD_SLOTS.find(x => x[0] === s) || OD_SLOTS[0])[1]);
   const odSOfNote_ = (p) => (p && p.s === 'pm') ? 'pm' : 'am';   // 区分の無い過去の記録＝開店前
+  /* ★閉店後の記録を始める日（営業日）。これより前の日は、提出履歴で閉店後を「—」（対象外）にする＝始める前の日に ✗ を並べない。
+     ★配信日が未定のため仮の日付。配信する日に合わせて、ここ1か所を直す（2026-12-14 Codex） */
+  const OD_PM_START_DK = '2026-12-15';
+  const odPmNotYet_ = (m, dk) => !!m && m.detect === 'ondo' && odSOfMaster_(m) === 'pm' && String(dk) < OD_PM_START_DK;
+  const odDkOfRep_ = (store, r) => dateKeyOfItem(r.item) || dateKeyFor(store, r.t);   // 記録の営業日＝保存のときに入れた item（月の表・CSV・済みの判定で同じものを見る）。item が無い行だけ時刻から
   const odSOfMaster_ = (m) => (m && (m.odS === 'pm' || m.id === 'ondo_pm')) ? 'pm' : 'am';   // 提出物マスタの行がどちらの区分か（本部が保存した一覧に odS が無くても id で分かる）
   /* 基準より高いときの対処（2026-12-14 増田さん）。3つの言語を同じ並びで */
   const OD_FIX = [
@@ -10869,7 +10874,7 @@
       if (m.detect === 'ondo') {   // 冷蔵・冷凍庫の温度（2026-12-09）＝登録した機器の全部に、その日の値がある（1台だけでは済みにしない・Codex）
         const got = Object.create(null); let any = false;
         const sl = odSOfMaster_(m);   // ★2026-12-14 開店前（ondo）と閉店後（ondo_pm）は別々に判定。区分の無い過去の記録は開店前
-        getReports().forEach(r => { if (r.kind === 'ondo' && r.store === store && inScope(r.t)) { const pn = parseNote(r.note) || {}; if (odSOfNote_(pn) !== sl) return; const pv = pn.v || {}; Object.keys(pv).forEach(n => { if (pv[n] != null && pv[n] !== '' && isFinite(Number(pv[n]))) { got[n] = true; any = true; } }); } });
+        getReports().forEach(r => { if (r.kind === 'ondo' && r.store === store && odDkOfRep_(store, r) === dk) { const pn = parseNote(r.note) || {}; if (odSOfNote_(pn) !== sl) return;   /* 営業日（item）＋区分で数える＝温度の画面・月の表・CSV と同じ。2部制の境の時刻では切らない */ const pv = pn.v || {}; Object.keys(pv).forEach(n => { if (pv[n] != null && pv[n] !== '' && isFinite(Number(pv[n]))) { got[n] = true; any = true; } }); } });
         const um = odMaster(store); return um.length ? um.every(it => got[it.n]) : any;
       }
       if (m.detect === 'zaikowk') return getReports().some(r => r.kind === 'zaiko' && r.store === store && inScope(r.t) && (parseNote(r.note) || {}).wk);
@@ -12181,6 +12186,7 @@
          ＝頻度ごとに行を分け（必須を先に）、任意は「（任意）」を付けて未提出でも赤くしない
          （「本日の提出」と同じ見せ方に揃える） */
       const chipOf = (m) => {
+        if (odPmNotYet_(m, dk)) return `<span class="kind" style="margin:2px 4px 2px 0;display:inline-block;color:#9a8f80">${esc(L(m.name))}—</span>`;   // ★閉店後の温度は始める前の日＝対象外（✗ にしない）
         const sub = detectSubmitted(store, m, dk); const st = getStatus(store, m.id, dk);
         const jl = st.judge ? ` ${L(JUDGE_LABEL[st.judge])}` : '';
         // ★日報（総括表）は提出経路も添える（アプリ入力か、シートからの取込か）＝2026-08-31
