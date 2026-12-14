@@ -4665,7 +4665,7 @@ console.log('== 日報は総括表へ一本化＝長堀橋の日報項目を総�
 {
   const S = '牛カツ世桜 長堀橋店';
   let h = renderView('soukatsu', 'staff', S, 'ja');
-  ['日報の項目（長堀橋店）', '昼の人数', '夜の人数', '牛カツサンド販売個数', 'ロスの内容（対象・量・原因）',
+  ['日報の項目（長堀橋店）', '昼の人数', '夜の人数', '牛カツサンド販売個数', /* ★2026-12-14 ロスの内容は長堀橋店にも出さない（金額だけ） */
    '今日うまくいかなかったこと・課題', '明日からの改善・アクション', '引き継ぎ（朝・昼 → 夜）', '引き継ぎ（夜 → 翌朝・昼）'].forEach(f =>
     ok(h.includes(f), `総括表フォームに「${f}」がある`));
   ok(/id="sk_lprod"/.test(h) && /id="sk_nprod"/.test(h) && /id="sk_rvrate"/.test(h), '昼・夜の人時生産性と口コミ獲得率の自動計算枠がある');
@@ -8131,9 +8131,9 @@ console.log('== 2026-10-26 常山さん「勤怠を9名以上・＋で足せる�
 console.log('== 2026-10-27 本部への質問の推奨案（神田さん了承）＝D1 相談は担当者だけ／D2 CLOSEは施錠後／D3 発注済みは届くまで／B7 アレルギー表の確認中 ==');
 {
   const src = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
-  // D2 CLOSE の最後の項目＝施錠のあとに押す・打刻を含めない（ホール・キッチンの2か所）
-  ok((src.match(/ja:'シャッター・鍵・キーボックス（施錠のあとに押す）'/g) || []).length === 2 && !/ja:'退勤・戸締り',en:'Clock out & lock up',vi:'Chấm công & khóa cửa'/.test(src),
-     'CLOSEの最後＝「シャッター・鍵・キーボックス（施錠のあとに押す）」（旧「退勤・戸締り」・打刻を含めない）');
+  // D2 CLOSE の最後の項目＝出る直前に店内で押す・打刻を含めない（ホール・キッチンの2か所） ★2026-12-14 配布済みマニュアル（閉店時の防犯 Ver1.0）に合わせた
+  ok((src.match(/ja:'シャッター・鍵・キーボックス（出る直前に店内で押す）'/g) || []).length === 2 && !/ja:'退勤・戸締り',en:'Clock out & lock up',vi:'Chấm công & khóa cửa'/.test(src),
+     'CLOSEの最後＝「シャッター・鍵・キーボックス（出る直前に店内で押す）」（旧「退勤・戸締り」・打刻を含めない）');
   ok(!/d:\{ja:'退勤の打刻／シャッター/.test(src), 'CLOSEの説明から打刻を外した（終えた時刻は日報の退勤）');
   // 手巻き（難波）の初期チェックリスト＝退勤の打刻は戸締りのあと（10/28 本部決定・10/29 神田OK）。lunch後と閉店の2か所
   ok((src.match(/ja:'退勤の打刻（戸締りのあと）'/g) || []).length === 2 && !/打刻をしてから着替え/.test(src), '手巻きの初期チェック＝「退勤の打刻（戸締りのあと）」が2か所・旧「打刻をしてから着替え」は無い');
@@ -9027,18 +9027,18 @@ console.log('== 2026-11-16 日報＝ロスの欄を折りたたみの外へ（�
 {
   ok(/const lossBox = \(lossAmtL \|\| lossNoteL\) \? \(\(\) => \{/.test(code) && /d\.id = 'pbn_loss';/.test(code) && /ja:'ロス（捨てた物）'/.test(code) && /ja:'あった日だけ。無い日は空のままで出せます'/.test(code), 'ソース＝案Bの日報に「ロス（捨てた物）」の枠（あった日だけ・必須にしない）');
   ok(/slipHead, shoot, slip, lossBox, memo, kt, more, submit, after\]\.filter\(Boolean\);/.test(code) && /errL, errAmtL, lossAmtL, lossNoteL\]\.filter\(Boolean\)\);/.test(code), 'ソース＝ロスの枠は納品書の次・一言の前。「ほかの項目」へ戻らない');
-  ok(/loss: v\('sk_loss'\), memo: v\('sk_memo'\),/.test(code) && /lossnote: v\('sk_lossnote'\)/.test(code) && (code.match(/id="sk_loss"/g) || []).length === 1 && (code.match(/id="sk_lossnote"/g) || []).length === 1, 'ソース＝欄と保存の形（sk_loss・sk_lossnote）は今までのまま＝総括表・本部への流れを変えない');
+  ok(/loss: v\('sk_loss'\), memo: v\('sk_memo'\),/.test(code) && /lossnote: v\('sk_lossnote'\)/.test(code) && (code.match(/id="sk_loss"/g) || []).length === 1 && (code.match(/id="sk_lossnote"/g) || []).length === 2, 'ソース＝欄と保存の形（sk_loss・sk_lossnote）は今までのまま＝総括表・本部への流れを変えない');
   ok(/ほかの項目（発注・勤怠など・入れる店だけ）/.test(code), '「ほかの項目」の見出しはそのまま（ロスは元から見出しに無かった）');
   { const S = '手巻き寿司世桜 難波店'; const v = renderView('soukatsu', 'manager', S, 'ja');
-    ok(!/id="sk_lossnote"/.test(v) && /id="sk_loss"/.test(v), '★11/17 保留＝ロスの内容の欄は長堀橋以外の店には出ない（v522 までと同じ）・金額の欄はある');
+    ok(!/<textarea id="sk_lossnote"/.test(v) && /<input type="hidden" id="sk_lossnote">/.test(v) && /id="sk_loss"/.test(v), '★12/14 金額だけ先に＝ロスの内容の欄は出ない（見えない控えだけ＝出し直しで前の内容を消さない）・金額の欄はある');
     const v2 = renderView('soukatsu', 'manager', '牛カツ世桜 長堀橋店', 'ja');
-    ok((v2.match(/id="sk_lossnote"/g) || []).length === 1 && /id="sk_bad"/.test(v2), '長堀橋＝ロスの内容は1つだけ（二重に出ない）・ほかの長堀橋の項目はそのまま');
+    ok((v2.match(/id="sk_lossnote"/g) || []).length === 1 && !/<textarea id="sk_lossnote"/.test(v2) && /id="sk_loss"/.test(v2) && /id="sk_bad"/.test(v2), '★12/14 長堀橋＝ロスの内容の欄は出ない（金額だけ）・ほかの長堀橋の項目はそのまま');
     ok(/\{ k:'lossnote', t:\{ ja:'ロスの内容'/.test(code) && /SK_FIELDS\.map\(f => f\.k\)\.concat\(\['cancelt', 'order', 'note'\]\)\.forEach\(k => set\('sk_' \+ k, rec\[k\]\)\);/.test(code), 'ソース＝出した日報を開き直すと、ロスの内容も読み戻す（出し直しで消えない）'); }
 }
 
 console.log('== 2026-11-16 ロスを1件ずつ（物・量・理由を選ぶ・金額は任意・＋で足す）＝本部の承認まで店には出さない（神田さん） ==');
 {
-  ok(/const LOSS_ROWS_ALL_ = false;/.test(code) && /const lossRowsOn_ = \(\) => \{ try \{ return LOSS_BOX_ON_ && \(LOSS_ROWS_ALL_ \|\| devViewAllowed\(\)\); \}/.test(code), 'ソース＝店には出していない（本部IDの店の見え方だけ・承認が出たら true にする1か所）');
+  ok(/const LOSS_ROWS_ALL_ = false;/.test(code) && /const lossRowsOn_ = \(\) => \{ try \{ return LOSS_BOX_ON_ && \(LOSS_ROWS_ALL_ \|\| devViewAllowed\(\)\); \}/.test(code), 'ソース＝1件ずつの形は店には出していない（LOSS_ROWS_ALL_ = false）');
   ok(['仕込みすぎ','発注しすぎ','期限切れ','作り間違い・オーダーの間違い','落とした・こぼした','届いた時点で傷んでいた','お客様の都合（キャンセル・取り替え）','試作・試食'].every(x => code.indexOf("{ ja:'" + x + "'") !== -1) && (code.slice(code.indexOf('const LOSS_REASONS_ = ['), code.indexOf('let skLoss_ = [];')).match(/\{ ja:'/g) || []).length === 9 && /ja:'その他（書く）'/.test(code) && /data-lf="rtext"[^\n]*\$\{r\.reason === 'other' \? '' : ' hidden'\}/.test(code), 'ソース＝理由は9つから選ぶ・その他のときだけ書く欄が出る');
   ok(/if \(amtEl\) amtEl\.value = sum \? String\(sum\) : '';/.test(code) && /\[r\.item, r\.qty, skLossReasonJa_\(r\)\]\.filter\(Boolean\)\.join\('／'\)\)\.join\('\\n'\)/.test(code), 'ソース＝行の中身は、今までの2つの欄（金額の合計・「物／量／理由」を1行ずつ）へ写す＝本部への流れを変えない');
   ok(/losses: \(lossRowsOn_\(\) && skLossFilled_\(\)\.length\) \? skLossFilled_\(\)\.map\(skLossClean_\) : undefined,/.test(code), 'ソース＝内訳（losses）は出しているときだけ保存する（店の日報の形は今までと同じ）');
@@ -9049,9 +9049,9 @@ console.log('== 2026-11-16 ロスを1件ずつ（物・量・理由を選ぶ・�
 
 console.log('== 2026-11-17 日報のロス報告は「導入を一旦保留」（マニュアル関連MTG・高原さん）＝ロスの枠を外して元の位置へ ==');
 {
-  ok(/const LOSS_BOX_ON_ = false;/.test(code) && /const lossRowsOn_ = \(\) => \{ try \{ return LOSS_BOX_ON_ && \(LOSS_ROWS_ALL_ \|\| devViewAllowed\(\)\); \}/.test(code), 'ソース＝ロスの枠は止めている（LOSS_BOX_ON_ = false）・1件ずつの形も本部の見本ごと出さない');
+  ok(/const LOSS_BOX_ON_ = true;/.test(code) && /const LOSS_NOTE_ALL_ = false;/.test(code) && /const lossRowsOn_ = \(\) => \{ try \{ return LOSS_BOX_ON_ && \(LOSS_ROWS_ALL_ \|\| devViewAllowed\(\)\); \}/.test(code), 'ソース＝★12/14 ロスの枠は金額だけ出す（LOSS_BOX_ON_ = true・内容の欄の全店化は LOSS_NOTE_ALL_ = false で止めたまま）');
   ok(/const lossAmtL = LOSS_BOX_ON_ && g\('sk_loss'\)/.test(code) && /const lossNoteL = LOSS_BOX_ON_ && g\('sk_lossnote'\)/.test(code), 'ソース＝止めている間は枠を作らず、2つの欄は「ほかの項目」の折りたたみへ（元の位置）');
-  ok(/\$\{\(LOSS_BOX_ON_ \|\| vis\[0\] === '牛カツ世桜 長堀橋店'\) \? `<label class="fld"><span>\$\{L\(\{ ja:'ロスの内容（対象・量・原因）'/.test(code), 'ソース＝ロスの内容の欄は、止めている間は長堀橋店だけ（v522 までと同じ）');
+  ok(/\$\{\(LOSS_BOX_ON_ && LOSS_NOTE_ALL_\) \/\*[^\n]*?\*\/ \? `<label class="fld"><span>\$\{L\(\{ ja:'ロスの内容（対象・量・原因）'/.test(code), 'ソース＝★12/14 ロスの内容の欄は全店で止めている（長堀橋店も金額だけ）');
   ok(/loss: v\('sk_loss'\), memo: v\('sk_memo'\),/.test(code) && /lossnote: v\('sk_lossnote'\)/.test(code), '保存の形は変えない（loss・lossnote）＝入っていた値は消えない');
 }
 

@@ -3702,7 +3702,10 @@
   /* ★2026-11-17 マニュアル関連MTG（高原さん）＝日報のロス報告は「導入を一旦保留」（店がアプリに慣れてから再検討）→ 神田さん「戻す」。
      LOSS_BOX_ON_ = false の間は、v522 までと同じ＝ロスの金額は「ほかの項目」の折りたたみの中・ロスの内容の欄は長堀橋店だけ・1件ずつの形も出さない。
      再開するときは true にして配信（枠・行の形・全店のロスの内容がそろって戻る）。保存の形（loss・lossnote）は変えていない */
-  const LOSS_BOX_ON_ = false;
+  const LOSS_BOX_ON_ = true;
+  /* ★2026-12-14 神田さん「細かい運用は今の使用状況ではできない。ロス金額だけでも日報に入力できる状況だけ先に」＝金額の欄だけを「ほかの項目」の外（納品書の次）へ出す。
+     ロスの内容の欄（全店）と1件ずつの形は止めたまま＝LOSS_NOTE_ALL_ = false／LOSS_ROWS_ALL_ = false。内容の欄は牛カツ長堀橋店にも出さない（神田さん「今の運用で活用してなかったら意味がない」）。前に出した内容（lossnote）は消さない＝欄が無いので読み戻しも上書きもしない */
+  const LOSS_NOTE_ALL_ = false;
   const lossRowsOn_ = () => { try { return LOSS_BOX_ON_ && (LOSS_ROWS_ALL_ || devViewAllowed()); } catch (e) { return false; } };
   const LOSS_REASONS_ = [
     ['prep',    { ja:'仕込みすぎ', en:'Over-prepped', vi:'Sơ chế quá nhiều' }],
@@ -5296,9 +5299,10 @@
       {ja:'電源OFF',en:'Power off',vi:'Tắt nguồn',
        d:{ja:'各種電気／エアコン／換気扇／ガス元栓（桜やバックヤードも確認）'}},
       /* ★2026-10-27 神田さん了承（本部への質問D2）＝旧「退勤・戸締り」。打刻を含めると施錠の前に押す＝未完了を完了扱いになるため、
-         施錠のあとに押す項目にして打刻を外した（終えた時刻は日報の退勤）。項目IDは位置で決まる＝保存済みのチェックはそのまま */
-      {ja:'シャッター・鍵・キーボックス（施錠のあとに押す）',en:'Shutter, lock & key box (tap after locking)',vi:'Cửa cuốn, khóa & hộp chìa (bấm sau khi khóa)',
-       d:{ja:'シャッター・鍵を閉めてキーボックスへ（番号は必ずバラバラに）。終えた時刻は日報の「退勤」へ'}} ] },
+         施錠のあとに押す項目にして打刻を外した（終えた時刻は日報の退勤）。項目IDは位置で決まる＝保存済みのチェックはそのまま
+         ★2026-12-14 配布済みマニュアル「閉店時の防犯」Ver1.0（12/3）に合わせた＝出る直前に店内で押す・外では押さない・退勤は各店の勤怠（日報には書かない）。神田さん「現在は出る直前で退勤カードを切って帰宅」 */
+      {ja:'シャッター・鍵・キーボックス（出る直前に店内で押す）',en:'Shutter, lock & key box (tap inside, just before leaving)',vi:'Cửa cuốn, khóa & hộp chìa (bấm trong quán, ngay trước khi ra về)',
+       d:{ja:'押したら、シャッター・鍵を閉めてキーボックスへ（番号は必ずバラバラに）。外では押さない。退勤は店の勤怠のやり方で'}} ] },
     { g:{ja:'キッチン',en:'Kitchen',vi:'Bếp'}, items:[
       {ja:'フライヤー',en:'Fryer',vi:'Bếp chiên',
        d:{ja:'電源を落として元栓を閉める／油のカスを網で取り除く／フライヤーと周りを拭き上げ／清掃対象日は油を抜いて清掃'}},
@@ -5336,8 +5340,8 @@
       CK_BESSI_.uraClose, CK_BESSI_.sejo,
       {ja:'電源OFF',en:'Power off',vi:'Tắt nguồn',
        d:{ja:'各種電気／エアコン／換気扇／ガス元栓／食洗機（桜やバックヤードも確認）'}},
-      {ja:'シャッター・鍵・キーボックス（施錠のあとに押す）',en:'Shutter, lock & key box (tap after locking)',vi:'Cửa cuốn, khóa & hộp chìa (bấm sau khi khóa)',
-       d:{ja:'シャッター・鍵を閉めてキーボックスへ（番号は必ずバラバラに）。終えた時刻は日報の「退勤」へ'}} ] }
+      {ja:'シャッター・鍵・キーボックス（出る直前に店内で押す）',en:'Shutter, lock & key box (tap inside, just before leaving)',vi:'Cửa cuốn, khóa & hộp chìa (bấm trong quán, ngay trước khi ra về)',
+       d:{ja:'押したら、シャッター・鍵を閉めてキーボックスへ（番号は必ずバラバラに）。外では押さない。退勤は店の勤怠のやり方で'}} ] }
   ];
   /* アイドルタイム＝昼営業を締めて、夜営業を開ける。本部のシートどおり「クローズ→オープン」の2部構成。 */
   const IDLE_GROUPS = [
@@ -8031,7 +8035,7 @@
           <div class="stat"><div class="n" id="sk_laborauto">—</div><div class="k">${L({ja:'人件費率（自動計算）',en:'Labor % (auto)',vi:'% nhân sự (tự động)'})}</div></div>
         </div>
         ${/* ★2026-11-16 ロスの内容＝これまで長堀橋店の欄にだけあった → 全店に（神田さん「全店舗進めてください」）。欄の id・保存（lossnote）・開き直したときの読み戻し（SK_FIELDS）は同じ。案Bの日報では pbNippouLayout_ が「ロス（捨てた物）」の枠へ移す */''}
-        ${(LOSS_BOX_ON_ || vis[0] === '牛カツ世桜 長堀橋店') ? `<label class="fld"><span>${L({ ja:'ロスの内容（対象・量・原因）', en:'Loss details (item, amount, cause)', vi:'Chi tiết hao hụt (mục, lượng, lý do)' })}</span><textarea id="sk_lossnote" placeholder="${esc(L({ja:'例）⑤キャベツ／外葉300g／仕込みが多かった（1行に1件）',en:'e.g. cabbage / 300g / over-prepped (one per line)',vi:'vd: bắp cải / 300g / sơ chế dư (mỗi dòng 1 mục)'}))}"></textarea></label>` : ''}
+        ${(LOSS_BOX_ON_ && LOSS_NOTE_ALL_) /* ★2026-12-14 神田さん「牛カツ長堀橋も新しい設計に」＝内容の欄は長堀橋店にも出さない（金額だけ） */ ? `<label class="fld"><span>${L({ ja:'ロスの内容（対象・量・原因）', en:'Loss details (item, amount, cause)', vi:'Chi tiết hao hụt (mục, lượng, lý do)' })}</span><textarea id="sk_lossnote" placeholder="${esc(L({ja:'例）⑤キャベツ／外葉300g／仕込みが多かった（1行に1件）',en:'e.g. cabbage / 300g / over-prepped (one per line)',vi:'vd: bắp cải / 300g / sơ chế dư (mỗi dòng 1 mục)'}))}"></textarea></label>` : `<input type="hidden" id="sk_lossnote">` /* ★Codex（12/14）＝欄を出さない間も見えない控えを置く。前に出した内容を読み戻して、出し直しで消さない・行の形の内容もここへ写る */}
         <label class="fld"><span>${L({ ja:'所感（今日の感想）', en:'Notes on the day', vi:'Cảm nhận hôm nay' })}</span><textarea id="sk_memo" placeholder="${L({ja:'客足・ランチ／ディナー・運営面など',en:'traffic, lunch/dinner, operations …',vi:'khách, trưa/tối, vận hành …'})}"></textarea></label>
 
         ${vis[0] !== '牛カツ世桜 長堀橋店' ? '' : `
