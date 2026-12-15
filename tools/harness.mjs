@@ -9474,5 +9474,14 @@ console.log('== 2026-12-12 Codex の採用分＝直す対象が選び直した�
   const tool = fs.readFileSync(new URL('./kz-hash.mjs', import.meta.url), 'utf8'); const fn = (src) => (src.match(/const kzHash_ = [\s\S]*?toString\(36\); \};/) || [''])[0].replace(/\s+/g, ' ');
   ok(fn(code) && fn(code) === fn(tool), '記号を出す道具（tools/kz-hash.mjs）とアプリの記号の作り方が同じ');
 }
+console.log('== 2026-12-16 オープン写真を「送る」1回で、アプリと LINE へ（浅草橋店だけ） ==');
+{
+  const op = (st, tgt) => { run(() => { setLS('staff', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_photo_target', tgt); }); location.hash = '#/app/kyou'; location.hash = '#/app/openphoto'; return registry.app.innerHTML; };
+  ok(/data-topensubmit="1">アプリとLINEへ送る</.test(op('日本鰻世桜 浅草橋店', 'openphoto')), '浅草橋店のオープン写真＝「アプリとLINEへ送る」');
+  ok(/data-topensubmit="1">送る</.test(op('日本鰻世桜 京都祇園店', 'openphoto')) && /data-topensubmit="1">送る</.test(op('寿司世桜 心斎橋店', 'openphoto')) && /data-topensubmit="1">送る</.test(op('日本鰻世桜 浅草橋店', 'nouhin')), 'ほかの店・納品書などほかの写真＝今までどおり「送る」だけ');
+  const i = code.indexOf("postSub(SUB_KINDS.open, store, `${target}|${dk}`"), j = code.indexOf('if (opLineOn_(store, target)) { let fs'); ok(i > 0 && j > i, 'アプリへの提出が先・LINE はあと（配線）');
+  ok(/if \(keepIt\) pendKeep_\(rep\);\s*return fetch/.test(code) && /pendDrop_\(rep\);   \/\/ 返事が来た/.test(code) && /if \(_keeping\.has\(k\)\) \{ 送信中\.add\(k\)/.test(code), '送る前に保留箱へ控え、届いたら外す（配線）');
+  run(() => { localStorage.removeItem('yosakura_theme'); localStorage.removeItem('yosakura_photo_target'); });
+}
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);
