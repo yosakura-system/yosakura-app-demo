@@ -9381,8 +9381,16 @@ console.log('== 2026-12-09 マニュアルの「動画」タブ（社長 OK の�
   ok(!/data-mock="1" style="padding-left:22px"><div class="mt"><span>\$\{L\(\{ ja:'準備中です/.test(code) && /<p class="pb-kempty">\$\{L\(\{ ja:'この項目の動画は準備中です/.test(code), '空のフォルダの行は押しても「この画面は準備中」と出ない（Codex）');
   ok(/if \(manTab_ === 'video'\) return `\$\{tabBar\}/.test(code) && /const fk = 'video:' \+ g\.id;/.test(code) && /g\.v\.length \? L\(\{ ja:`動画\$\{g\.v\.length\}本`/.test(code) && (() => { location.hash = '#/app/manual?tab=video'; const hv = registry.app.innerHTML; location.hash = '#/app/manual'; return /class="on" data-mantab="video"/.test(hv) && (hv.match(/class="pb-kcat" data-mfold="video:/g) || []).length === 4 && (hv.match(/data-mfoldbody="video:[a-z]+" hidden>/g) || []).length === 4 && /この項目の動画は準備中です/.test(hv) && !/class="mrow" data-mfold="video:/.test(hv); })(), '動画タブ＝項目ごとに折りたたみ・本数か「準備中」を出す（12/13 写真つきの項目カード）');
   const m = code.match(/const MANUAL_VIDEOS = \[[\s\S]*?\r?\n  \];/);
-  ok(m && (m[0].match(/\{ id:'/g) || []).length === 4 && /食の制限があるお客様への対応/.test(m[0]) && /アプリの使い方/.test(m[0]) && /ja:'衛生'/.test(m[0]) && /はじめての方へ（7DAYS）/.test(m[0]), 'フォルダは4つ（アプリの使い方・衛生・食の制限があるお客様への対応・はじめての方へ）');
-  ok(m && (m[0].match(/u:'https:\/\/drive\.google\.com\/file\/d\/[\w-]{20,}\/view'/g) || []).length === (m[0].match(/ u:'/g) || []).length && (m[0].match(/ u:'/g) || []).length === 5, '動画の行は全部 Drive のリンクを持つ（いまは5本＝12/13 社長 OK の温度・衛生・気づきを足した）');
+  ok(m && (m[0].match(/\{ id:'/g) || []).length === 5 && /食の制限があるお客様への対応/.test(m[0]) && /アプリの使い方/.test(m[0]) && /ja:'衛生'/.test(m[0]) && /はじめての方へ（7DAYS）/.test(m[0]), 'フォルダは5つ（本部の方へ・アプリの使い方・衛生・食の制限があるお客様への対応・はじめての方へ）');
+  ok(m && (m[0].match(/u:'https:\/\/drive\.google\.com\/file\/d\/[\w-]{20,}\/view'/g) || []).length === (m[0].match(/ u:'/g) || []).length && (m[0].match(/ u:'/g) || []).length === 6, '動画の行は全部 Drive のリンクを持つ（12/16 本部用を足して6本。店に出るのは5本＝12/13 社長 OK の温度・衛生・気づきを足した）');
+}
+console.log('== 2026-12-16 動画「本部の方へ」＝本部IDでログインした人だけ ==');
+{
+  const ID = '1SoGNOpq2N6MdyrOMubW2zH18DIXNMtAj', S = '牛カツ世桜 長堀橋店';
+  const see = (role, store, auth) => { run(() => { setLS(role, store, 'ja'); if (auth) localStorage.setItem('yosakura_auth', JSON.stringify(auth)); }); const o = []; ['#/app/manualtop', '#/app/manual?tab=video'].forEach(u => { location.hash = '#/app/kyou'; location.hash = u; const h = registry.app.innerHTML; o.push(h.includes(ID) && /video:honbu/.test(h), (h.match(/class="pb-kcat" data-mfold="video:/g) || []).length); }); return JSON.stringify(o); };
+  ok(see('hq', 'all') === '[true,5,true,5]', '本部＝入口と動画タブの両方に出る（項目5つ）');
+  ['staff', 'manager', 'owner'].forEach(r => ok(see(r, S) === '[false,4,false,4]', r + '＝「本部の方へ」は出ない（項目4つ・リンクも入っていない）'));
+  ok(/hq = devViewAllowed\(\) \|\| getRole\(\) === 'hq'/.test(code) && /const devViewAllowed = \(\) => \{ const a = getAuth\(\); return !!a && a\.role === 'hq'; \};/.test(code), '本部IDなら「店長・本店」の見え方でも出る（ログインの権限で決める）');
 }
 console.log('== 2026-12-09 お知らせの中のマニュアル（PDF）へのリンク＝「ここを押して開く」・鰻2本の版 ==');
 {
