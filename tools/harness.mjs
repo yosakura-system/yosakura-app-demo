@@ -9503,8 +9503,12 @@ console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報の�
   ok(!/売上|円|¥|[0-9]{4,}/.test(tx), 'まとめに売上などの数字は入らない');
   ok(/id="opLine"/.test(h) && /日報はアプリに出しました。/.test(h) && JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').length === 1, '日報はアプリに残り、画面のいちばん上に箱（やり直せる）');
   h = sk(G); ok(shared.length === 0 && !/id="opLine"/.test(h), 'ほかの店の日報＝今までどおり（共有は開かない）');
-  ok(/const LINE_PHOTO_TARGETS_ = \['openphoto', 'ichishoku'\]/.test(code) && /_opLine = \{ store, where: 'photo', files: fs, text: '', st: '' \}/.test(code), '写真＝オープン写真と1食目の写真（写真だけを渡す＝今までの動きのまま）');
-  ok(/_keepNext = !!skLine;\s*postReport\(\{ kind:'soukatsu'/.test(code) && /if \(skLine\) opLineShare_\(\);/.test(code), '日報＝提出が先・LINE はあと・保留箱へ先に控える（配線）');
+  ok(/const LINE_PHOTO_TARGETS_ = \['openphoto', 'ichishoku'\]/.test(code) && /lineSet_\(\{ store, where: 'photo', files: fs, text: '', st: '' \}\); if \(!_keepFail\) opLineShare_\(\)/.test(code), '写真＝オープン写真と1食目の写真（写真だけを渡す＝今までの動きのまま）');
+  ok(/_keepNext = !!skLine;\s*postReport\(\{ kind:'soukatsu'/.test(code) && /if \(skLine && !_keepFail\) opLineShare_\(\);/.test(code), '日報＝提出が先・LINE はあと・保留箱へ先に控える（配線）');
+  ok(/_keepNext = kzLine;[^\n]*\n\s*postReport\(\{ kind:'kizuki'/.test(code), '気づきも、LINE に移る前に保留箱へ控える（Codex 12/17）');
+  ok(/const lineLive_ = \(o\) => !!o && o\.sig === lineSig_\(\) && lineOn_\(o\.store, o\.where\)/.test(code) && /if \(!lineLive_\(o\)\) \{ _opLine = null; render\(true\); return; \}/.test(code), '店・役割を切り替えたら、前の店の中身は出さない・送らない（Codex 12/17）');
+  ok(/if \(savePending_\(q\)\) \{ _keeping\.add\(repKey_\(rep\)\); return; \} \} catch \(e\) \{\} _keepFail = true;/.test(code), '控えを置けなかったとき（端末がいっぱい）は、共有を自動では開かない（Codex 12/17）');
+  ok(/!\(it\.prev \? isHoliday\(store, dk\) : it\.holiday\)/.test(code), 'まとめの休みの判定は、その日の分で見る（Codex 12/17）');
   delete navigator.share;
   run(() => { localStorage.removeItem('yosakura_theme'); });
 }
