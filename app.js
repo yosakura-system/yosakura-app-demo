@@ -6543,10 +6543,13 @@
     // （12/10 食物アレルギー・緊急のときは「見る・注文する」のタイルへ移した）★2026-10-22 ホームのカードと同じ＝自店の業態の表が1回で開く（それまでは本部ドライブのフォルダ＝店の端末では開けなかった）
     /* ★2026-12-12 神田さん「よく使う項目も不要。入口が何か所もあったらややこしい」＝衛生のきまり・仕事の手順の2つのカードは外した（同じ資料は下の「全部の資料」の 05・07 から開く） */
     const common = MANUAL_CATALOG.filter(m => m.gyotai === 'all' && !m.gyOnly && manualVisibleRole(m, role));
-    const grid = `<div class="pb-mgrid">${common.map(m => `<button type="button" data-open="manual?cat=${esc(m.gid || '')}">${esc(L(m.t))}<small>${L({ ja:'ドライブの資料を開く', en:'Open Drive documents', vi:'Mở tài liệu Drive' })}</small></button>`).join('')}<button type="button" data-open="gyotaiman">${L({ ja:'業態別（レシピ・早見表）', en:'By business type', vi:'Theo loại hình' })}<small>${L({ ja:'自店の業態', en:'Your store’s type', vi:'Loại hình của bạn' })}</small></button></div>`;
+    /* ★2026-12-18 神田さん「最初のワンタップは不要。数タップしないとたどりつかないページはいらない」＝分類の格子（押すと同じ分類の一覧の画面へ移るだけ）をやめ、
+       分類の一覧をこの画面にそのまま並べる（押すと、その場で中の資料が開く）。map に manualRow をそのまま渡さない（第2引数が業態の指定として効く）。 */
+    const grid = `<div class="card" style="padding:2px 0">${common.map(m => manualRow(m)).join('')}</div>
+      <div class="mrow" data-go="/app/gyotaiman" style="margin-top:10px"><div class="mi">${svg('food')}</div><div class="mt"><b>${L({ ja:'業態別マニュアル・レシピ', en:'By business type', vi:'Theo loại hình' })}</b><span>${L({ ja:'鰻・寿司・牛カツ・和牛・日本料理', en:'Eel / Sushi / Gyukatsu / Wagyu / Washoku', vi:'Lươn / Sushi / Gyukatsu / Wagyu / Washoku' })}</span></div><span class="chev">${svg('chev')}</span></div>`;
     /* ★2026-12-12 神田さん「動画はマニュアルの中に」→ 12/13「動画マニュアルも毎日の仕事のような感じで」＝赤い1枚のカード（動画タブへ飛ぶ）はやめ、1枚マニュアルと同じ形でここに並べる（項目を押すと、その場で動画が出る） */
     return `${manualVideoHtml_()}${manualVideoNote_()}${kantanSection_(role)}
-      <div class="pb-sec"><h2>${L({ ja:'全部の資料', en:'All documents', vi:'Tất cả tài liệu' })}</h2><small>${L({ ja:'本部の目次のまま ・ 上に無いときはここから', en:'HQ index as is', vi:'Theo mục lục HQ' })}</small></div>${grid}
+      <div class="pb-sec"><h2>${L({ ja:'全部の資料', en:'All documents', vi:'Tất cả tài liệu' })}</h2><small>${L({ ja:'本部の目次のまま ・ 押すと中の資料が開きます', en:'HQ index. Tap to open', vi:'Theo mục lục HQ. Chạm để mở' })}</small></div>${driveNoteOn_() ? `<p class="hint" style="display:block;margin:0 0 10px">${L(DRIVE_IPAD_HINT)}</p>` : ''}${grid}
       <p class="pb-note">${L({ ja:'マニュアルは整備できたものから差し替わります。変わったときは「本部から」のお知らせで届きます。', en:'Manuals are replaced as they are ready; changes arrive via HQ notices.', vi:'Cẩm nang sẽ được thay dần; thay đổi sẽ báo qua thông báo HQ.' })}</p>`;
   };
   APP_VIEWS.allergy = () => {

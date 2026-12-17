@@ -7074,12 +7074,12 @@ console.log('== 2026-10-22 神田さん「B案の見る・注文すると同じ�
   seedM('manager', '寿司世桜 心斎橋店'); location.hash = '#/app/recipes'; h = registry.app.innerHTML;
   ok(/この業態のレシピはまだ整備中です/.test(h) && /<h2>ほかの業態<\/h2>/.test(h), '文書の無い業態（寿司）＝「整備中」と出し、ほかの業態は見える');
   seedM(); location.hash = '#/app/manualtop'; h = registry.app.innerHTML;
-  ok(/<div class="pb-ttl">マニュアル<\/div>/.test(h) && !/class="pb-use/.test(h) && !/<h2>よく使う<\/h2>/.test(h) && !/食物アレルギー/.test(h) && !/data-open="emergency"/.test(h) && !/data-open="manual\?cat=hygiene"><img/.test(h) && /data-open="manual\?cat=hygiene"/.test(h) && /data-open="manual\?cat=storeops"/.test(h), '12/12 神田さん＝「よく使う」の2つのカードは外した（入口を増やさない）。衛生・仕事の手順は下の「全部の資料」から開く。アレルギーと緊急は「見る・注文する」のタイル（12/10）');
+  ok(/<div class="pb-ttl">マニュアル<\/div>/.test(h) && !/class="pb-use/.test(h) && !/<h2>よく使う<\/h2>/.test(h) && !/食物アレルギー/.test(h) && !/data-open="emergency"/.test(h) && !/data-open="manual\?cat=hygiene"><img/.test(h) && /data-mfold="hygiene"/.test(h) && /data-mfold="storeops"/.test(h), '12/12 神田さん＝「よく使う」の2つのカードは外した（入口を増やさない）。衛生・仕事の手順は下の「全部の資料」から開く。アレルギーと緊急は「見る・注文する」のタイル（12/10）');
   location.hash = '#/home?tab=miru'; h = registry.app.innerHTML;
   ok(/class="pb-tile" data-openurl="https:\/\/yosakura-system\.github\.io\/yosakura-app-preview\/manual\/allergy_gyukatsu\.pdf">[\s\S]{0,60000}?<b>食物アレルギー<\/b><small>押すと、この店の表<\/small>/.test(h) && /class="pb-tile" data-open="emergency"/.test(h) && !/pb-strip--em/.test(h) && !/docs\.google\.com\/spreadsheets\/d\/abc/.test(h) && !/drive\.google\.com\/drive\/folders/.test(h), 'アレルギー＝見る・注文するのタイルから、自店の業態（牛カツ）の同梱PDFが1回で開く。緊急もタイル（下の帯は外した・12/10）');
   location.hash = '#/app/manualtop'; h = registry.app.innerHTML;
   ok(/1枚マニュアル（かんたん版）/.test(h) && /月末棚卸</.test(h) && !/総括表に入力/.test(h), 'マニュアルの中に1枚マニュアル（かんたん版）＝月末棚卸は1本（10/22 総括表に入力する版は無い）');
-  ok(/<h2>全部の資料<\/h2>/.test(h) && /class="pb-mgrid"/.test(h) && /data-open="manual\?cat=service"/.test(h) && /data-open="gyotaiman"/.test(h), '全部の資料＝本部の目次の分類を格子で（押すとその分類を開いた目次へ）');
+  ok(/<h2>全部の資料<\/h2>/.test(h) && !/class="pb-mgrid"/.test(h) && !/data-open="manual\?cat=/.test(h) && /data-mfold="service"/.test(h) && /data-mfoldbody="service" hidden/.test(h) && /data-go="\/app\/gyotaiman"/.test(h), '12/18 神田さん＝全部の資料は、分類の一覧をこの画面にそのまま（格子から別の画面へ移る1タップを無くした・押すとその場で開く）');
   location.hash = '#/app/manual?cat=hygiene'; h = registry.app.innerHTML;
   ok(/data-mfoldbody="hygiene">/.test(h) && /data-mfoldbody="service" hidden/.test(h), '目次＝?cat の分類だけ開いた状態・ほかは畳んだまま');
   location.hash = '#/app/ordertop'; h = registry.app.innerHTML;
