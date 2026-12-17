@@ -9505,13 +9505,22 @@ console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報の�
   ok(/id="opLine"/.test(h) && /日報はアプリに出しました。/.test(h) && JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').length === 1, '日報はアプリに残り、画面のいちばん上に箱（やり直せる）');
   h = sk(G); ok(shared.length === 1 && /^【[^】]*祇園[^】]*】/.test((shared[0] && shared[0].text) || '') && /id="opLine"/.test(h), '★12/17 全店＝祇園店の日報でも共有が開く（店の名前はその店）');
   ok(/const LINE_ALL_ = \['photo', 'day', 'kizuki'\], LINE_STORES_ = \{\};/.test(code) && /\(LINE_STORES_\[store\] \|\| LINE_ALL_\)\.includes\(what\)/.test(code), '全店が対象・店ごとに絞るときだけ LINE_STORES_ に書く');
-  ok(/const LINE_PHOTO_TARGETS_ = \['openphoto', 'ichishoku'\]/.test(code) && /lineSet_\(\{ store, where: 'photo', files: fs, text: '', st: '' \}\); if \(!_keepFail\) opLineShare_\(\)/.test(code), '写真＝オープン写真と1食目の写真（写真だけを渡す＝今までの動きのまま）');
+  ok(/const LINE_PHOTO_TARGETS_ = \['openphoto', 'ichishoku'\]/.test(code) && /lineSet_\(\{ store, where: 'photo', files: fs, text: linePhotoText_\(store, tm, dk, lineMemo\), st: '' \}\); if \(!_keepFail\) opLineShare_\(\)/.test(code), '写真＝オープン写真と1食目の写真（ひとことが無ければ写真だけを渡す）');
   ok(/_keepNext = !!skLine;\s*postReport\(\{ kind:'soukatsu'/.test(code) && /if \(skLine && !_keepFail\) opLineShare_\(\);/.test(code), '日報＝提出が先・LINE はあと・保留箱へ先に控える（配線）');
   ok(/_keepNext = kzLine;[^\n]*\n\s*postReport\(\{ kind:'kizuki'/.test(code), '気づきも、LINE に移る前に保留箱へ控える（Codex 12/17）');
   ok(/const lineLive_ = \(o\) => !!o && o\.sig === lineSig_\(\) && lineOn_\(o\.store, o\.where\)/.test(code) && /if \(!lineLive_\(o\)\) \{ _opLine = null; render\(true\); return; \}/.test(code), '店・役割を切り替えたら、前の店の中身は出さない・送らない（Codex 12/17）');
   ok(/if \(savePending_\(q\)\) \{ _keeping\.add\(repKey_\(rep\)\); return; \} \} catch \(e\) \{\} _keepFail = true;/.test(code), '控えを置けなかったとき（端末がいっぱい）は、共有を自動では開かない（Codex 12/17）');
   ok(/!\(it\.prev \? isHoliday\(store, dk\) : it\.holiday\)/.test(code), 'まとめの休みの判定は、その日の分で見る（Codex 12/17）');
   ok(/if \(i > 0 && !getPending_\(\)\.some\(x => repKey_\(x\) === k\)\) \{ 済み\+\+; continue; \}/.test(code), '送り直しの途中で届いた分は、送り直さない（Codex 12/17 2回目）');
+  /* ★12/17 神田さん「コメントつけて送信できるように」＝写真に添えるひとこと */
+  { const op2 = (st, tgt, role) => { run(() => { setLS(role || 'staff', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_photo_target', tgt); }); location.hash = '#/app/kyou'; location.hash = '#/app/openphoto'; return registry.app.innerHTML; };
+    const hN = op2('手巻き寿司世桜 難波店', 'openphoto');
+    ok(/<textarea id="op_line_memo"[^>]*maxlength="300"/.test(hN) && /LINE に添えるひとこと（書かなくても送れます）/.test(hN) && hN.indexOf('id="op_line_memo"') < hN.indexOf('data-topensubmit="1"'), 'オープン写真の「送る」の上に、LINE に添えるひとことの欄がある');
+    ok(!/id="op_line_memo"/.test(op2('手巻き寿司世桜 難波店', 'nouhin')) && !/id="op_line_memo"/.test(op2('手巻き寿司世桜 難波店', 'openphoto', 'hq')), '納品書・本部の役割には、ひとことの欄を出さない');
+    ok(/const linePhotoText_ = \(store, tm, dk, memo\) => memo \? `【\$\{storeShort\(store\)\}】/.test(code) && /: '';\n\s*const lineKzText_/.test(code.replace(/\r\n/g, '\n')), 'ひとことを書いたときだけ、店名・提出物・日付の1行を付ける（書かなければ写真だけ）');
+    ok(/text: linePhotoText_\(store, tm, dk, lineMemo\)/.test(code) && code.indexOf("getElementById('op_line_memo')") < code.indexOf('postSub(SUB_KINDS.open, store, `${target}|${dk}`') && code.indexOf("getElementById('op_line_memo')") > 0, 'ひとことは、提出の前に読んで LINE へ渡す（配線）');
+    ok(/if \(st === 'ng' && o\.where === 'photo' && o\.files\.length && o\.text\) o\.text = '';/.test(code), '写真と文の両方を渡せなかったら、次は写真だけで送る');
+    ok(!/postSub\(SUB_KINDS\.open, store, `\$\{target\}\|\$\{dk\}`, \{[^}]*memo/.test(code), 'ひとことはアプリの提出には入れない（LINE だけ）'); }
   delete navigator.share;
   run(() => { localStorage.removeItem('yosakura_theme'); });
 }
