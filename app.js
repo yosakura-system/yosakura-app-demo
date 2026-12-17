@@ -12566,8 +12566,7 @@
         const target = getPhotoTarget();
         const tm = getMasters().find(x => x.id === target);
         _keepNext = opLineOn_(store, target);   // このあと LINE に移る＝送信の途中でアプリが閉じられても消えないよう、先に保留箱へ
-        postSub(SUB_KINDS.open, store, `${target}|${dk}`, { by: submitterLabel(), role: getRole() }, photos);
-        _keepNext = false;
+        try { postSub(SUB_KINDS.open, store, `${target}|${dk}`, { by: submitterLabel(), role: getRole() }, photos); } finally { _keepNext = false; }
         pushAudit('open_submit', store);
         toast(`${L(tm && tm.name || {ja:'オープン写真',en:'Opening photo',vi:'Ảnh mở cửa'})}${L({ja:'を提出しました。ありがとうございます！',en:' submitted. Thank you!',vi:' đã gửi. Cảm ơn!'})}`);
         if (opLineOn_(store, target)) { let fs = []; try { fs = opLineFiles_(photos, dk); } catch (e) {} if (fs.length) { lineSet_({ store, where: 'photo', files: fs, text: '', st: '' }); if (!_keepFail) opLineShare_(); render(true); return; } }   // 提出は済んでいる＝続けて共有の画面を開く
@@ -16196,6 +16195,7 @@
       // すでにサーバーにある＝送り直さない（重複を作らない）
       if (alreadySent_(q[i])) { 済み++; continue; }
       const k = repKey_(q[i]); if (_keeping.has(k)) { 送信中.add(k); 残り.push(q[i]); continue; }
+      if (i > 0 && !getPending_().some(x => repKey_(x) === k)) { 済み++; continue; }   // ★Codex（12/17）＝前の分を送り直している間に、元の送信が届いて控えが外れた＝送り直さない
       try {
         // ★トークンは「送る時点のもの」を付ける＝ログインし直したあとの再送でも通る
         const res = await fetch(getApiUrl(), { method: 'POST', body: JSON.stringify(Object.assign({ token: authToken() }, q[i])) });

@@ -3055,7 +3055,7 @@ console.log('== 電波が無いときの提出を、黙って失わない（2026
      '保留したことを、その場で3言語で伝える（「提出しました」のまま黙らない）');
   ok(/await flushPending_\(\);[\s\S]{0,300}const res = await apiGet_\(\{ action: 'list' \}\)/.test(code),
      '★同期は「読む前に、保留分を必ず送る」＝送る前に読むと未達の提出が消える（トークン付き）');
-  ok(/for \(let i = 0; i < q\.length; i\+\+\) \{[\s\S]{0,300}await fetch\(getApiUrl\(\), \{ method: 'POST', body: JSON\.stringify\(Object\.assign\(\{ token: authToken\(\) \}, q\[i\]\)\)/.test(code),
+  ok(/for \(let i = 0; i < q\.length; i\+\+\) \{[\s\S]{0,600}await fetch\(getApiUrl\(\), \{ method: 'POST', body: JSON\.stringify\(Object\.assign\(\{ token: authToken\(\) \}, q\[i\]\)\)/.test(code),
      '保留分は1件ずつ・送る時点のトークンを付けて送る（ログインし直し後の再送でも通る）');
   ok(/件）を送信しました/.test(code), '再送できたことも伝える（何が起きたか追える）');
 
@@ -9511,6 +9511,7 @@ console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報の�
   ok(/const lineLive_ = \(o\) => !!o && o\.sig === lineSig_\(\) && lineOn_\(o\.store, o\.where\)/.test(code) && /if \(!lineLive_\(o\)\) \{ _opLine = null; render\(true\); return; \}/.test(code), '店・役割を切り替えたら、前の店の中身は出さない・送らない（Codex 12/17）');
   ok(/if \(savePending_\(q\)\) \{ _keeping\.add\(repKey_\(rep\)\); return; \} \} catch \(e\) \{\} _keepFail = true;/.test(code), '控えを置けなかったとき（端末がいっぱい）は、共有を自動では開かない（Codex 12/17）');
   ok(/!\(it\.prev \? isHoliday\(store, dk\) : it\.holiday\)/.test(code), 'まとめの休みの判定は、その日の分で見る（Codex 12/17）');
+  ok(/if \(i > 0 && !getPending_\(\)\.some\(x => repKey_\(x\) === k\)\) \{ 済み\+\+; continue; \}/.test(code), '送り直しの途中で届いた分は、送り直さない（Codex 12/17 2回目）');
   delete navigator.share;
   run(() => { localStorage.removeItem('yosakura_theme'); });
 }
