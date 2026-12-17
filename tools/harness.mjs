@@ -9478,7 +9478,7 @@ console.log('== 2026-12-16 オープン写真を「送る」1回で、アプリ�
 {
   const op = (st, tgt) => { run(() => { setLS('staff', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_photo_target', tgt); }); location.hash = '#/app/kyou'; location.hash = '#/app/openphoto'; return registry.app.innerHTML; };
   ok(/data-topensubmit="1">アプリとLINEへ送る</.test(op('日本鰻世桜 浅草橋店', 'openphoto')), '浅草橋店のオープン写真＝「アプリとLINEへ送る」');
-  ok(/data-topensubmit="1">送る</.test(op('日本鰻世桜 京都祇園店', 'openphoto')) && /data-topensubmit="1">送る</.test(op('寿司世桜 心斎橋店', 'openphoto')) && /data-topensubmit="1">送る</.test(op('日本鰻世桜 浅草橋店', 'nouhin')), 'ほかの店・納品書などほかの写真＝今までどおり「送る」だけ');
+  ok(/data-topensubmit="1">アプリとLINEへ送る</.test(op('日本鰻世桜 京都祇園店', 'openphoto')) && /data-topensubmit="1">アプリとLINEへ送る</.test(op('寿司世桜 心斎橋店', 'openphoto')) && /data-topensubmit="1">送る</.test(op('日本鰻世桜 浅草橋店', 'nouhin')), '★12/17 全店＝ほかの店のオープン写真も「アプリとLINEへ送る」・納品書などほかの写真は今までどおり「送る」だけ');
   const i = code.indexOf("postSub(SUB_KINDS.open, store, `${target}|${dk}`"), j = code.indexOf('if (opLineOn_(store, target)) { let fs'); ok(i > 0 && j > i, 'アプリへの提出が先・LINE はあと（配線）');
   ok(/if \(keepIt\) pendKeep_\(rep\);\s*return fetch/.test(code) && /pendDrop_\(rep\);   \/\/ 返事が来た/.test(code) && /if \(_keeping\.has\(k\)\) \{ 送信中\.add\(k\)/.test(code), '送る前に保留箱へ控え、届いたら外す（配線）');
   run(() => { localStorage.removeItem('yosakura_theme'); localStorage.removeItem('yosakura_photo_target'); });
@@ -9493,7 +9493,8 @@ console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報の�
   ok(shared.length === 0, '気づきは、共有の画面を自動では開かない（送るかは本人が決める）');
   ok(JSON.parse(localStorage.getItem('yosakura_demo_kizuki') || '[]').length === 1, '気づきは今までどおりアプリに残る');
   ok(/id="opLine"/.test(kz(SH, '英語のメニューを先にお出しした')), '心斎橋店の気づきにも箱が出る');
-  ok(!/id="opLine"/.test(kz(G, '英語のメニューを先にお出しした')), 'ほかの店の気づき＝今までどおり（箱は出ない）');
+  ok(/id="opLine"/.test(kz(G, '英語のメニューを先にお出しした')) && /【[^】]*祇園[^】]*】気づき/.test(registry.app.innerHTML), '★12/17 全店＝祇園店の気づきにも箱（店の名前はその店）');
+  { run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); }); location.hash = '#/app/kyou'; location.hash = '#/app/kizuki'; const e = doc.getElementById('kz_store'); if (e) { e.value = A; doc.getElementById('kz_note').value = '本部から'; doc.getElementById('submitKz').onclick(); } ok(!/id="opLine"/.test(registry.app.innerHTML), '本部の見え方では箱を出さない'); }
   /* 日報（浅草橋店）＝出すと、きょうのまとめを LINE へ */
   const sk = (st) => { shared.length = 0; run(() => { setLS('manager', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.removeItem('yosakura_demo_soukatsu'); }); location.hash = '#/app/kyou'; location.hash = '#/app/soukatsu?tab=input';
     const se = doc.getElementById('sk_store'); if (se) se.value = st; doc.getElementById('sk_date').value = new Date(Date.now() - 5 * 36e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' }); skTipFill_(doc); doc.getElementById('submitSk').onclick(); return registry.app.innerHTML; };
@@ -9502,7 +9503,8 @@ console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報の�
   ok(/\n✓ [^\n]*日報/.test(tx) && /\n－ [^\n]+（まだ）/.test(tx), 'まとめ＝出した物は ✓・まだの物は「（まだ）」（日報は ✓）');
   ok(!/売上|円|¥|[0-9]{4,}/.test(tx), 'まとめに売上などの数字は入らない');
   ok(/id="opLine"/.test(h) && /日報はアプリに出しました。/.test(h) && JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').length === 1, '日報はアプリに残り、画面のいちばん上に箱（やり直せる）');
-  h = sk(G); ok(shared.length === 0 && !/id="opLine"/.test(h), 'ほかの店の日報＝今までどおり（共有は開かない）');
+  h = sk(G); ok(shared.length === 1 && /^【[^】]*祇園[^】]*】/.test((shared[0] && shared[0].text) || '') && /id="opLine"/.test(h), '★12/17 全店＝祇園店の日報でも共有が開く（店の名前はその店）');
+  ok(/const LINE_ALL_ = \['photo', 'day', 'kizuki'\], LINE_STORES_ = \{\};/.test(code) && /\(LINE_STORES_\[store\] \|\| LINE_ALL_\)\.includes\(what\)/.test(code), '全店が対象・店ごとに絞るときだけ LINE_STORES_ に書く');
   ok(/const LINE_PHOTO_TARGETS_ = \['openphoto', 'ichishoku'\]/.test(code) && /lineSet_\(\{ store, where: 'photo', files: fs, text: '', st: '' \}\); if \(!_keepFail\) opLineShare_\(\)/.test(code), '写真＝オープン写真と1食目の写真（写真だけを渡す＝今までの動きのまま）');
   ok(/_keepNext = !!skLine;\s*postReport\(\{ kind:'soukatsu'/.test(code) && /if \(skLine && !_keepFail\) opLineShare_\(\);/.test(code), '日報＝提出が先・LINE はあと・保留箱へ先に控える（配線）');
   ok(/_keepNext = kzLine;[^\n]*\n\s*postReport\(\{ kind:'kizuki'/.test(code), '気づきも、LINE に移る前に保留箱へ控える（Codex 12/17）');

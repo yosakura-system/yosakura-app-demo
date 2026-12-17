@@ -11586,11 +11586,12 @@
      「送る」1回で、①今までどおりアプリへ提出 ②そのまま共有の画面を開く（LINE とオープンチャットは人が選ぶ。自動では送れない）。
      iOS は押した直後しか共有を開けない＝写真は待たずにその場でファイルにする。提出が先＝LINE をやめてもアプリの提出は残る。出す店は LINE_PHOTO_STORES_ に足す */
   /* ★2026-12-17 神田さん「アプリと LINE を連携して、色々を自分達のグループ LINE に転送できるように」＝「LINEへ送る」を共通の部品にした。
-     どの店が・何を送るかは LINE_STORES_（photo＝オープン写真・1食目の写真／day＝日報のあとの「きょうのまとめ」／kizuki＝気づき）。
+     送る物＝photo（オープン写真・1食目の写真）／day（日報のあとの「きょうのまとめ」）／kizuki（気づき）。
+     ★同日 神田さん「浅草橋店だけでなく全店舗で」＝全店が3つとも対象。店ごとに絞るときだけ LINE_STORES_ に書く（例：'店名': ['photo']・[] で出さない）。
      アプリへの提出が先＝LINE をやめてもアプリの提出は残る。送り先（グループ・オープンチャット）は人が選ぶ。売上などの数字は LINE へ出さない */
-  const LINE_STORES_ = { '日本鰻世桜 浅草橋店': ['photo', 'day', 'kizuki'], '寿司世桜 心斎橋店': ['kizuki'] };
+  const LINE_ALL_ = ['photo', 'day', 'kizuki'], LINE_STORES_ = {};
   const LINE_PHOTO_TARGETS_ = ['openphoto', 'ichishoku'];
-  const lineOn_ = (store, what) => (LINE_STORES_[store] || []).includes(what) && getRole() !== 'hq' && isPb() && !isReadOnly_();
+  const lineOn_ = (store, what) => !!store && (LINE_STORES_[store] || LINE_ALL_).includes(what) && getRole() !== 'hq' && isPb() && !isReadOnly_();
   const opLineOn_ = (store, target) => LINE_PHOTO_TARGETS_.includes(target) && lineOn_(store, 'photo');
   const opOut_ = () => inDevView() ? L({ ja:'確認用の表示です（アプリには出していません）。', en:'Preview (not submitted).', vi:'Chế độ xem thử (chưa nộp).' }) : L({ ja:'アプリには出しました。', en:'Submitted.', vi:'Đã nộp.' });
   /* ★Codex（12/17）＝出したあとで店・役割を切り替えたら、前の店の中身を出さない・送らない（日報の店舗の切替はハッシュが変わらない） */
