@@ -3148,7 +3148,7 @@
     const a = appById(id);
     if (!a || appHidden(a)) return viewHome('home'); // 初期リリースで外した機能は開かない（タスクは神田さんのIDだけ例外）
     if (!canOpen(a, getRole())) { toast(L({ ja:'この機能を開く権限がありません', en:'You do not have permission for this', vi:'Bạn không có quyền mở mục này' })); return viewHome('home'); }
-    const body = APP_VIEWS[id] ? APP_VIEWS[id](a) : mockGeneric(a);
+    const body = lineBoxTop_(id) + (APP_VIEWS[id] ? APP_VIEWS[id](a) : mockGeneric(a));   // ★2026-12-17 LINEへ送る（日報・気づきを出した直後だけ）
     if (isPb() && a.group !== 'hq') return shell(pbAppFrame_(id, a, body), pbAppTab_(a));   // ★2026-10-22 本部の見え方でも案Bの枠（旧デザインの見出しを出さない）   // ★2026-10-20 案Bの見本の型（戻る1つ・明朝の題・1行の説明・下に経過時間）
     const inner = `
       <main class="screen">
@@ -11585,23 +11585,51 @@
   /* ★2026-12-16 神田さん「オープン写真をアプリで撮って送ったタイミングで、同時に LINE にも送る簡単な仕組みで」（浅草橋店＝全員がオープンチャットを見ている）。
      「送る」1回で、①今までどおりアプリへ提出 ②そのまま共有の画面を開く（LINE とオープンチャットは人が選ぶ。自動では送れない）。
      iOS は押した直後しか共有を開けない＝写真は待たずにその場でファイルにする。提出が先＝LINE をやめてもアプリの提出は残る。出す店は LINE_PHOTO_STORES_ に足す */
-  const LINE_PHOTO_STORES_ = ['日本鰻世桜 浅草橋店'];
-  const opLineOn_ = (store, target) => target === 'openphoto' && LINE_PHOTO_STORES_.includes(store) && getRole() !== 'hq' && isPb() && !isReadOnly_();
+  /* ★2026-12-17 神田さん「アプリと LINE を連携して、色々を自分達のグループ LINE に転送できるように」＝「LINEへ送る」を共通の部品にした。
+     どの店が・何を送るかは LINE_STORES_（photo＝オープン写真・1食目の写真／day＝日報のあとの「きょうのまとめ」／kizuki＝気づき）。
+     アプリへの提出が先＝LINE をやめてもアプリの提出は残る。送り先（グループ・オープンチャット）は人が選ぶ。売上などの数字は LINE へ出さない */
+  const LINE_STORES_ = { '日本鰻世桜 浅草橋店': ['photo', 'day', 'kizuki'], '寿司世桜 心斎橋店': ['kizuki'] };
+  const LINE_PHOTO_TARGETS_ = ['openphoto', 'ichishoku'];
+  const lineOn_ = (store, what) => (LINE_STORES_[store] || []).includes(what) && getRole() !== 'hq' && isPb() && !isReadOnly_();
+  const opLineOn_ = (store, target) => LINE_PHOTO_TARGETS_.includes(target) && lineOn_(store, 'photo');
   const opOut_ = () => inDevView() ? L({ ja:'確認用の表示です（アプリには出していません）。', en:'Preview (not submitted).', vi:'Chế độ xem thử (chưa nộp).' }) : L({ ja:'アプリには出しました。', en:'Submitted.', vi:'Đã nộp.' });
-  let _opLine = null;   // 出した直後の写真（この画面にいる間だけ）＝LINE をやめたとき、撮り直さずにもう一度送れる
+  let _opLine = null;   // 出した直後の中身（この画面にいる間だけ）＝{ store, where:'photo'|'day'|'kizuki', files, text, st }。LINE をやめたとき、入れ直さずにもう一度送れる
   const opLineFiles_ = (photos, dk) => photos.map(p => photoSrc_(p)).filter(isDataUrl).map((d, i) => new File([svDataUrlBytes_(d)], `open_${dk}_${i + 1}.jpg`, { type: 'image/jpeg' }));
+  /* 送る中身＝写真と文。両方は渡せない端末では、写真の提出は写真を、まとめ・気づきは文を残す */
+  const lineData_ = (o) => { const f = o.files && o.files.length ? o.files : null, t = o.text || '';
+    const can = (d) => { try { return !navigator.canShare || navigator.canShare(d); } catch (e) { return false; } };
+    if (f && t && can({ files: f, text: t })) return { files: f, text: t };
+    if (f && (o.where === 'photo' || !t)) return can({ files: f }) ? { files: f } : null;
+    return t ? { text: t } : null; };
   function opLineShare_() {
-    const o = _opLine; if (!o || !o.files.length) return;
-    const end = (st) => { if (_opLine !== o) return; if (st === 'sent') { _opLine = null; go('/app/kyou'); return; } o.st = st; render(true); };
-    try { if (navigator.share && (!navigator.canShare || navigator.canShare({ files: o.files }))) { navigator.share({ files: o.files }).then(() => end('sent'), (err) => end(err && err.name === 'AbortError' ? 'cancel' : 'ng')); return; } } catch (e) {}
+    const o = _opLine; if (!o) return; const data = lineData_(o);
+    const end = (st) => { if (_opLine !== o) return; if (st === 'sent') { _opLine = null; if (o.where === 'photo') { go('/app/kyou'); return; } render(true); return; } o.st = st; render(o.where === 'photo'); };
+    try { if (data && navigator.share) { navigator.share(data).then(() => end('sent'), (err) => end(err && err.name === 'AbortError' ? 'cancel' : 'ng')); return; } } catch (e) {}
     end('ng');
   }
-  const opLineBox_ = (store, target) => { const o = _opLine; if (!o || o.store !== store || !opLineOn_(store, target)) return '';
-    const tx = o.st === 'ng' ? opOut_() + L({ ja:'この端末では LINE へ送る画面を開けませんでした。', en:' This device could not open the share screen.', vi:' Thiết bị này không mở được màn hình chia sẻ.' })
-      : o.st === 'cancel' ? opOut_() + L({ ja:'LINE にはまだ送っていません。', en:' Not sent to LINE yet.', vi:' Chưa gửi LINE.' })
-      : opOut_() + L({ ja:'LINE を選び、お店のオープンチャットへ送ってください。', en:' Choose LINE, then your store chat.', vi:' Chọn LINE rồi chọn nhóm của cửa hàng.' });
-    return `<div class="svready" id="opLine"><div class="svready-t">${esc(tx)}</div><button type="button" class="btn-primary" data-opline="share" style="width:100%;margin-bottom:8px">${esc(L({ ja:'LINEへ送る', en:'Send to LINE', vi:'Gửi LINE' }))}</button><button type="button" class="mini" data-opline="home" style="width:100%">${esc(L({ ja:'きょうやることへ', en:'Back to Today', vi:'Về Hôm nay' }))}</button></div>`; };
-  try { document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-opline]') : null; if (!b) return; e.preventDefault(); if (b.dataset.opline === 'home') { _opLine = null; go('/app/kyou'); } else opLineShare_(); });
+  const lineBoxHTML_ = (o) => { const photo = o.where === 'photo';
+    const out = photo || inDevView() ? opOut_() : o.where === 'day' ? L({ ja:'日報はアプリに出しました。', en:'Daily report submitted.', vi:'Đã nộp báo cáo.' }) : L({ ja:'気づきはアプリに出しました。', en:'Insight submitted.', vi:'Đã gửi ghi nhận.' });
+    const tx = o.st === 'ng' ? out + L({ ja:'この端末では LINE へ送る画面を開けませんでした。', en:' This device could not open the share screen.', vi:' Thiết bị này không mở được màn hình chia sẻ.' })
+      : o.st === 'cancel' ? out + L({ ja:'LINE にはまだ送っていません。', en:' Not sent to LINE yet.', vi:' Chưa gửi LINE.' })
+      : photo ? out + L({ ja:'LINE を選び、お店のグループへ送ってください。', en:' Choose LINE, then your store chat.', vi:' Chọn LINE rồi chọn nhóm của cửa hàng.' })
+      : o.where === 'day' ? out + L({ ja:'「きょうのまとめ」を、お店の LINE へ送れます。', en:' You can send today’s summary to your store chat.', vi:' Có thể gửi tổng kết hôm nay vào nhóm LINE.' })
+      : out + L({ ja:'お店の LINE にも送れます。', en:' You can also send it to your store chat.', vi:' Có thể gửi vào nhóm LINE của cửa hàng.' });
+    const pv = !photo && o.text ? `<div class="hint" style="display:block;white-space:pre-wrap;background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin-bottom:8px;text-align:left">${esc(o.text)}</div>` : '';
+    return `<div class="svready" id="opLine"><div class="svready-t">${esc(tx)}</div>${pv}<button type="button" class="btn-primary" data-opline="share" style="width:100%;margin-bottom:8px">${esc(L({ ja:'LINEへ送る', en:'Send to LINE', vi:'Gửi LINE' }))}</button><button type="button" class="mini" data-opline="${photo ? 'home' : 'close'}" style="width:100%">${esc(photo ? L({ ja:'きょうやることへ', en:'Back to Today', vi:'Về Hôm nay' }) : L({ ja:'閉じる', en:'Close', vi:'Đóng' }))}</button></div>`; };
+  const opLineBox_ = (store, target) => { const o = _opLine; return (!o || o.where !== 'photo' || o.store !== store || !opLineOn_(store, target)) ? '' : lineBoxHTML_(o); };
+  /* 日報・気づきの画面のいちばん上に出す（画面を作る所＝viewApp から呼ぶ） */
+  function lineBoxTop_(id) { try { const o = _opLine; return o && ((o.where === 'day' && id === 'soukatsu') || (o.where === 'kizuki' && id === 'kizuki')) ? lineBoxHTML_(o) : ''; } catch (e) { return ''; } }
+  /* 日報のあとの「きょうのまとめ」＝毎日の提出物が出たか・まだか（文で送る＝店の名前が入る・売上などの数字は入れない） */
+  function lineDayText_(store, dk) {
+    const its = todayItemsFor(store).filter(it => it.m.freq === 'daily' && !it.manual && !it.holiday).map(it => ({ n: L(it.m.name), on: !!(it.prev ? detectSubmitted(store, it.m, dk) : it.submitted) }));
+    if (!its.length) return '';
+    const on = its.filter(x => x.on).length, left = its.length - on;
+    return [`【${storeShort(store)}】${mdLabel(dk)} ${L({ ja:'きょうのまとめ', en:'Today', vi:'Hôm nay' })}（${nowHMFor(store)}）`,
+      L({ ja:`提出 ${on}／${its.length}`, en:`Done ${on}/${its.length}`, vi:`Đã nộp ${on}/${its.length}` }) + '　' + (left ? L({ ja:`あと ${left}件`, en:`${left} left`, vi:`còn ${left}` }) : L({ ja:'すべて済み', en:'all done', vi:'xong' }))]
+      .concat(its.map(x => (x.on ? '✓ ' : '－ ') + x.n + (x.on ? '' : L({ ja:'（まだ）', en:' (not yet)', vi:' (chưa)' })))).join('\n');
+  }
+  const lineKzText_ = (store, cat, note) => `【${storeShort(store)}】${L({ ja:'気づき', en:'Insight', vi:'Ghi nhận' })}（${kzCatLabel(cat)}）\n${note}`;
+  try { document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-opline]') : null; if (!b) return; e.preventDefault(); if (b.dataset.opline === 'home') { _opLine = null; go('/app/kyou'); } else if (b.dataset.opline === 'close') { _opLine = null; render(true); } else opLineShare_(); });
     window.addEventListener('hashchange', () => { _opLine = null; }); } catch (e) {}
   APP_VIEWS.openphoto = () => {
     const store = visibleStores()[0];
@@ -12536,7 +12564,7 @@
         _keepNext = false;
         pushAudit('open_submit', store);
         toast(`${L(tm && tm.name || {ja:'オープン写真',en:'Opening photo',vi:'Ảnh mở cửa'})}${L({ja:'を提出しました。ありがとうございます！',en:' submitted. Thank you!',vi:' đã gửi. Cảm ơn!'})}`);
-        if (opLineOn_(store, target)) { let fs = []; try { fs = opLineFiles_(photos, dk); } catch (e) {} if (fs.length) { _opLine = { store, files: fs, st: '' }; opLineShare_(); render(true); return; } }   // 提出は済んでいる＝続けて共有の画面を開く
+        if (opLineOn_(store, target)) { let fs = []; try { fs = opLineFiles_(photos, dk); } catch (e) {} if (fs.length) { _opLine = { store, where: 'photo', files: fs, text: '', st: '' }; opLineShare_(); render(true); return; } }   // 提出は済んでいる＝続けて共有の画面を開く
         if (nd) { skPickClear_(); try { localStorage.setItem('yosakura_sk_edit', store + '||' + nd); localStorage.setItem('yosakura_soukatsu_tab', 'input'); } catch (e) {} go('/app/soukatsu?tab=input'); return; }   // その日の日報へ戻る
         go('/app/kyou');
         return;
@@ -14522,6 +14550,7 @@
       try { saveKz(arr.slice(-80)); } catch (e) { saveKz(arr.slice(-30)); }
       lastSync = t; // 直後の重複同期を抑止（postReportがforce同期）
       toast(L({ ja:'気づきを共有しました。ありがとうございます！', en:'Insight shared. Thank you!', vi:'Đã gửi. Cảm ơn!' }));
+      try { if (lineOn_(store, 'kizuki')) _opLine = { store, where: 'kizuki', files: opLineFiles_(photos, dateKeyFor(store, t)), text: lineKzText_(store, cat, note), st: '' }; } catch (e) {}   // ★2026-12-17 LINEへ送る
       render();
       postReport({ kind:'kizuki', store, item:cat, note, photos, t, level: who });   // 本部データの level 列＝投稿者のお名前（気づきは level を使っていなかった）
     };
@@ -15732,9 +15761,15 @@
       toast(直した
         ? L({ ja:'日報を直しました。最新の内容に置き換わりました', en:'Daily report updated.', vi:'Đã cập nhật báo cáo.' })
         : L({ ja:'日報を提出しました。ありがとうございます！', en:'Daily report submitted. Thank you!', vi:'Đã nộp báo cáo. Cảm ơn!' }));
+      /* ★2026-12-17 日報を出したら、その日の提出の状況（きょうのまとめ）を LINE にも（LINE_STORES_ の店・その営業日の日報だけ）。提出が先・途中でアプリが閉じられても消えないよう保留箱へ先に控える */
+      let skLine = ''; try { if (lineOn_(rec.store, 'day') && rec.date === dateKeyFor(rec.store, Date.now())) skLine = lineDayText_(rec.store, rec.date); } catch (e) {}
+      if (skLine) _opLine = { store: rec.store, where: 'day', files: [], text: skLine, st: '' };
       render();
       const skStore = rec.store, skT = rec.t, skPayload = Object.assign({}, rec); delete skPayload.store; delete skPayload.t;
+      _keepNext = !!skLine;
       postReport({ kind:'soukatsu', store: skStore, note: JSON.stringify(skPayload), t: skT });
+      _keepNext = false;
+      if (skLine) opLineShare_();   // 提出は済んでいる＝続けて共有の画面を開く
     };
   }
   // レベルセグメント差し替え後の再バインド

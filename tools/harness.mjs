@@ -12,7 +12,7 @@ import vm from 'node:vm';
 /* ★2026-10-18 日報のチップは必須になった＝既存の提出テストは、チップが空なら0を入れてから押す */
 function skTipFill_(d) { const t = d.getElementById('sk_tipt'); if (t && !String(t.value || '').trim()) t.value = '0'; }
 
-const APP = 'C:/Users/Watar/OneDrive/ドキュメント/Claude Code/世桜/09_世桜アプリ_デモ/app.js';
+const APP = process.env.APP_JS || 'C:/Users/Watar/OneDrive/ドキュメント/Claude Code/世桜/09_世桜アプリ_デモ/app.js';   // 作業用の写しで回すときは APP_JS にその app.js を渡す
 const code = fs.readFileSync(APP, 'utf8');
 
 let PASS = 0, FAIL = 0;
@@ -9482,6 +9482,31 @@ console.log('== 2026-12-16 オープン写真を「送る」1回で、アプリ�
   const i = code.indexOf("postSub(SUB_KINDS.open, store, `${target}|${dk}`"), j = code.indexOf('if (opLineOn_(store, target)) { let fs'); ok(i > 0 && j > i, 'アプリへの提出が先・LINE はあと（配線）');
   ok(/if \(keepIt\) pendKeep_\(rep\);\s*return fetch/.test(code) && /pendDrop_\(rep\);   \/\/ 返事が来た/.test(code) && /if \(_keeping\.has\(k\)\) \{ 送信中\.add\(k\)/.test(code), '送る前に保留箱へ控え、届いたら外す（配線）');
   run(() => { localStorage.removeItem('yosakura_theme'); localStorage.removeItem('yosakura_photo_target'); });
+}
+console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報のあとのまとめ・気づき・1食目の写真） ==');
+{
+  const A = '日本鰻世桜 浅草橋店', G = '日本鰻世桜 京都祇園店', SH = '寿司世桜 心斎橋店';
+  const shared = []; navigator.share = (d) => { shared.push(d); return new Promise(() => {}); };   // 返事を返さない＝箱が残ったままの画面を見る
+  const kz = (st, note) => { run(() => { setLS('staff', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.removeItem('yosakura_demo_kizuki'); }); location.hash = '#/app/kyou'; location.hash = '#/app/kizuki'; doc.getElementById('kz_store').value = st; doc.getElementById('kz_note').value = note; doc.getElementById('submitKz').onclick(); return registry.app.innerHTML; };   // 擬似画面は hidden の初期値を持たない＝店を入れる
+  let h = kz(A, '雨の日に傘袋をお渡ししたら喜ばれました');
+  ok(/id="opLine"/.test(h) && /気づきはアプリに出しました。お店の LINE にも送れます。/.test(h) && /【[^】]*浅草橋[^】]*】気づき（[^）]+）\n雨の日に傘袋をお渡ししたら喜ばれました/.test(h) && /data-opline="close"/.test(h), '浅草橋店の気づき＝出した直後、いちばん上に「LINEへ送る」の箱（店の名前つきの文）');
+  ok(shared.length === 0, '気づきは、共有の画面を自動では開かない（送るかは本人が決める）');
+  ok(JSON.parse(localStorage.getItem('yosakura_demo_kizuki') || '[]').length === 1, '気づきは今までどおりアプリに残る');
+  ok(/id="opLine"/.test(kz(SH, '英語のメニューを先にお出しした')), '心斎橋店の気づきにも箱が出る');
+  ok(!/id="opLine"/.test(kz(G, '英語のメニューを先にお出しした')), 'ほかの店の気づき＝今までどおり（箱は出ない）');
+  /* 日報（浅草橋店）＝出すと、きょうのまとめを LINE へ */
+  const sk = (st) => { shared.length = 0; run(() => { setLS('manager', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.removeItem('yosakura_demo_soukatsu'); }); location.hash = '#/app/kyou'; location.hash = '#/app/soukatsu?tab=input';
+    const se = doc.getElementById('sk_store'); if (se) se.value = st; doc.getElementById('sk_date').value = new Date(Date.now() - 5 * 36e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' }); skTipFill_(doc); doc.getElementById('submitSk').onclick(); return registry.app.innerHTML; };
+  h = sk(A); const tx = (shared[0] && shared[0].text) || '';
+  ok(shared.length === 1 && !shared[0].files && /^【[^】]*浅草橋[^】]*】\d+\/\d+ きょうのまとめ（\d\d:\d\d）\n提出 \d+／\d+/.test(tx), '浅草橋店の日報＝出すと続けて共有の画面が開く（店の名前・日付つきの文）（実際 ' + JSON.stringify(tx.slice(0, 60)) + '）');
+  ok(/\n✓ [^\n]*日報/.test(tx) && /\n－ [^\n]+（まだ）/.test(tx), 'まとめ＝出した物は ✓・まだの物は「（まだ）」（日報は ✓）');
+  ok(!/売上|円|¥|[0-9]{4,}/.test(tx), 'まとめに売上などの数字は入らない');
+  ok(/id="opLine"/.test(h) && /日報はアプリに出しました。/.test(h) && JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').length === 1, '日報はアプリに残り、画面のいちばん上に箱（やり直せる）');
+  h = sk(G); ok(shared.length === 0 && !/id="opLine"/.test(h), 'ほかの店の日報＝今までどおり（共有は開かない）');
+  ok(/const LINE_PHOTO_TARGETS_ = \['openphoto', 'ichishoku'\]/.test(code) && /_opLine = \{ store, where: 'photo', files: fs, text: '', st: '' \}/.test(code), '写真＝オープン写真と1食目の写真（写真だけを渡す＝今までの動きのまま）');
+  ok(/_keepNext = !!skLine;\s*postReport\(\{ kind:'soukatsu'/.test(code) && /if \(skLine\) opLineShare_\(\);/.test(code), '日報＝提出が先・LINE はあと・保留箱へ先に控える（配線）');
+  delete navigator.share;
+  run(() => { localStorage.removeItem('yosakura_theme'); });
 }
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);
