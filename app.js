@@ -14564,6 +14564,9 @@
       lastSync = t; // 直後の重複同期を抑止（postReportがforce同期）
       toast(L({ ja:'気づきを共有しました。ありがとうございます！', en:'Insight shared. Thank you!', vi:'Đã gửi. Cảm ơn!' }));
       let kzLine = false; try { if (lineOn_(store, 'kizuki')) { lineSet_({ store, where: 'kizuki', files: opLineFiles_(photos, dateKeyFor(store, t)), text: lineKzText_(store, cat, note), st: '' }); kzLine = true; } } catch (e) {}   // ★2026-12-17 LINEへ送る
+      /* ★2026-12-20 心斎橋店「気づきの入力で予測変換が出なくなる・毎回アプリを終了させている」＝iPhone・iPad は「送る」を押しても入力欄からカーソルが外れない。
+         キーボードを出したまま入力欄ごと画面を作り直すと、次に入力するとき変換候補が出なくなることがある（閉店後に同じ端末で続けて何人も送る場面）。作り直す前にカーソルを外す */
+      try { const ae = document.activeElement; if (ae && ae.blur && /^(TEXTAREA|INPUT)$/.test(ae.tagName || '')) ae.blur(); } catch (e) {}
       render();
       _keepNext = kzLine;   // このあと LINE に移ることがある＝先に保留箱へ（Codex 12/17）
       postReport({ kind:'kizuki', store, item:cat, note, photos, t, level: who });
