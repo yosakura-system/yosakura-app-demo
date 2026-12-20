@@ -9503,6 +9503,12 @@ console.log('== 2026-12-21 神田さん「オープン写真には出るのに�
   location.hash = '#/app/kyou'; location.hash = '#/app/kizuki';
   ok(!/アプリとLINEへ送る/.test(registry.app.innerHTML), '本部の見え方では、LINE の文字を出さない（前からの決まり）');
 }
+{
+  /* 12/21 神田さん「テストで出したオープン写真が提出済みになり、写真も出てしまっている」 */
+  const seg = code.slice(code.indexOf('function postReport'), code.indexOf('function postReport') + 1600);
+  ok(/if \(inDevView\(\)\) \{[\s\S]*?removeItem\('yosakura_demo_rawkeys'\)[\s\S]*?_rawKeysMem = '';[\s\S]*?syncReports\(true\)/.test(seg), '確認用の表示で出したものは、端末の控えにも残さない（目印を消して本部データで作り直す）');
+  ok(/a0\.role === 'hq' && localStorage\.getItem\('yosakura_dev_resync_once'\) !== 'v589'/.test(code), '本部ID の端末だけ1回、控えを作り直す（残っていた「提出済み」を消す）');
+}
 console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報のあとのまとめ・気づき・1食目の写真） ==');
 {
   const A = '日本鰻世桜 浅草橋店', G = '日本鰻世桜 京都祇園店', SH = '寿司世桜 心斎橋店';

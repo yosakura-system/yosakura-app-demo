@@ -719,6 +719,8 @@
     if (!TAIKEN) {
       if (!localStorage.getItem('yosakura_demo_reports') && localStorage.getItem('yosakura_demo_rawkeys')) localStorage.removeItem('yosakura_demo_rawkeys');
       if (localStorage.getItem('yosakura_resync_once') !== 'v279') { localStorage.removeItem('yosakura_demo_rawkeys'); localStorage.setItem('yosakura_resync_once', 'v279'); }
+      /* ★2026-12-21 本部ID の端末だけ1回：確認用の表示で出して端末に残っていた「提出済み」を、本部データで作り直して消す */
+      { const a0 = getAuth(); if (a0 && a0.role === 'hq' && localStorage.getItem('yosakura_dev_resync_once') !== 'v589') { localStorage.removeItem('yosakura_demo_rawkeys'); localStorage.setItem('yosakura_dev_resync_once', 'v589'); } }
     }
   } catch (e) {}
   /* 端末の保存領域の内訳（大きいキー順）＝容量いっぱいの報告に添える */
@@ -16250,7 +16252,11 @@
     const keepIt = _keepNext; _keepNext = false; _keepFail = false;
     if (!useBackend()) return Promise.resolve();
     // ★2026-10-20 本部IDで店舗責任者・スタッフの見え方にしているときは送らない（本店などの提出として記録されるのを防ぐ）
-    if (inDevView()) { toast(L({ ja:'確認用の表示です。この操作は本部・店舗には届きません', en:'Preview view: this action is not sent to HQ or the store.', vi:'Chế độ xem thử: thao tác này không được gửi đi.' })); return Promise.resolve(); }
+    if (inDevView()) { toast(L({ ja:'確認用の表示です。この操作は本部・店舗には届きません', en:'Preview view: this action is not sent to HQ or the store.', vi:'Chế độ xem thử: thao tác này không được gửi đi.' }));
+      /* ★2026-12-21 神田さん「テストで出したオープン写真が『本日は提出済み』になり、写真も出てしまっている」＝本部には送っていないのに、端末の控えに残っていた。
+         見るだけのID と同じ形＝目印を消して同期し、控えを本部データで作り直す（「出した」表示を残さない）。LINE の箱（_opLine）は画面の中にあるので、そのまま試せる */
+      try { localStorage.removeItem('yosakura_demo_rawkeys'); } catch (e) {} _rawKeysMem = '';
+      return Promise.resolve().then(() => syncReports(true)).catch(() => { /* 送っていない操作のあとの同期＝失敗しても次の同期が作り直す */ }); }
     /* ★2026-11-20 見るだけのID＝送らない（保留箱にも入れない）。呼び出し側が先に端末の控えへ入れているので、
        目印（rawkeys）を消して同期し、控えを本部データで作り直す＝「出した」表示を残さない（Codex）。案内は同期のあとにもう一度出す（呼び出し側の「提出しました」に上書きされるため） */
     const roResync_ = () => { try { localStorage.removeItem('yosakura_demo_rawkeys'); } catch (e) {} toast(readOnlyMsg_()); return Promise.resolve(syncReports(true)).catch(() => {}).then(() => { toast(readOnlyMsg_()); }); };
