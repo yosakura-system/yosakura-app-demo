@@ -7246,7 +7246,7 @@ console.log('== 2026-10-20 案Bの在庫・気づき（見本の形） ==');
   ok(/<div class="pb-ttl">在庫の数<\/div>/.test(h) && /data-zkstep="\d+:-1"/.test(h) && /data-zkstep="\d+:1"/.test(h) && /id="zk_q0"/.test(h), '案B：在庫は −／＋（入力欄・idはそのまま）');
   location.hash = '#/app/kizuki';
   h = registry.app.innerHTML;
-  ok(/<div class="pb-ttl">気づき<\/div>/.test(h) && /<input type="hidden" id="kz_store" value="牛カツ世桜 長堀橋店">/.test(h) && /id="submitKz">送る</.test(h), '案B：気づきは店舗を選ばない（ログインの店）・「送る」');
+  ok(/<div class="pb-ttl">気づき<\/div>/.test(h) && /<input type="hidden" id="kz_store" value="牛カツ世桜 長堀橋店">/.test(h) && /id="submitKz">アプリとLINEへ送る</.test(h), '案B：気づきは店舗を選ばない（ログインの店）・「アプリとLINEへ送る」（12/21 押す前から LINE と分かる）');
   run(() => { setLS('staff', '牛カツ世桜 長堀橋店', 'ja'); });
   location.hash = '#/app/zaiko';
   ok(!/data-zkstep=/.test(registry.app.innerHTML), '前のデザイン（hp）の在庫は今のまま');
@@ -9485,6 +9485,23 @@ console.log('== 2026-12-16 オープン写真を「送る」1回で、アプリ�
   const i = code.indexOf("postSub(SUB_KINDS.open, store, `${target}|${dk}`"), j = code.indexOf('if (opLineOn_(store, target)) { let fs'); ok(i > 0 && j > i, 'アプリへの提出が先・LINE はあと（配線）');
   ok(/if \(keepIt\) pendKeep_\(rep\);\s*return fetch/.test(code) && /pendDrop_\(rep\);   \/\/ 返事が来た/.test(code) && /if \(_keeping\.has\(k\)\) \{ 送信中\.add\(k\)/.test(code), '送る前に保留箱へ控え、届いたら外す（配線）');
   run(() => { localStorage.removeItem('yosakura_theme'); localStorage.removeItem('yosakura_photo_target'); });
+}
+console.log('== 2026-12-21 神田さん「オープン写真には出るのに、日報・気づきには出ていない」「神田のログインでも見えるように」 ==');
+{
+  const N = '牛カツ世桜 長堀橋店';
+  run(() => { localStorage.setItem('yosakura_auth', JSON.stringify({ token: 't1', uid: 'kanda', name: 'テスト', role: 'hq', stores: ['*'] })); setLS('manager', N, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); });
+  location.hash = '#/app/kyou'; location.hash = '#/app/kizuki';
+  let h = registry.app.innerHTML;
+  ok(/id="submitKz">アプリとLINEへ送る</.test(h), '本部ID（神田さん）の店長の見え方：気づきのボタンは「アプリとLINEへ送る」');
+  doc.getElementById('kz_store').value = N; doc.getElementById('kz_note').value = 'ためしの気づき'; doc.getElementById('submitKz').onclick();
+  h = registry.app.innerHTML;
+  ok(/id="opLine"/.test(h) && />LINEへ送る</.test(h), '本部ID（神田さん）の店長の見え方：気づきを出した直後に「LINEへ送る」の箱が出る');
+  location.hash = '#/app/kyou'; location.hash = '#/app/soukatsu';
+  h = registry.app.innerHTML;
+  ok(/id="submitSk">提出して、LINEへ送る</.test(h) && /「きょうのまとめ」をお店の LINE へ送れます/.test(h), '日報のボタンは「提出して、LINEへ送る」・下に一言');
+  run(() => { localStorage.removeItem('yosakura_auth'); setLS('hq', 'all', 'ja'); });
+  location.hash = '#/app/kyou'; location.hash = '#/app/kizuki';
+  ok(!/アプリとLINEへ送る/.test(registry.app.innerHTML), '本部の見え方では、LINE の文字を出さない（前からの決まり）');
 }
 console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報のあとのまとめ・気づき・1食目の写真） ==');
 {

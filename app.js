@@ -3573,7 +3573,7 @@
         <label class="fld"><span>${L({ ja:'写真（任意）', en:'Photo (optional)', vi:'Ảnh (tùy chọn)' })}</span>
           <div class="photo-drop" id="photoDrop"><div class="ph-ico">${svg('camera')}</div><div><b style="font-size:13px">${L({ ja:'写真を追加', en:'Add photos', vi:'Thêm ảnh' })}</b></div><input type="file" accept="image/*" multiple id="f_photo" hidden></div>
           <div class="photo-thumbs" id="photoThumbs"></div></label>
-        <button class="btn-primary${isPb() ? ' pb-big' : ''}" id="submitKz">${L({ ja:'送る', en:'Send', vi:'Gửi' })}</button>
+        <button class="btn-primary${isPb() ? ' pb-big' : ''}" id="submitKz">${lineOn_(vis[0] || '', 'kizuki') ? L({ ja:'アプリとLINEへ送る', en:'Send to app and LINE', vi:'Gửi ứng dụng và LINE' }) : L({ ja:'送る', en:'Send', vi:'Gửi' })}</button>
         <div class="hint">${L({ ja:'※ お客様がいらっしゃる時は、キッチン奥などご配慮を。', en:'Please be discreet if guests are present.', vi:'Vui lòng kín đáo nếu có khách.' })}</div>
       </div>
       <div class="card">
@@ -8074,8 +8074,8 @@
         <label class="fld"><span>${L({ ja:'引き継ぎ（夜 → 翌朝・昼）', en:'Handover (night → next morning)', vi:'Bàn giao (tối → sáng hôm sau)' })}</span><textarea id="sk_hikim"></textarea></label>`}
 
         <label class="fld"><span>${L({ ja:'翌日の食材発注', en:'Tomorrow ingredient order', vi:'Đặt NL ngày mai' })}</span><textarea id="sk_order" placeholder="${L({ja:'例：豆乳6／寿司のエビ2／お米 …',en:'e.g. soy milk 6 / shrimp 2 / rice …',vi:'vd: sữa đậu 6 / tôm 2 / gạo …'})}"></textarea></label>
-        <button class="btn-primary" id="submitSk">${L({ja:'提出する',en:'Submit',vi:'Nộp'})}</button>
-        <div class="hint">${L({ja:'出すと本部に届きます',en:'Submitting sends it to HQ',vi:'Gửi là đến HQ'})}</div>
+        <button class="btn-primary" id="submitSk">${lineOn_(skFormStore_, 'day') ? L({ ja:'提出して、LINEへ送る', en:'Submit and send to LINE', vi:'Nộp và gửi LINE' }) : L({ja:'提出する',en:'Submit',vi:'Nộp'})}</button>
+        <div class="hint">${lineOn_(skFormStore_, 'day') ? L({ ja:'出すと本部に届きます。そのあと「きょうのまとめ」をお店の LINE へ送れます', en:'Goes to HQ. Then you can send today’s summary to your store chat', vi:'Gửi đến HQ. Sau đó có thể gửi tổng kết vào nhóm LINE' }) : L({ja:'出すと本部に届きます',en:'Submitting sends it to HQ',vi:'Gửi là đến HQ'})}</div>
       </div>`; })()}
       ${skTab !== 'recent' ? '' : `<div class="card">
         <h3>${L({ ja:'最近の日報', en:'Recent daily reports', vi:'Báo cáo gần đây' })}</h3>
