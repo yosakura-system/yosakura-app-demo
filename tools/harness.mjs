@@ -8005,11 +8005,14 @@ console.log('== 2026-10-24 神田さん「全店リリース前（10/20より前
 {
   const S = '寿司世桜 心斎橋店';
   const bad = (date) => ({ store: S, date, sales: 101400, guests: 21, foodamt: '23', drinkamt: '8', t: Date.parse(date + 'T12:00:00+09:00'), src: 'drive' });
-  const rows = [bad('2026-10-10'), bad('2026-10-21')];
+  /* ★2026-12-21 要確認は直近60日だけを見る。固定の 10/21 は 12/21 から窓の外に出て落ちた＝「出る側」はきのうの日付で確かめる
+     （10/10 が出ないことを本当に確かめるには FAKE_NOW=2026-10-25T14:00:00+09:00 で回す） */
+  const ydayP = new Date(Date.now() + 9 * 36e5 - 864e5).toISOString().slice(0, 10);
+  const rows = [bad('2026-10-10'), bad(ydayP)];
   run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_auth', JSON.stringify({ token:'t1', uid:'kanda', name:'テスト', role:'hq', stores:['*'] })); localStorage.setItem('yosakura_demo_soukatsu', JSON.stringify(rows)); });
   location.hash = '#/app/numcheck';
   const h = registry.app.innerHTML;
-  ok(/2026-10-21/.test(h) && !/2026-10-10/.test(h), '10/21 の個数疑いは出る・10/10（全店リリース前）は出ない');
+  ok(h.includes(ydayP) && !/2026-10-10/.test(h), 'リリース後の日（きのう）の個数疑いは出る・10/10（全店リリース前）は出ない');
   location.hash = '#/home';
   run(() => { localStorage.removeItem('yosakura_demo_soukatsu'); localStorage.removeItem('yosakura_auth'); });
 }
