@@ -12,7 +12,7 @@ import vm from 'node:vm';
 /* ★2026-10-18 日報のチップは必須になった＝既存の提出テストは、チップが空なら0を入れてから押す */
 function skTipFill_(d) { const t = d.getElementById('sk_tipt'); if (t && !String(t.value || '').trim()) t.value = '0'; }
 
-const APP = 'C:/Users/Watar/OneDrive/ドキュメント/Claude Code/世桜/09_世桜アプリ_デモ/app.js';
+const APP = process.env.APP_JS || 'C:/Users/Watar/OneDrive/ドキュメント/Claude Code/世桜/09_世桜アプリ_デモ/app.js';   // 作業用の写しで回すときは APP_JS にその app.js を渡す
 const code = fs.readFileSync(APP, 'utf8');
 
 let PASS = 0, FAIL = 0;
@@ -3055,7 +3055,7 @@ console.log('== 電波が無いときの提出を、黙って失わない（2026
      '保留したことを、その場で3言語で伝える（「提出しました」のまま黙らない）');
   ok(/await flushPending_\(\);[\s\S]{0,300}const res = await apiGet_\(\{ action: 'list' \}\)/.test(code),
      '★同期は「読む前に、保留分を必ず送る」＝送る前に読むと未達の提出が消える（トークン付き）');
-  ok(/for \(let i = 0; i < q\.length; i\+\+\) \{[\s\S]{0,300}await fetch\(getApiUrl\(\), \{ method: 'POST', body: JSON\.stringify\(Object\.assign\(\{ token: authToken\(\) \}, q\[i\]\)\)/.test(code),
+  ok(/for \(let i = 0; i < q\.length; i\+\+\) \{[\s\S]{0,600}await fetch\(getApiUrl\(\), \{ method: 'POST', body: JSON\.stringify\(Object\.assign\(\{ token: authToken\(\) \}, q\[i\]\)\)/.test(code),
      '保留分は1件ずつ・送る時点のトークンを付けて送る（ログインし直し後の再送でも通る）');
   ok(/件）を送信しました/.test(code), '再送できたことも伝える（何が起きたか追える）');
 
@@ -7074,12 +7074,12 @@ console.log('== 2026-10-22 神田さん「B案の見る・注文すると同じ�
   seedM('manager', '寿司世桜 心斎橋店'); location.hash = '#/app/recipes'; h = registry.app.innerHTML;
   ok(/この業態のレシピはまだ整備中です/.test(h) && /<h2>ほかの業態<\/h2>/.test(h), '文書の無い業態（寿司）＝「整備中」と出し、ほかの業態は見える');
   seedM(); location.hash = '#/app/manualtop'; h = registry.app.innerHTML;
-  ok(/<div class="pb-ttl">マニュアル<\/div>/.test(h) && !/class="pb-use/.test(h) && !/<h2>よく使う<\/h2>/.test(h) && !/食物アレルギー/.test(h) && !/data-open="emergency"/.test(h) && !/data-open="manual\?cat=hygiene"><img/.test(h) && /data-open="manual\?cat=hygiene"/.test(h) && /data-open="manual\?cat=storeops"/.test(h), '12/12 神田さん＝「よく使う」の2つのカードは外した（入口を増やさない）。衛生・仕事の手順は下の「全部の資料」から開く。アレルギーと緊急は「見る・注文する」のタイル（12/10）');
+  ok(/<div class="pb-ttl">マニュアル<\/div>/.test(h) && !/class="pb-use/.test(h) && !/<h2>よく使う<\/h2>/.test(h) && !/食物アレルギー/.test(h) && !/data-open="emergency"/.test(h) && !/data-open="manual\?cat=hygiene"><img/.test(h) && /data-mfold="hygiene"/.test(h) && /data-mfold="storeops"/.test(h), '12/12 神田さん＝「よく使う」の2つのカードは外した（入口を増やさない）。衛生・仕事の手順は下の「全部の資料」から開く。アレルギーと緊急は「見る・注文する」のタイル（12/10）');
   location.hash = '#/home?tab=miru'; h = registry.app.innerHTML;
   ok(/class="pb-tile" data-openurl="https:\/\/yosakura-system\.github\.io\/yosakura-app-preview\/manual\/allergy_gyukatsu\.pdf">[\s\S]{0,60000}?<b>食物アレルギー<\/b><small>押すと、この店の表<\/small>/.test(h) && /class="pb-tile" data-open="emergency"/.test(h) && !/pb-strip--em/.test(h) && !/docs\.google\.com\/spreadsheets\/d\/abc/.test(h) && !/drive\.google\.com\/drive\/folders/.test(h), 'アレルギー＝見る・注文するのタイルから、自店の業態（牛カツ）の同梱PDFが1回で開く。緊急もタイル（下の帯は外した・12/10）');
   location.hash = '#/app/manualtop'; h = registry.app.innerHTML;
   ok(/1枚マニュアル（かんたん版）/.test(h) && /月末棚卸</.test(h) && !/総括表に入力/.test(h), 'マニュアルの中に1枚マニュアル（かんたん版）＝月末棚卸は1本（10/22 総括表に入力する版は無い）');
-  ok(/<h2>全部の資料<\/h2>/.test(h) && /class="pb-mgrid"/.test(h) && /data-open="manual\?cat=service"/.test(h) && /data-open="gyotaiman"/.test(h), '全部の資料＝本部の目次の分類を格子で（押すとその分類を開いた目次へ）');
+  ok(/<h2>全部の資料<\/h2>/.test(h) && !/class="pb-mgrid"/.test(h) && !/data-open="manual\?cat=/.test(h) && /data-mfold="service"/.test(h) && /data-mfoldbody="service" hidden/.test(h) && /data-go="\/app\/gyotaiman"/.test(h), '12/18 神田さん＝全部の資料は、分類の一覧をこの画面にそのまま（格子から別の画面へ移る1タップを無くした・押すとその場で開く）');
   location.hash = '#/app/manual?cat=hygiene'; h = registry.app.innerHTML;
   ok(/data-mfoldbody="hygiene">/.test(h) && /data-mfoldbody="service" hidden/.test(h), '目次＝?cat の分類だけ開いた状態・ほかは畳んだまま');
   location.hash = '#/app/ordertop'; h = registry.app.innerHTML;
@@ -9623,6 +9623,56 @@ console.log('== 2026-12-12 Codex の採用分＝直す対象が選び直した�
   ok(/const fbByShow_ = \(x\) => \{ const by = String\(\(x && x\.by\) \|\| ''\)\.trim\(\); if \(!by \|\| getRole\(\) !== 'staff' \|\| \(x && x\.hq\)\) return by; return kzWhoShow_\(by, x && x\.store\); \};/.test(code) && /fb\.likes\.map\(x => \(fbByShow_\(x\) \|\| L\(/.test(code) && /esc\(fbByShow_\(c\) \|\| L\(\{ ja:'名前なし'/.test(code), 'いいね・コメントのお名前も、スタッフの画面では頭文字（本部の方はそのまま・配線）');
   const tool = fs.readFileSync(new URL('./kz-hash.mjs', import.meta.url), 'utf8'); const fn = (src) => (src.match(/const kzHash_ = [\s\S]*?toString\(36\); \};/) || [''])[0].replace(/\s+/g, ' ');
   ok(fn(code) && fn(code) === fn(tool), '記号を出す道具（tools/kz-hash.mjs）とアプリの記号の作り方が同じ');
+}
+console.log('== 2026-12-16 オープン写真を「送る」1回で、アプリと LINE へ（浅草橋店だけ） ==');
+{
+  const op = (st, tgt) => { run(() => { setLS('staff', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_photo_target', tgt); }); location.hash = '#/app/kyou'; location.hash = '#/app/openphoto'; return registry.app.innerHTML; };
+  ok(/data-topensubmit="1">アプリとLINEへ送る</.test(op('日本鰻世桜 浅草橋店', 'openphoto')), '浅草橋店のオープン写真＝「アプリとLINEへ送る」');
+  ok(/data-topensubmit="1">アプリとLINEへ送る</.test(op('日本鰻世桜 京都祇園店', 'openphoto')) && /data-topensubmit="1">アプリとLINEへ送る</.test(op('寿司世桜 心斎橋店', 'openphoto')) && /data-topensubmit="1">送る</.test(op('日本鰻世桜 浅草橋店', 'nouhin')), '★12/17 全店＝ほかの店のオープン写真も「アプリとLINEへ送る」・納品書などほかの写真は今までどおり「送る」だけ');
+  const i = code.indexOf("postSub(SUB_KINDS.open, store, `${target}|${dk}`"), j = code.indexOf('if (opLineOn_(store, target)) { let fs'); ok(i > 0 && j > i, 'アプリへの提出が先・LINE はあと（配線）');
+  ok(/if \(keepIt\) pendKeep_\(rep\);\s*return fetch/.test(code) && /pendDrop_\(rep\);   \/\/ 返事が来た/.test(code) && /if \(_keeping\.has\(k\)\) \{ 送信中\.add\(k\)/.test(code), '送る前に保留箱へ控え、届いたら外す（配線）');
+  run(() => { localStorage.removeItem('yosakura_theme'); localStorage.removeItem('yosakura_photo_target'); });
+}
+console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報のあとのまとめ・気づき・1食目の写真） ==');
+{
+  const A = '日本鰻世桜 浅草橋店', G = '日本鰻世桜 京都祇園店', SH = '寿司世桜 心斎橋店';
+  const shared = []; navigator.share = (d) => { shared.push(d); return new Promise(() => {}); };   // 返事を返さない＝箱が残ったままの画面を見る
+  const kz = (st, note) => { run(() => { setLS('staff', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.removeItem('yosakura_demo_kizuki'); }); location.hash = '#/app/kyou'; location.hash = '#/app/kizuki'; doc.getElementById('kz_store').value = st; doc.getElementById('kz_note').value = note; doc.getElementById('submitKz').onclick(); return registry.app.innerHTML; };   // 擬似画面は hidden の初期値を持たない＝店を入れる
+  let h = kz(A, '雨の日に傘袋をお渡ししたら喜ばれました');
+  ok(/id="opLine"/.test(h) && /気づきはアプリに出しました。お店の LINE にも送れます。/.test(h) && /【[^】]*浅草橋[^】]*】気づき（[^）]+）\n雨の日に傘袋をお渡ししたら喜ばれました/.test(h) && /data-opline="close"/.test(h), '浅草橋店の気づき＝出した直後、いちばん上に「LINEへ送る」の箱（店の名前つきの文）');
+  ok(shared.length === 0, '気づきは、共有の画面を自動では開かない（送るかは本人が決める）');
+  ok(JSON.parse(localStorage.getItem('yosakura_demo_kizuki') || '[]').length === 1, '気づきは今までどおりアプリに残る');
+  ok(/id="opLine"/.test(kz(SH, '英語のメニューを先にお出しした')), '心斎橋店の気づきにも箱が出る');
+  ok(/id="opLine"/.test(kz(G, '英語のメニューを先にお出しした')) && /【[^】]*祇園[^】]*】気づき/.test(registry.app.innerHTML), '★12/17 全店＝祇園店の気づきにも箱（店の名前はその店）');
+  { run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); }); location.hash = '#/app/kyou'; location.hash = '#/app/kizuki'; const e = doc.getElementById('kz_store'); if (e) { e.value = A; doc.getElementById('kz_note').value = '本部から'; doc.getElementById('submitKz').onclick(); } ok(!/id="opLine"/.test(registry.app.innerHTML), '本部の見え方では箱を出さない'); }
+  /* 日報（浅草橋店）＝出すと、きょうのまとめを LINE へ */
+  const sk = (st) => { shared.length = 0; run(() => { setLS('manager', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.removeItem('yosakura_demo_soukatsu'); }); location.hash = '#/app/kyou'; location.hash = '#/app/soukatsu?tab=input';
+    const se = doc.getElementById('sk_store'); if (se) se.value = st; doc.getElementById('sk_date').value = new Date(Date.now() - 5 * 36e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' }); skTipFill_(doc); doc.getElementById('submitSk').onclick(); return registry.app.innerHTML; };
+  h = sk(A); const tx = (shared[0] && shared[0].text) || '';
+  ok(shared.length === 1 && !shared[0].files && /^【[^】]*浅草橋[^】]*】\d+\/\d+ きょうのまとめ（\d\d:\d\d）\n提出 \d+／\d+/.test(tx), '浅草橋店の日報＝出すと続けて共有の画面が開く（店の名前・日付つきの文）（実際 ' + JSON.stringify(tx.slice(0, 60)) + '）');
+  ok(/\n✓ [^\n]*日報/.test(tx) && /\n－ [^\n]+（まだ）/.test(tx), 'まとめ＝出した物は ✓・まだの物は「（まだ）」（日報は ✓）');
+  ok(!/売上|円|¥|[0-9]{4,}/.test(tx), 'まとめに売上などの数字は入らない');
+  ok(/id="opLine"/.test(h) && /日報はアプリに出しました。/.test(h) && JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').length === 1, '日報はアプリに残り、画面のいちばん上に箱（やり直せる）');
+  h = sk(G); ok(shared.length === 1 && /^【[^】]*祇園[^】]*】/.test((shared[0] && shared[0].text) || '') && /id="opLine"/.test(h), '★12/17 全店＝祇園店の日報でも共有が開く（店の名前はその店）');
+  ok(/const LINE_ALL_ = \['photo', 'day', 'kizuki'\], LINE_STORES_ = \{\};/.test(code) && /\(LINE_STORES_\[store\] \|\| LINE_ALL_\)\.includes\(what\)/.test(code), '全店が対象・店ごとに絞るときだけ LINE_STORES_ に書く');
+  ok(/const LINE_PHOTO_TARGETS_ = \['openphoto', 'ichishoku'\]/.test(code) && /lineSet_\(\{ store, where: 'photo', files: fs, text: linePhotoText_\(store, tm, dk, lineMemo\), st: '' \}\); if \(!_keepFail\) opLineShare_\(\)/.test(code), '写真＝オープン写真と1食目の写真（ひとことが無ければ写真だけを渡す）');
+  ok(/_keepNext = !!skLine;\s*postReport\(\{ kind:'soukatsu'/.test(code) && /if \(skLine && !_keepFail\) opLineShare_\(\);/.test(code), '日報＝提出が先・LINE はあと・保留箱へ先に控える（配線）');
+  ok(/_keepNext = kzLine;[^\n]*\n\s*postReport\(\{ kind:'kizuki'/.test(code), '気づきも、LINE に移る前に保留箱へ控える（Codex 12/17）');
+  ok(/const lineLive_ = \(o\) => !!o && o\.sig === lineSig_\(\) && lineOn_\(o\.store, o\.where\)/.test(code) && /if \(!lineLive_\(o\)\) \{ _opLine = null; render\(true\); return; \}/.test(code), '店・役割を切り替えたら、前の店の中身は出さない・送らない（Codex 12/17）');
+  ok(/if \(savePending_\(q\)\) \{ _keeping\.add\(repKey_\(rep\)\); return; \} \} catch \(e\) \{\} _keepFail = true;/.test(code), '控えを置けなかったとき（端末がいっぱい）は、共有を自動では開かない（Codex 12/17）');
+  ok(/!\(it\.prev \? isHoliday\(store, dk\) : it\.holiday\)/.test(code), 'まとめの休みの判定は、その日の分で見る（Codex 12/17）');
+  ok(/if \(i > 0 && !getPending_\(\)\.some\(x => repKey_\(x\) === k\)\) \{ 済み\+\+; continue; \}/.test(code), '送り直しの途中で届いた分は、送り直さない（Codex 12/17 2回目）');
+  /* ★12/17 神田さん「コメントつけて送信できるように」＝写真に添えるひとこと */
+  { const op2 = (st, tgt, role) => { run(() => { setLS(role || 'staff', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_photo_target', tgt); }); location.hash = '#/app/kyou'; location.hash = '#/app/openphoto'; return registry.app.innerHTML; };
+    const hN = op2('手巻き寿司世桜 難波店', 'openphoto');
+    ok(/<textarea id="op_line_memo"[^>]*maxlength="300"/.test(hN) && /LINE に添えるひとこと（書かなくても送れます）/.test(hN) && hN.indexOf('id="op_line_memo"') < hN.indexOf('data-topensubmit="1"'), 'オープン写真の「送る」の上に、LINE に添えるひとことの欄がある');
+    ok(!/id="op_line_memo"/.test(op2('手巻き寿司世桜 難波店', 'nouhin')) && !/id="op_line_memo"/.test(op2('手巻き寿司世桜 難波店', 'openphoto', 'hq')), '納品書・本部の役割には、ひとことの欄を出さない');
+    ok(/const linePhotoText_ = \(store, tm, dk, memo\) => memo \? `【\$\{storeShort\(store\)\}】/.test(code) && /: '';\n\s*const lineKzText_/.test(code.replace(/\r\n/g, '\n')), 'ひとことを書いたときだけ、店名・提出物・日付の1行を付ける（書かなければ写真だけ）');
+    ok(/text: linePhotoText_\(store, tm, dk, lineMemo\)/.test(code) && code.indexOf("getElementById('op_line_memo')") < code.indexOf('postSub(SUB_KINDS.open, store, `${target}|${dk}`') && code.indexOf("getElementById('op_line_memo')") > 0, 'ひとことは、提出の前に読んで LINE へ渡す（配線）');
+    ok(/if \(st === 'ng' && o\.where === 'photo' && o\.files\.length && o\.text\) o\.text = '';/.test(code), '写真と文の両方を渡せなかったら、次は写真だけで送る');
+    ok(!/postSub\(SUB_KINDS\.open, store, `\$\{target\}\|\$\{dk\}`, \{[^}]*memo/.test(code), 'ひとことはアプリの提出には入れない（LINE だけ）'); }
+  delete navigator.share;
+  run(() => { localStorage.removeItem('yosakura_theme'); });
 }
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);

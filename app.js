@@ -3148,7 +3148,7 @@
     const a = appById(id);
     if (!a || appHidden(a)) return viewHome('home'); // 初期リリースで外した機能は開かない（タスクは神田さんのIDだけ例外）
     if (!canOpen(a, getRole())) { toast(L({ ja:'この機能を開く権限がありません', en:'You do not have permission for this', vi:'Bạn không có quyền mở mục này' })); return viewHome('home'); }
-    const body = APP_VIEWS[id] ? APP_VIEWS[id](a) : mockGeneric(a);
+    const body = lineBoxTop_(id) + (APP_VIEWS[id] ? APP_VIEWS[id](a) : mockGeneric(a));   // ★2026-12-17 LINEへ送る（日報・気づきを出した直後だけ）
     if (isPb() && a.group !== 'hq') return shell(pbAppFrame_(id, a, body), pbAppTab_(a));   // ★2026-10-22 本部の見え方でも案Bの枠（旧デザインの見出しを出さない）   // ★2026-10-20 案Bの見本の型（戻る1つ・明朝の題・1行の説明・下に経過時間）
     const inner = `
       <main class="screen">
@@ -6575,10 +6575,13 @@
     // （12/10 食物アレルギー・緊急のときは「見る・注文する」のタイルへ移した）★2026-10-22 ホームのカードと同じ＝自店の業態の表が1回で開く（それまでは本部ドライブのフォルダ＝店の端末では開けなかった）
     /* ★2026-12-12 神田さん「よく使う項目も不要。入口が何か所もあったらややこしい」＝衛生のきまり・仕事の手順の2つのカードは外した（同じ資料は下の「全部の資料」の 05・07 から開く） */
     const common = MANUAL_CATALOG.filter(m => m.gyotai === 'all' && !m.gyOnly && manualVisibleRole(m, role));
-    const grid = `<div class="pb-mgrid">${common.map(m => `<button type="button" data-open="manual?cat=${esc(m.gid || '')}">${esc(L(m.t))}<small>${L({ ja:'ドライブの資料を開く', en:'Open Drive documents', vi:'Mở tài liệu Drive' })}</small></button>`).join('')}<button type="button" data-open="gyotaiman">${L({ ja:'業態別（レシピ・早見表）', en:'By business type', vi:'Theo loại hình' })}<small>${L({ ja:'自店の業態', en:'Your store’s type', vi:'Loại hình của bạn' })}</small></button></div>`;
+    /* ★2026-12-18 神田さん「最初のワンタップは不要。数タップしないとたどりつかないページはいらない」＝分類の格子（押すと同じ分類の一覧の画面へ移るだけ）をやめ、
+       分類の一覧をこの画面にそのまま並べる（押すと、その場で中の資料が開く）。map に manualRow をそのまま渡さない（第2引数が業態の指定として効く）。 */
+    const grid = `<div class="card" style="padding:2px 0">${common.map(m => manualRow(m)).join('')}</div>
+      <div class="mrow" data-go="/app/gyotaiman" style="margin-top:10px"><div class="mi">${svg('food')}</div><div class="mt"><b>${L({ ja:'業態別マニュアル・レシピ', en:'By business type', vi:'Theo loại hình' })}</b><span>${L({ ja:'鰻・寿司・牛カツ・和牛・日本料理', en:'Eel / Sushi / Gyukatsu / Wagyu / Washoku', vi:'Lươn / Sushi / Gyukatsu / Wagyu / Washoku' })}</span></div><span class="chev">${svg('chev')}</span></div>`;
     /* ★2026-12-12 神田さん「動画はマニュアルの中に」→ 12/13「動画マニュアルも毎日の仕事のような感じで」＝赤い1枚のカード（動画タブへ飛ぶ）はやめ、1枚マニュアルと同じ形でここに並べる（項目を押すと、その場で動画が出る） */
     return `${manualVideoHtml_()}${manualVideoNote_()}${kantanSection_(role)}
-      <div class="pb-sec"><h2>${L({ ja:'全部の資料', en:'All documents', vi:'Tất cả tài liệu' })}</h2><small>${L({ ja:'本部の目次のまま ・ 上に無いときはここから', en:'HQ index as is', vi:'Theo mục lục HQ' })}</small></div>${grid}
+      <div class="pb-sec"><h2>${L({ ja:'全部の資料', en:'All documents', vi:'Tất cả tài liệu' })}</h2><small>${L({ ja:'本部の目次のまま ・ 押すと中の資料が開きます', en:'HQ index. Tap to open', vi:'Theo mục lục HQ. Chạm để mở' })}</small></div>${driveNoteOn_() ? `<p class="hint" style="display:block;margin:0 0 10px">${L(DRIVE_IPAD_HINT)}</p>` : ''}${grid}
       <p class="pb-note">${L({ ja:'マニュアルは整備できたものから差し替わります。変わったときは「本部から」のお知らせで届きます。', en:'Manuals are replaced as they are ready; changes arrive via HQ notices.', vi:'Cẩm nang sẽ được thay dần; thay đổi sẽ báo qua thông báo HQ.' })}</p>`;
   };
   APP_VIEWS.allergy = () => {
@@ -11619,6 +11622,64 @@
 
   APP_VIEWS.numdetail = () => pbNumDetail_();
   APP_VIEWS.numview = () => pbNumView_(currentRoute().params.get('k') || 'sales');   // ★2026-11-11 店の数字の小窓（項目別・日別＋グラフ）   // ★2026-10-21 店の数字（くわしく）＝14:50 神田さんOKで本番へ
+  /* ★2026-12-16 神田さん「オープン写真をアプリで撮って送ったタイミングで、同時に LINE にも送る簡単な仕組みで」（浅草橋店＝全員がオープンチャットを見ている）。
+     「送る」1回で、①今までどおりアプリへ提出 ②そのまま共有の画面を開く（LINE とオープンチャットは人が選ぶ。自動では送れない）。
+     iOS は押した直後しか共有を開けない＝写真は待たずにその場でファイルにする。提出が先＝LINE をやめてもアプリの提出は残る。出す店は LINE_PHOTO_STORES_ に足す */
+  /* ★2026-12-17 神田さん「アプリと LINE を連携して、色々を自分達のグループ LINE に転送できるように」＝「LINEへ送る」を共通の部品にした。
+     送る物＝photo（オープン写真・1食目の写真）／day（日報のあとの「きょうのまとめ」）／kizuki（気づき）。
+     ★同日 神田さん「浅草橋店だけでなく全店舗で」＝全店が3つとも対象。店ごとに絞るときだけ LINE_STORES_ に書く（例：'店名': ['photo']・[] で出さない）。
+     アプリへの提出が先＝LINE をやめてもアプリの提出は残る。送り先（グループ・オープンチャット）は人が選ぶ。売上などの数字は LINE へ出さない */
+  const LINE_ALL_ = ['photo', 'day', 'kizuki'], LINE_STORES_ = {};
+  const LINE_PHOTO_TARGETS_ = ['openphoto', 'ichishoku'];
+  const lineOn_ = (store, what) => !!store && (LINE_STORES_[store] || LINE_ALL_).includes(what) && getRole() !== 'hq' && isPb() && !isReadOnly_();
+  const opLineOn_ = (store, target) => LINE_PHOTO_TARGETS_.includes(target) && lineOn_(store, 'photo');
+  const opOut_ = () => inDevView() ? L({ ja:'確認用の表示です（アプリには出していません）。', en:'Preview (not submitted).', vi:'Chế độ xem thử (chưa nộp).' }) : L({ ja:'アプリには出しました。', en:'Submitted.', vi:'Đã nộp.' });
+  /* ★Codex（12/17）＝出したあとで店・役割を切り替えたら、前の店の中身を出さない・送らない（日報の店舗の切替はハッシュが変わらない） */
+  const lineSig_ = () => { let p = ''; try { p = skPickStore_ || ''; } catch (e) {} return [getRole(), visibleStores().join(','), p].join('|'); };
+  const lineSet_ = (o) => { o.sig = lineSig_(); _opLine = o; };
+  const lineLive_ = (o) => !!o && o.sig === lineSig_() && lineOn_(o.store, o.where);
+  let _opLine = null;   // 出した直後の中身（この画面にいる間だけ）＝{ store, where:'photo'|'day'|'kizuki', files, text, st }。LINE をやめたとき、入れ直さずにもう一度送れる
+  const opLineFiles_ = (photos, dk) => photos.map(p => photoSrc_(p)).filter(isDataUrl).map((d, i) => new File([svDataUrlBytes_(d)], `open_${dk}_${i + 1}.jpg`, { type: 'image/jpeg' }));
+  /* 送る中身＝写真と文。両方は渡せない端末では、写真の提出は写真を、まとめ・気づきは文を残す */
+  const lineData_ = (o) => { const f = o.files && o.files.length ? o.files : null, t = o.text || '';
+    const can = (d) => { try { return !navigator.canShare || navigator.canShare(d); } catch (e) { return false; } };
+    if (f && t && can({ files: f, text: t })) return { files: f, text: t };
+    if (f && (o.where === 'photo' || !t)) return can({ files: f }) ? { files: f } : null;
+    return t ? { text: t } : null; };
+  function opLineShare_() {
+    const o = _opLine; if (!o) return; if (!lineLive_(o)) { _opLine = null; render(true); return; } const data = lineData_(o);
+    const end = (st) => { if (_opLine !== o) return; if (st === 'sent') { _opLine = null; if (o.where === 'photo') { go('/app/kyou'); return; } render(true); return; } if (st === 'ng' && o.where === 'photo' && o.files.length && o.text) o.text = '';   // 写真の提出は写真を残す（ひとことは外す）
+      else if (st === 'ng' && o.where !== 'photo' && o.files.length && o.text) o.files = [];   // 写真と文の両方は渡せなかった＝次は文だけで送る
+      o.st = st; render(o.where === 'photo'); };
+    try { if (data && navigator.share) { navigator.share(data).then(() => end('sent'), (err) => end(err && err.name === 'AbortError' ? 'cancel' : 'ng')); return; } } catch (e) {}
+    end('ng');
+  }
+  const lineBoxHTML_ = (o) => { const photo = o.where === 'photo';
+    const out = photo || inDevView() ? opOut_() : o.where === 'day' ? L({ ja:'日報はアプリに出しました。', en:'Daily report submitted.', vi:'Đã nộp báo cáo.' }) : L({ ja:'気づきはアプリに出しました。', en:'Insight submitted.', vi:'Đã gửi ghi nhận.' });
+    const tx = o.st === 'ng' ? out + L({ ja:'この端末では LINE へ送る画面を開けませんでした。', en:' This device could not open the share screen.', vi:' Thiết bị này không mở được màn hình chia sẻ.' })
+      : o.st === 'cancel' ? out + L({ ja:'LINE にはまだ送っていません。', en:' Not sent to LINE yet.', vi:' Chưa gửi LINE.' })
+      : photo ? out + L({ ja:'LINE を選び、お店のグループへ送ってください。', en:' Choose LINE, then your store chat.', vi:' Chọn LINE rồi chọn nhóm của cửa hàng.' })
+      : o.where === 'day' ? out + L({ ja:'「きょうのまとめ」を、お店の LINE へ送れます。', en:' You can send today’s summary to your store chat.', vi:' Có thể gửi tổng kết hôm nay vào nhóm LINE.' })
+      : out + L({ ja:'お店の LINE にも送れます。', en:' You can also send it to your store chat.', vi:' Có thể gửi vào nhóm LINE của cửa hàng.' });
+    const pv = o.text ? `<div class="hint" style="display:block;white-space:pre-wrap;background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin-bottom:8px;text-align:left">${esc(o.text)}</div>` : '';
+    return `<div class="svready" id="opLine"><div class="svready-t">${esc(tx)}</div>${pv}<button type="button" class="btn-primary" data-opline="share" style="width:100%;margin-bottom:8px">${esc(L({ ja:'LINEへ送る', en:'Send to LINE', vi:'Gửi LINE' }))}</button><button type="button" class="mini" data-opline="${photo ? 'home' : 'close'}" style="width:100%">${esc(photo ? L({ ja:'きょうやることへ', en:'Back to Today', vi:'Về Hôm nay' }) : L({ ja:'閉じる', en:'Close', vi:'Đóng' }))}</button></div>`; };
+  const opLineBox_ = (store, target) => { const o = _opLine; return (!o || o.where !== 'photo' || o.store !== store || !opLineOn_(store, target) || !lineLive_(o)) ? '' : lineBoxHTML_(o); };
+  /* 日報・気づきの画面のいちばん上に出す（画面を作る所＝viewApp から呼ぶ） */
+  function lineBoxTop_(id) { try { const o = _opLine; return o && lineLive_(o) && ((o.where === 'day' && id === 'soukatsu') || (o.where === 'kizuki' && id === 'kizuki')) ? lineBoxHTML_(o) : ''; } catch (e) { return ''; } }
+  /* 日報のあとの「きょうのまとめ」＝毎日の提出物が出たか・まだか（文で送る＝店の名前が入る・売上などの数字は入れない） */
+  function lineDayText_(store, dk) {
+    const its = todayItemsFor(store).filter(it => it.m.freq === 'daily' && !it.manual && !(it.prev ? isHoliday(store, dk) : it.holiday)).map(it => ({ n: L(it.m.name), on: !!(it.prev ? detectSubmitted(store, it.m, dk) : it.submitted) }));
+    if (!its.length) return '';
+    const on = its.filter(x => x.on).length, left = its.length - on;
+    return [`【${storeShort(store)}】${mdLabel(dk)} ${L({ ja:'きょうのまとめ', en:'Today', vi:'Hôm nay' })}（${nowHMFor(store)}）`,
+      L({ ja:`提出 ${on}／${its.length}`, en:`Done ${on}/${its.length}`, vi:`Đã nộp ${on}/${its.length}` }) + '　' + (left ? L({ ja:`あと ${left}件`, en:`${left} left`, vi:`còn ${left}` }) : L({ ja:'すべて済み', en:'all done', vi:'xong' }))]
+      .concat(its.map(x => (x.on ? '✓ ' : '－ ') + x.n + (x.on ? '' : L({ ja:'（まだ）', en:' (not yet)', vi:' (chưa)' })))).join('\n');
+  }
+  /* ★12/17 写真に添えるひとこと＝書いたときだけ、店名・提出物・日付の1行を頭に付ける（書かなければ今までどおり写真だけ） */
+  const linePhotoText_ = (store, tm, dk, memo) => memo ? `【${storeShort(store)}】${L((tm && tm.name) || { ja:'オープン写真', en:'Opening photo', vi:'Ảnh mở cửa' })} ${mdLabel(dk)}\n${memo}` : '';
+  const lineKzText_ = (store, cat, note) => `【${storeShort(store)}】${L({ ja:'気づき', en:'Insight', vi:'Ghi nhận' })}（${kzCatLabel(cat)}）\n${note}`;
+  try { document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('[data-opline]') : null; if (!b) return; e.preventDefault(); if (b.dataset.opline === 'home') { _opLine = null; go('/app/kyou'); } else if (b.dataset.opline === 'close' || !_opLine) { _opLine = null; render(true); } else opLineShare_(); });
+    window.addEventListener('hashchange', () => { _opLine = null; }); } catch (e) {}
   APP_VIEWS.openphoto = () => {
     const store = visibleStores()[0];
     const dk = dateKeyFor(store, Date.now());
@@ -11677,17 +11738,18 @@
       const smp = (p, i) => `<figure class="pb-fig"><img src="${photoThumb(p)}" data-full="${photoFull(p)}" class="rep-photo" alt=""><figcaption>${L({ ja:'見本', en:'Sample', vi:'Mẫu' })}${sPhotos.length > 1 ? ' ' + (i + 1) : ''}<span class="pb-pill2 info">${L({ ja:'店長が登録', en:'By manager', vi:'Quản lý' })}</span></figcaption></figure>`;
       const noSmp = `<figure class="pb-fig"><div class="pb-figempty">${svg('camera')}<span>${L({ ja:'見本はまだありません', en:'No sample yet', vi:'Chưa có mẫu' })}</span></div><figcaption>${L({ ja:'見本', en:'Sample', vi:'Mẫu' })}<span class="pb-pill2 warn">${L({ ja:'未登録', en:'Not set', vi:'Chưa có' })}</span></figcaption></figure>`;
       return `
-        ${done ? `<div class="pb-done">${svg('tick')}${esc(period)}</div>` : ''}
+        ${opLineBox_(store, target) || (done ? `<div class="pb-done">${svg('tick')}${esc(period)}</div>` : '')}
         ${nouhinDateParam_(store) ? `<p class="hint" id="nouhin_datenote" style="display:block;background:#fff4d6;border-radius:8px;padding:8px 10px;font-weight:600">${esc(mdLabel(nouhinDateParam_(store)))}（${esc(L(WDAYS[wdOf(nouhinDateParam_(store))]))}）${L({ ja:'の日報の分として出します。', en:' — goes to that day’s report.', vi:' — tính vào báo cáo ngày đó.' })}</p>` : ''}
         ${target === 'nouhin' ? `<p class="hint" id="nouhin_rednote" style="display:block;color:#c0392b;font-weight:600">${L({ ja:'伝票は1枚ずつ、合計の金額まで写してください。', en:'One slip per photo, with the total.', vi:'Mỗi ảnh một phiếu, có tổng tiền.' })}</p>` : ''}
-        <div class="pb-card pb-twin2">
+        ${opLineBox_(store, target) ? '' : `<div class="pb-card pb-twin2">
           <div class="pb-twcol"><div class="pb-twhd">${L({ ja:'見本', en:'Sample', vi:'Mẫu' })}</div>${sPhotos.length ? sPhotos.map(smp).join('') : noSmp}${sMemo ? `<div class="pb-smpmemo">${esc(sMemo)}</div>` : ''}</div>
           <div class="pb-twcol"><div class="pb-twhd">${L({ ja:'今日', en:'Today', vi:'Hôm nay' })}</div>
             <div class="photo-thumbs pb-thumbs" id="photoThumbs"></div>
             <div class="photo-drop pb-drop" id="photoDrop"><div class="ph-ico">${svg('camera')}</div><div><b>${L({ ja:'撮る', en:'Take photo', vi:'Chụp' })}</b><small>${esc(hint)}</small></div><input type="file" accept="image/*" multiple id="f_photo" hidden></div>
           </div>
         </div>
-        <button class="btn-primary pb-big" data-topensubmit="1">${L({ ja:'送る', en:'Send', vi:'Gửi' })}</button>
+        ${opLineOn_(store, target) ? `<label class="fld" style="display:block;margin:0 0 10px"><span>${L({ ja:'LINE に添えるひとこと（書かなくても送れます）', en:'Comment for LINE (optional)', vi:'Lời nhắn kèm LINE (không bắt buộc)' })}</span><textarea id="op_line_memo" rows="2" maxlength="300" style="width:100%"></textarea></label>` : ''}
+        <button class="btn-primary pb-big" data-topensubmit="1">${opLineOn_(store, target) ? L({ ja:'アプリとLINEへ送る', en:'Send to app and LINE', vi:'Gửi ứng dụng và LINE' }) : L({ ja:'送る', en:'Send', vi:'Gửi' })}</button>`}
         ${histHTML}
         ${canEditSample ? `<details class="pb-card pb-more"><summary>${L({ ja:'見本の登録・注意書き・最近の提出（店長）', en:'Samples, notes, recent (manager)', vi:'Mẫu, ghi chú, gần đây (quản lý)' })}</summary>${sampleHTML}
           <div class="card"><h3>${L({ja:'最近の提出',en:'Recent submissions',vi:'Đã nộp gần đây'})}</h3>
@@ -12549,9 +12611,12 @@
         // どの提出物として出すか（オープン写真／月次の衛生写真／メニューブック）
         const target = getPhotoTarget();
         const tm = getMasters().find(x => x.id === target);
-        postSub(SUB_KINDS.open, store, `${target}|${dk}`, { by: submitterLabel(), role: getRole() }, photos);
+        let lineMemo = ''; try { const me = document.getElementById('op_line_memo'); lineMemo = String((me && me.value) || '').trim().slice(0, 300); } catch (e) {}   // ★12/17 神田さん「コメントつけて送信できるように」＝LINE に添えるひとこと（アプリには残さない）
+        _keepNext = opLineOn_(store, target);   // このあと LINE に移る＝送信の途中でアプリが閉じられても消えないよう、先に保留箱へ
+        try { postSub(SUB_KINDS.open, store, `${target}|${dk}`, { by: submitterLabel(), role: getRole() }, photos); } finally { _keepNext = false; }
         pushAudit('open_submit', store);
         toast(`${L(tm && tm.name || {ja:'オープン写真',en:'Opening photo',vi:'Ảnh mở cửa'})}${L({ja:'を提出しました。ありがとうございます！',en:' submitted. Thank you!',vi:' đã gửi. Cảm ơn!'})}`);
+        if (opLineOn_(store, target)) { let fs = []; try { fs = opLineFiles_(photos, dk); } catch (e) {} if (fs.length) { lineSet_({ store, where: 'photo', files: fs, text: linePhotoText_(store, tm, dk, lineMemo), st: '' }); if (!_keepFail) opLineShare_(); render(true); return; } }   // 提出は済んでいる＝続けて共有の画面を開く
         if (nd) { skPickClear_(); try { localStorage.setItem('yosakura_sk_edit', store + '||' + nd); localStorage.setItem('yosakura_soukatsu_tab', 'input'); } catch (e) {} go('/app/soukatsu?tab=input'); return; }   // その日の日報へ戻る
         go('/app/kyou');
         return;
@@ -14537,8 +14602,11 @@
       try { saveKz(arr.slice(-80)); } catch (e) { saveKz(arr.slice(-30)); }
       lastSync = t; // 直後の重複同期を抑止（postReportがforce同期）
       toast(L({ ja:'気づきを共有しました。ありがとうございます！', en:'Insight shared. Thank you!', vi:'Đã gửi. Cảm ơn!' }));
+      let kzLine = false; try { if (lineOn_(store, 'kizuki')) { lineSet_({ store, where: 'kizuki', files: opLineFiles_(photos, dateKeyFor(store, t)), text: lineKzText_(store, cat, note), st: '' }); kzLine = true; } } catch (e) {}   // ★2026-12-17 LINEへ送る
       render();
-      postReport({ kind:'kizuki', store, item:cat, note, photos, t, level: who });   // 本部データの level 列＝投稿者のお名前（気づきは level を使っていなかった）
+      _keepNext = kzLine;   // このあと LINE に移ることがある＝先に保留箱へ（Codex 12/17）
+      postReport({ kind:'kizuki', store, item:cat, note, photos, t, level: who });
+      _keepNext = false;   // 本部データの level 列＝投稿者のお名前（気づきは level を使っていなかった）
     };
 
     // 中間報告（長堀橋トライアル）：数字は空欄=0でよい。ただし全部空の送信だけは止める
@@ -15748,9 +15816,15 @@
       toast(直した
         ? L({ ja:'日報を直しました。最新の内容に置き換わりました', en:'Daily report updated.', vi:'Đã cập nhật báo cáo.' })
         : L({ ja:'日報を提出しました。ありがとうございます！', en:'Daily report submitted. Thank you!', vi:'Đã nộp báo cáo. Cảm ơn!' }));
+      /* ★2026-12-17 日報を出したら、その日の提出の状況（きょうのまとめ）を LINE にも（LINE_STORES_ の店・その営業日の日報だけ）。提出が先・途中でアプリが閉じられても消えないよう保留箱へ先に控える */
+      let skLine = ''; try { if (lineOn_(rec.store, 'day') && rec.date === dateKeyFor(rec.store, Date.now())) skLine = lineDayText_(rec.store, rec.date); } catch (e) {}
+      if (skLine) lineSet_({ store: rec.store, where: 'day', files: [], text: skLine, st: '' });
       render();
       const skStore = rec.store, skT = rec.t, skPayload = Object.assign({}, rec); delete skPayload.store; delete skPayload.t;
+      _keepNext = !!skLine;
       postReport({ kind:'soukatsu', store: skStore, note: JSON.stringify(skPayload), t: skT });
+      _keepNext = false;
+      if (skLine && !_keepFail) opLineShare_();   // 提出は済んでいる＝続けて共有の画面を開く（控えを置けなかったときは開かない＝箱から送れる）
     };
   }
   // レベルセグメント差し替え後の再バインド
@@ -16163,11 +16237,13 @@
     const q = getPending_();
     if (!q.length) return;
     if (isReadOnly_()) return;   // ★2026-11-20 見るだけのID＝保留分は送らず、そのまま残す（別のIDで入り直したときに送られる・Codex）
-    const 残り = [];
+    const 残り = [], 送信中 = new Set();
     let 済み = 0;
     for (let i = 0; i < q.length; i++) {
       // すでにサーバーにある＝送り直さない（重複を作らない）
       if (alreadySent_(q[i])) { 済み++; continue; }
+      const k = repKey_(q[i]); if (_keeping.has(k)) { 送信中.add(k); 残り.push(q[i]); continue; }
+      if (i > 0 && !getPending_().some(x => repKey_(x) === k)) { 済み++; continue; }   // ★Codex（12/17）＝前の分を送り直している間に、元の送信が届いて控えが外れた＝送り直さない
       try {
         // ★トークンは「送る時点のもの」を付ける＝ログインし直したあとの再送でも通る
         const res = await fetch(getApiUrl(), { method: 'POST', body: JSON.stringify(Object.assign({ token: authToken() }, q[i])) });
@@ -16177,7 +16253,9 @@
       }
       catch (e) { 残り.push(q[i]); }
     }
-    savePending_(残り);
+    /* ★2026-12-16 送り直しているあいだに保留箱へ入った分を、古い一覧で上書きして消さない。送信中だった分は、届いていれば戻さない */
+    const 元 = new Set(q.map(repKey_)), 今 = getPending_(), 今ある = new Set(今.map(repKey_));
+    savePending_(残り.filter(x => !送信中.has(repKey_(x)) || 今ある.has(repKey_(x))).concat(今.filter(x => !元.has(repKey_(x)))));
     if (済み && 残り.length === q.length - 済み) { /* 既に届いていたぶんは静かに片付ける（利用者には出さない） */ }
     if (残り.length < q.length) {
       toast(L({ ja:'電波が無いあいだの提出（' + (q.length - 残り.length) + '件）を送信しました',
@@ -16200,7 +16278,13 @@
     if (confirm(L({ ja:'本部IDで開いています。\n「' + storeShort(sel) + '」の記録として送ります。よろしいですか？\n（確認で開いただけのときは「キャンセル」を押してください）', en:'You are signed in as HQ.\nThis will be saved as a record of ' + storeShort(sel) + '. Continue?', vi:'Bạn đang đăng nhập bằng ID HQ.\nNội dung sẽ được lưu cho ' + storeShort(sel) + '. Tiếp tục?' }))) { _hqAsStoreOk = sel; return true; }
     _hqAsStoreNo = Date.now(); return false;
   } catch (e) { return true; } };
+  /* ★2026-12-16 送信の途中で別のアプリ（LINE）へ移る提出＝送る前に保留箱へ控え、届いたら外す。
+     届いたあとに外しそこねても、次の同期で alreadySent_ とサーバー側（findSameReport_）が二重を防ぐ。端末がいっぱいで控えられないときは今までどおり送るだけ */
+  let _keepNext = false, _keepFail = false; const _keeping = new Set();   // _keepFail＝直前の提出を控えられなかった（端末がいっぱい）→ 共有を自動では開かない（Codex 12/17）
+  const pendKeep_ = (rep) => { try { const q = getPending_(); q.push(rep); if (savePending_(q)) { _keeping.add(repKey_(rep)); return; } } catch (e) {} _keepFail = true; };
+  const pendDrop_ = (rep) => { const k = repKey_(rep); if (!_keeping.delete(k)) return; try { localStorage.setItem(LS_PENDING, JSON.stringify(getPending_().filter(x => repKey_(x) !== k))); } catch (e) {} };
   function postReport(rep) {
+    const keepIt = _keepNext; _keepNext = false; _keepFail = false;
     if (!useBackend()) return Promise.resolve();
     // ★2026-10-20 本部IDで店舗責任者・スタッフの見え方にしているときは送らない（本店などの提出として記録されるのを防ぐ）
     if (inDevView()) { toast(L({ ja:'確認用の表示です。この操作は本部・店舗には届きません', en:'Preview view: this action is not sent to HQ or the store.', vi:'Chế độ xem thử: thao tác này không được gửi đi.' })); return Promise.resolve(); }
@@ -16209,9 +16293,11 @@
     const roResync_ = () => { try { localStorage.removeItem('yosakura_demo_rawkeys'); } catch (e) {} toast(readOnlyMsg_()); return Promise.resolve(syncReports(true)).catch(() => {}).then(() => { toast(readOnlyMsg_()); }); };
     if (isReadOnly_()) return roResync_();
     if (!hqAsStoreAsk_(rep)) { const m = L({ ja:'送りませんでした（本部IDで開いています）', en:'Not sent (signed in as HQ).', vi:'Chưa gửi (đang dùng ID HQ).' }); try { localStorage.removeItem('yosakura_demo_rawkeys'); } catch (e) {} toast(m); return Promise.resolve().then(() => syncReports(true)).catch(() => {}).then(() => { toast(m); }); }   // Codex（12/5）＝同期の中の例外もここで受ける
+    if (keepIt) pendKeep_(rep);
     return fetch(getApiUrl(), { method: 'POST', body: JSON.stringify(Object.assign({ token: authToken() }, rep)), keepalive: !!(rep && rep.kind === 'ckdone') })
       .then((r) => r.json())
       .then((d) => {
+        pendDrop_(rep);   // 返事が来た＝控えを外す（ログイン切れのときは、すぐ下で入れ直す）
         /* ★2026-11-20 門番が READ_ONLY で断った＝この端末の印がまだ無かった（ログインのあとで見るだけにされた）。印を付けて案内し、本部データに合わせ直す。保留箱には入れない */
         if (d && d.error === 'READ_ONLY') { markReadOnly_(); return roResync_(); }
         if (rep && rep.kind === 'ckdone' && !(d && d.needLogin)) return;   // ★チェックの送信後は同期しない（2026-09-24＝同期→作り直しがパチパチの元）
@@ -16234,6 +16320,7 @@
       })
       .catch(() => {
       // ★黙って捨てない＝保留箱に入れて、その場で伝える（元の t を保つので、後から送っても時系列は崩れない）
+      pendDrop_(rep);   // 先に控えた分があれば、下で入れ直す（二重に入れない）
       const q = getPending_(); q.push(rep);
       if (!savePending_(q)) {
         toast(L({ ja:'⚠ 電波が無いうえ、端末の保存領域がいっぱいで保留もできませんでした。電波のあるところで、もう一度この提出を送信してください',
