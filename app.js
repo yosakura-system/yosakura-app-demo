@@ -11633,10 +11633,14 @@
   function lineBoxTop_(id) { try { const o = _opLine; return o && lineLive_(o) && ((o.where === 'day' && id === 'soukatsu') || (o.where === 'kizuki' && id === 'kizuki')) ? lineBoxHTML_(o) : ''; } catch (e) { return ''; } }
   /* 日報のあとの「きょうのまとめ」＝毎日の提出物が出たか・まだか（文で送る＝店の名前が入る・売上などの数字は入れない） */
   function lineDayText_(store, dk) {
-    const its = todayItemsFor(store).filter(it => it.m.freq === 'daily' && !it.manual && !(it.prev ? isHoliday(store, dk) : it.holiday)).map(it => ({ n: L(it.m.name), on: !!(it.prev ? detectSubmitted(store, it.m, dk) : it.submitted) }));
+    /* ★2026-12-21 神田さん「前日分を LINE に送りたいのに送れない」＝前の営業日の日報を出したときも送れる。そのときは、どの提出物もその日付で数える（きょうの状況と混ぜない） */
+    const past = dk !== dateKeyFor(store, Date.now());
+    const its = past
+      ? (isHoliday(store, dk) ? [] : todayItemsFor(store).filter(it => it.m.freq === 'daily' && !it.manual).map(it => ({ n: L(it.m.name), on: !!detectSubmitted(store, it.m, dk) })))
+      : todayItemsFor(store).filter(it => it.m.freq === 'daily' && !it.manual && !(it.prev ? isHoliday(store, dk) : it.holiday)).map(it => ({ n: L(it.m.name), on: !!(it.prev ? detectSubmitted(store, it.m, dk) : it.submitted) }));
     if (!its.length) return '';
     const on = its.filter(x => x.on).length, left = its.length - on;
-    return [`【${storeShort(store)}】${mdLabel(dk)} ${L({ ja:'きょうのまとめ', en:'Today', vi:'Hôm nay' })}（${nowHMFor(store)}）`,
+    return [`【${storeShort(store)}】${mdLabel(dk)} ${past ? L({ ja:'この日のまとめ', en:'Summary', vi:'Tổng kết' }) : L({ ja:'きょうのまとめ', en:'Today', vi:'Hôm nay' })}（${nowHMFor(store)}）`,
       L({ ja:`提出 ${on}／${its.length}`, en:`Done ${on}/${its.length}`, vi:`Đã nộp ${on}/${its.length}` }) + '　' + (left ? L({ ja:`あと ${left}件`, en:`${left} left`, vi:`còn ${left}` }) : L({ ja:'すべて済み', en:'all done', vi:'xong' }))]
       .concat(its.map(x => (x.on ? '✓ ' : '－ ') + x.n + (x.on ? '' : L({ ja:'（まだ）', en:' (not yet)', vi:' (chưa)' })))).join('\n');
   }
@@ -15782,8 +15786,9 @@
         ? L({ ja:'日報を直しました。最新の内容に置き換わりました', en:'Daily report updated.', vi:'Đã cập nhật báo cáo.' })
         : L({ ja:'日報を提出しました。ありがとうございます！', en:'Daily report submitted. Thank you!', vi:'Đã nộp báo cáo. Cảm ơn!' }));
       /* ★2026-12-17 日報を出したら、その日の提出の状況（きょうのまとめ）を LINE にも（LINE_STORES_ の店・その営業日の日報だけ）。提出が先・途中でアプリが閉じられても消えないよう保留箱へ先に控える */
-      let skLine = ''; try { if (lineOn_(rec.store, 'day') && rec.date === dateKeyFor(rec.store, Date.now())) skLine = lineDayText_(rec.store, rec.date); } catch (e) {}
+      let skLine = ''; try { if (lineOn_(rec.store, 'day') && (rec.date === dateKeyFor(rec.store, Date.now()) || rec.date === dateKeyFor(rec.store, Date.now() - 864e5))) skLine = lineDayText_(rec.store, rec.date); } catch (e) {}
       if (skLine) lineSet_({ store: rec.store, where: 'day', files: [], text: skLine, st: '' });
+      else if (_opLine && _opLine.where === 'day') _opLine = null;   // Codex（12/21）＝まとめを出さない日の日報のあとに、前に出した別の日のまとめを残さない
       render();
       const skStore = rec.store, skT = rec.t, skPayload = Object.assign({}, rec); delete skPayload.store; delete skPayload.t;
       _keepNext = !!skLine;

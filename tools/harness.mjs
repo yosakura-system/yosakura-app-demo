@@ -9509,6 +9509,17 @@ console.log('== 2026-12-21 神田さん「オープン写真には出るのに�
   ok(/if \(inDevView\(\)\) \{[\s\S]*?removeItem\('yosakura_demo_rawkeys'\)[\s\S]*?_rawKeysMem = '';[\s\S]*?syncReports\(true\)/.test(seg), '確認用の表示で出したものは、端末の控えにも残さない（目印を消して本部データで作り直す）');
   ok(/a0\.role === 'hq' && localStorage\.getItem\('yosakura_dev_resync_once'\) !== 'v589'/.test(code), '本部ID の端末だけ1回、控えを作り直す（残っていた「提出済み」を消す）');
 }
+{
+  /* 12/21 神田さん「前日分を LINE に送りたいのに送れない」 */
+  const N = '手巻き寿司世桜 難波店'; const sh0 = navigator.share; navigator.share = () => new Promise(() => {});
+  const skD = (ms) => { run(() => { setLS('manager', N, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.removeItem('yosakura_demo_soukatsu'); }); location.hash = '#/app/kyou'; location.hash = '#/app/soukatsu?tab=input';
+    const se = doc.getElementById('sk_store'); if (se) se.value = N; doc.getElementById('sk_date').value = new Date(Date.now() - ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' }); skTipFill_(doc); doc.getElementById('submitSk').onclick(); return registry.app.innerHTML; };
+  let h1 = skD(5 * 36e5 + 864e5);
+  ok(/id="opLine"/.test(h1) && /この日のまとめ/.test(h1) && !/きょうのまとめ（/.test(h1), '前の営業日の日報を出しても「LINEへ送る」の箱が出る（題は「この日のまとめ」）');
+  h1 = skD(5 * 36e5 + 3 * 864e5);
+  ok(!/id="opLine"/.test(h1), '3日前の日報では、LINE の箱を出さない');
+  navigator.share = sh0;
+}
 console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報のあとのまとめ・気づき・1食目の写真） ==');
 {
   const A = '日本鰻世桜 浅草橋店', G = '日本鰻世桜 京都祇園店', SH = '寿司世桜 心斎橋店';
