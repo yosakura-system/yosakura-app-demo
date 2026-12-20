@@ -1539,7 +1539,16 @@ console.log('== 日報を総括表 Ver.2.6 に合わせる（現金/カード・
   ok(!/お客様の内訳（国別・組数／人数）/.test(sk) && !/id="sk_ctygrid"/.test(sk) && /国別・口コミは自動で入ります/.test(sk),
      '国別の入力欄は無い＝レジの客層（国籍）から総括表へ（2026-10-15 神田さん「レジ客層が主・転記するだけ」）');
   /* ★2026-12-08 原さん（心斎橋）＝締めのときに「レジに入れられなかったお客様」を足す（来店経路＋国籍・折りたたみ・任意） */
-  ok(!/id="sk_addbox"/.test(sk), '心斎橋以外の店（長堀橋）には「レジに入れられなかった」枠を出さない（12/8 今は心斎橋だけ）');
+  /* ★2026-12-20 神田さん「全店に広げる」＝USEN レジの7店に、心斎橋店と同じ形で出す。USEN 以外の3店と海外の店には出さない */
+  { const boxOf = (h) => (h.match(/<details class="pb-nipmore" id="sk_addbox">[\s\S]*?<\/details>/) || [''])[0];
+    const bN = boxOf(sk);
+    ok(/レジに入れられなかったお客様/.test(bN) && /id="sk_rt_0"/.test(bN) && /sk_cty_jp_g/.test(bN) && /レジの分に足して集計/.test(bN), '牛カツ 長堀橋店（USEN）にも「レジに入れられなかったお客様」の枠（来店経路＋国籍）');
+    ok((sk.match(/id="sk_addbox"/g) || []).length === 1 && (sk.match(/id="sk_rt_0"/g) || []).length === 1 && (sk.match(/id="sk_cty_jp_g"/g) || []).length === 1, '牛カツ 長堀橋店＝枠は1つ・同じ id が2つ無い');
+    ['牛カツ世桜 富士山店', '手巻き寿司世桜 難波店', '日本鰻世桜 京都祇園店', '日本鰻世桜 浅草橋店', '和牛世桜 広島店'].forEach(st => { const b2 = boxOf(renderView('soukatsu', 'manager', st, 'ja')); ok(/id="sk_rt_0"/.test(b2) && /sk_ctyaddgrid/.test(b2), st + '＝枠が出る（来店経路＋国籍）'); });
+    const hH = renderView('soukatsu', 'manager', '日本料理世桜本店', 'ja');
+    ok(!/id="sk_addbox"/.test(hH) && (hH.match(/id="sk_cty_jp_g"/g) || []).length === 1, '本店（USEN 以外）＝枠は出さない・国別の欄は今までの1つだけ');
+    const hV = renderView('soukatsu', 'manager', '日本鰻世桜 ホーチミン店', 'ja');
+    ok(!/id="sk_addbox"/.test(hV), '海外の店（ホーチミン店）には枠を出さない'); }
   { const ssb = renderView('soukatsu', 'manager', '寿司世桜 心斎橋店', 'ja'); const box = (ssb.match(/<details class="pb-nipmore" id="sk_addbox">[\s\S]*?<\/details>/) || [''])[0];
     ok(/レジに入れられなかったお客様/.test(box) && /id="sk_rt_0"/.test(box) && /AI検索/.test(box) && /sk_cty_jp_g/.test(box) && /レジの分に足して集計/.test(box),
        'USEN の店＝「レジに入れられなかったお客様」に来店経路（AI検索を含む）と国籍の欄（レジの分に足す）');

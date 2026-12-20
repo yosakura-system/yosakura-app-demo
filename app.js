@@ -3842,7 +3842,9 @@
   /* ★レジの無い店の日報＝売上関連と国別の欄（2026-10-15）。欄の並びは総括表の日別タブと同じ
      ★2026-11-09 売上まわり（sk_posgrid）はレジ取込の無い店だけ（skNoRegi_）。フード/ドリンク（sk_fdgrid）と国別（sk_ctygrid）は USEN 以外の店（skNoUsen_）＝本店・日本鰻 長堀橋・富士山にも出す */
   /* ★2026-12-08 レジに入れられなかったお客様（締めのときに足す・任意）。USEN の店＝来店経路と国籍（レジの分に足す）／USEN 以外の店＝来店経路だけ（国籍は上の国別の欄が全数） */
-  const SK_ADDBOX_STORES = ['寿司世桜 心斎橋店'];   // ★2026-12-08 神田さん「今は心斎橋だけ」＝ほかの店は本部で要否を確かめてから足す
+  /* ★2026-12-08 神田さん「今は心斎橋だけ」→ ★2026-12-20 神田さん「全店に広げる」＝USEN レジの7店（USEN_STORES）すべてに、心斎橋店と同じ形（来店経路＋国籍・レジの分に足す）で出す。
+     USEN 以外の3店（本店・日本鰻 長堀橋・日本鰻 富士山）は、レジから来店経路・国籍が入らない店＝「レジの分に足す」形が当てはまらないので出さない（要るかは本部で確かめてから）。海外の店にも出さない */
+  const SK_ADDBOX_STORES = USEN_STORES.slice();
   /* ★2026-12-09 原さん（心斎橋）「チップ・来店経路・国籍は、昼の部と夜の部で担当が違うので分けて入れたい」
      ＝2部制の店（SHIFT_STORES_）だけ、この3つを部ごとに入れる。保存＝rec.parts = { am:{tip,route,cty}, pm:{…} }。
      今までの tipt・route・cty には昼＋夜の合計を入れる（本部の集計・総括表への書き戻しは、今までどおり合計を読む＝バックエンドは変えない）。
@@ -3985,7 +3987,7 @@
         </div>
         <div class="idlabel" style="margin-top:10px">${L({ ja:'国別のお客様（組数／人数）', en:'Guests by country (groups / people)', vi:'Khách theo quốc gia (nhóm / người)' })}</div>
         <div class="sk-grid" id="sk_ctygrid">
-          ${SK_COUNTRIES.map(cn => cn.k === 'other' ? `<input type="hidden" id="sk_cty_other_g"><input type="hidden" id="sk_cty_other_p">` /* その他の欄は、いまは心斎橋の「レジに入れられなかったお客様」だけ（レジの無い店の欄は今までどおり） */ : `<label class="fld"><span>${L(cn.t)}</span><div style="display:flex;gap:6px"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_g" placeholder="${L({ ja:'組', en:'grp', vi:'nhóm' })}" style="min-width:0"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_p" placeholder="${L({ ja:'人', en:'ppl', vi:'người' })}" style="min-width:0"></div></label>`).join('')}
+          ${SK_COUNTRIES.map(cn => cn.k === 'other' ? `<input type="hidden" id="sk_cty_other_g"><input type="hidden" id="sk_cty_other_p">` /* その他の欄は、USEN の店の「レジに入れられなかったお客様」だけ（レジの無い店の欄は今までどおり） */ : `<label class="fld"><span>${L(cn.t)}</span><div style="display:flex;gap:6px"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_g" placeholder="${L({ ja:'組', en:'grp', vi:'nhóm' })}" style="min-width:0"><input type="text" inputmode="numeric" id="sk_cty_${cn.k}_p" placeholder="${L({ ja:'人', en:'ppl', vi:'người' })}" style="min-width:0"></div></label>`).join('')}
         </div>`;
   const skSlipsHtml_ = () => `
         <div class="card" id="sk_slipbox" style="margin:0 0 10px">
