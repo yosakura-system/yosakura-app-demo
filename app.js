@@ -15786,7 +15786,7 @@
         ? L({ ja:'日報を直しました。最新の内容に置き換わりました', en:'Daily report updated.', vi:'Đã cập nhật báo cáo.' })
         : L({ ja:'日報を提出しました。ありがとうございます！', en:'Daily report submitted. Thank you!', vi:'Đã nộp báo cáo. Cảm ơn!' }));
       /* ★2026-12-17 日報を出したら、その日の提出の状況（きょうのまとめ）を LINE にも（LINE_STORES_ の店・その営業日の日報だけ）。提出が先・途中でアプリが閉じられても消えないよう保留箱へ先に控える */
-      let skLine = ''; try { if (lineOn_(rec.store, 'day') && (rec.date === dateKeyFor(rec.store, Date.now()) || rec.date === dateKeyFor(rec.store, Date.now() - 864e5))) skLine = lineDayText_(rec.store, rec.date); } catch (e) {}
+      let skLine = ''; try { if (lineOn_(rec.store, 'day') && [0, 1, 2].some(n => rec.date === dateKeyFor(rec.store, Date.now() - n * 864e5))   /* ★12/21 神田さん「せめて前々日の分までは送付できるように」＝当日・前日・前々日 */) skLine = lineDayText_(rec.store, rec.date); } catch (e) {}
       if (skLine) lineSet_({ store: rec.store, where: 'day', files: [], text: skLine, st: '' });
       else if (_opLine && _opLine.where === 'day') _opLine = null;   // Codex（12/21）＝まとめを出さない日の日報のあとに、前に出した別の日のまとめを残さない
       render();

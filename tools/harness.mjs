@@ -9516,6 +9516,8 @@ console.log('== 2026-12-21 神田さん「オープン写真には出るのに�
     const se = doc.getElementById('sk_store'); if (se) se.value = N; doc.getElementById('sk_date').value = new Date(Date.now() - ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' }); skTipFill_(doc); doc.getElementById('submitSk').onclick(); return registry.app.innerHTML; };
   let h1 = skD(5 * 36e5 + 864e5);
   ok(/id="opLine"/.test(h1) && /この日のまとめ/.test(h1) && !/きょうのまとめ（/.test(h1), '前の営業日の日報を出しても「LINEへ送る」の箱が出る（題は「この日のまとめ」）');
+  h1 = skD(5 * 36e5 + 2 * 864e5);
+  ok(/id="opLine"/.test(h1) && /この日のまとめ/.test(h1), '前々日の日報を出しても「LINEへ送る」の箱が出る（12/21 神田さん）');
   h1 = skD(5 * 36e5 + 3 * 864e5);
   ok(!/id="opLine"/.test(h1), '3日前の日報では、LINE の箱を出さない');
   navigator.share = sh0;
