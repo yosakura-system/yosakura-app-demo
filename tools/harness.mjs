@@ -9411,7 +9411,7 @@ console.log('== 2026-12-09 お知らせの中のマニュアル（PDF）への�
   ok(/<a href="https:\/\/yosakura-system\.github\.io\/yosakura-app-preview\/manual\/unagi_jo_kantan\.pdf" target="_blank" rel="noopener" data-newsdoc="1"[^>]*>▶ ここを押して開く<\/a>/.test(h), 'アプリに入っているマニュアルの URL は「▶ ここを押して開く」になる（長い URL を出さない）');
   ok(/<a href="https:\/\/example\.com\/a\.pdf" target="_blank" rel="noopener" style="color:inherit[^>]*>https:\/\/example\.com\/a\.pdf<\/a>/.test(h) && (h.match(/data-newsdoc=/g) || []).length === 1, '外のページの PDF は今までどおり URL のまま');
   ok(/closest\('a\[data-newsdoc\]'\) : null; if \(!a\) return; if \(e\.ctrlKey \|\| e\.metaKey \|\| e\.shiftKey \|\| e\.altKey\) return; e\.preventDefault\(\);/.test(code) && /isEvalSupported: false/.test(code) && /try \{ openDoc_\(u, ttl\); \} catch \(e2\) \{ window\.open\(u, '_blank', 'noopener'\); \}/.test(code), '押すとマニュアル画面と同じ開き方（openDoc_）・だめなら新しいタブ');
-  ok(/k:'unagi_jo', st:'all', gy:'unagi', ver:'Ver1\.1', d:'2026-12-09'/.test(code) && /k:'unagi_shikomi', st:'all', gy:'unagi', ver:'Ver1\.2', d:'2026-12-09'/.test(code), '鰻ひつまぶし 上 Ver1.1・鰻の仕込み Ver1.2（12/9）');
+  ok(/k:'unagi_jo', st:'all', gy:'unagi', ver:'Ver1\.2', d:'2026-12-22'/.test(code) && /k:'unagi_shikomi', st:'all', gy:'unagi', ver:'Ver1\.2', d:'2026-12-09'/.test(code), '鰻ひつまぶし 上 Ver1.1・鰻の仕込み Ver1.2（12/9）');
   run(() => { localStorage.removeItem('yosakura_demo_news'); });
 }
 console.log('== 2026-12-09 お知らせ：本部の一覧で同じ文を1件にまとめる・業態でまとめて投稿 ==');
