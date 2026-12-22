@@ -9623,7 +9623,8 @@ console.log('== 2026-12-22 店の数字「商品別」（売上と構成比・AB
   run(() => { localStorage.removeItem('yosakura_num_store'); localStorage.removeItem('yosakura_theme'); });
   // ⑦ kind 追加の3点セット＝同期で消えない（distribute）／KEEP判断＝90日で消えてよい／店舗の端末からは書けない
   { const d0 = new Date(); const nowYm = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0');   // 日付に依らないよう「今月」と「ずっと前の月」で確かめる
-    FETCH_ROWS = { ok: true, reports: [Object.assign(abcRow(S1, 'usen', I1), { item: nowYm }), Object.assign(abcRow(S1, 'usen', I1, { id: '-old' }), { item: '2020-01' })] }; }
+    const wYm = (row, ym, item) => { const n = typeof row.note === 'string' ? JSON.parse(row.note) : Object.assign({}, row.note); n.ym = ym; return Object.assign(row, { item, note: JSON.stringify(n) }); };   // 月は note の ym が正（item はシートで化けることがある）
+    FETCH_ROWS = { ok: true, reports: [wYm(abcRow(S1, 'usen', I1), nowYm, nowYm), wYm(abcRow(S1, 'usen', I1, { id: '-old' }), '2020-01', '2020-01'), wYm(abcRow(S1, 'usen', I1, { id: '-old2' }), '2020-02', nowYm)] }; }
   try { run(() => { setLS('manager', S1, 'ja'); }); } catch (e) { FAIL++; console.log('  ✗ load threw: ' + e.message); }
 }
 await new Promise(r => setTimeout(r, 50));
@@ -9631,13 +9632,13 @@ await new Promise(r => setTimeout(r, 50));
   ok(JSON.parse(localStorage.getItem('yosakura_demo_reports') || '[]').some(r => r.kind === 'abc'), 'abc が同期で残る（振り分けにある）');
   FETCH_ROWS = { ok: false };
   const rd = (f) => fs.readFileSync(new URL('../backend/' + f, import.meta.url), 'utf8');
-  ok(!JSON.parse(localStorage.getItem('yosakura_demo_reports') || '[]').some(r => r.kind === 'abc' && r.item === '2020-01'), 'abc の古い月は端末に置かない（シートには残る）');
+  ok(!JSON.parse(localStorage.getItem('yosakura_demo_reports') || '[]').some(r => r.kind === 'abc' && /2020-0[12]/.test(String(r.note))), 'abc の古い月は端末に置かない（シートには残る）＝月は note の ym で見る（item が今月に見えても古い月は置かない）');
   ok(/'abc'/.test(rd('Code.gs').match(/PURGE_KEEP_KINDS\s*=\s*\[[\s\S]*?\];/)[0]), 'GAS＝abc は90日で消さない（神田さん 12/22「数字は消さずに残す」・要貼り替え）');
   ok(/AUTH_HQ_WRITE_KINDS = \[[^\]]*'abc'/.test(rd('認証.gs')) && !/AUTH_HQ_READ_KINDS = \[[^\]]*'abc'/.test(rd('認証.gs')) && !/AUTH_PUBLIC_KINDS = \[[^\]]*'abc'/.test(rd('認証.gs')), '認証.gs＝店舗の端末からは書けない・読みは自分の店だけ（本部だけ・全員配布のどちらにも入れない）');
   ok(/if \(data && data\.kind === 'abc' && typeof abc_api_ === 'function'\) return abc_api_\(data\);/.test(rd('USEN取込.gs')), 'USEN取込.gs＝受け口へ振り分ける1行（要貼り替え）');
   /* 受け口（商品別売上.gs）を作り物のシートで動かす＝同じ店×月は行を増やさず書き換える・レジの種類を問わない・原価は写さない */
   const sheet = [];   // 2行目以降
-  const sh = { getLastRow: () => sheet.length + 1,
+  const sh = { getLastRow: () => sheet.length + 1, appendRow: (row) => { sheet.push(row.map(v => typeof v === 'string' ? v.replace(/^'/, '') : v)); },
     getRange: (r, c, nr, nc) => ({ getValues: () => sheet.slice(r - 2, r - 2 + (nr || 1)).map(row => row.slice(c - 1, c - 1 + (nc || 1))),
       setValue: (v) => { sheet[r - 2][c - 1] = v; }, setValues: (vs) => { vs.forEach((row, i) => { const cur = sheet[r - 2 + i] || (sheet[r - 2 + i] = []); row.forEach((v, j) => { cur[c - 1 + j] = typeof v === 'string' ? v.replace(/^'/, '') : v; }); }); } }) };
   let flushed = 0, lockLog = [];
@@ -9650,7 +9651,7 @@ await new Promise(r => setTimeout(r, 50));
   ok(send([R1], { key: 'chigau' }).error === 'USEN_KEY' && send([R1], { dryRun: true }).result.新規 === 1 && sheet.length === 0, '受け口＝合言葉が違えば受けない・下見では書かない');
   let r = send([R1, R2, { code: '999', ym: '2026-11', items: [['x', '', 1, 1, 0]] }, { code: '001', ym: '2026-10', src: 'hoka', items: [['x', '', 1, 1, 0]] }]).result;
   const n1 = JSON.parse(sheet[0][6]);
-  ok(r.新規 === 2 && sheet.length === 2 && sheet[0][2] === 'abc' && sheet[0][3] === '牛カツ世桜 長堀橋店' && sheet[0][4] === '2026-11' && sheet[1][3] === '日本料理世桜本店' && JSON.parse(sheet[1][6]).src === 'umat' && r.飛ばした.length === 2, '受け口＝店×月で1行・レジの種類（src）を持つ・店の対応が無い行と知らないレジは飛ばす');
+  ok(r.新規 === 2 && sheet.length === 2 && sheet[0][2] === 'abc' && sheet[0][3] === '牛カツ世桜 長堀橋店' && sheet[0][4] === '2026-11' && sheet[1][3] === '日本料理世桜本店' && JSON.parse(sheet[1][6]).src === 'umat' && r.飛ばした.length === 1 && r.エラー.length === 1, '受け口＝店×月で1行・レジの種類（src）を持つ・店の対応が無い行は飛ばし、知らないレジはエラーで返す');
   ok(n1.total === 1000 && n1.items.length === 2 && n1.items[0][0] === '作り物B' && n1.items.every(i => i.length === 5) && !/999/.test(sheet[0][6]), '受け口＝金額の多い順・0円の品は落とす・決まった5項目だけ写す（原価などの余分は入らない）');
   r = send([R1, R2]).result; ok(r.変わらず === 2 && sheet.length === 2, '受け口＝同じ中身の送り直しは何もしない');
   r = send([Object.assign({}, R1, { items: [['作り物A', 'フード', 5, 900, 0]] })]).result;
@@ -9677,12 +9678,37 @@ await new Promise(r => setTimeout(r, 50));
   { const realGet = sh.getRange; let n = 0; sh.getRange = function (r0, c0, nr, nc) { if (nc === 3 && !n) { n = 1; sheet.shift(); } return realGet(r0, c0, nr, nc); };   // 全部読み終わって、書く直前の確かめ（3列だけ読む）の瞬間に上の1行が消える
     r = send([Object.assign({}, R1, { items: [['作り物F', '', 1, 123, 0]] })]).result; sh.getRange = realGet; }
   ok(sheet[0][0] === moved && JSON.parse(sheet[0][6]).total === 123 && sheet.filter(v => v[2] === 'abc' && v[3] === '牛カツ世桜 長堀橋店' && JSON.parse(v[6]).ym === '2026-11').length === 1 && !sheet.some(v => v[2] !== 'abc'), '受け口＝読んだあとに行がずれても、同じ id の行を探し直して書く（別の行を上書きしない）');
+  /* ★Codex 12/22 2回目の採用分 */
+  { const abcSrc = rd('商品別売上.gs');
+    ok(!/getLastRow\(\) \+ 1/.test(abcSrc) && /sh\.appendRow\(row\)/.test(abcSrc), '受け口＝新しい行は appendRow で足す（最後の行を数えてから書かない＝同じ時に届いた店の提出を上書きしない）');
+    const cnt = () => sheet.length, tot = (st, ym) => { const v = sheet.filter(x => x[2] === 'abc' && x[3] === st && JSON.parse(x[6]).ym === ym); return v.length === 1 ? JSON.parse(v[0][6]).total : -1; };
+    // 壊れた明細（数字でない）＝0円として書かない。前の行のまま・エラーで返す
+    let n0 = cnt(), t0 = tot('日本料理世桜本店', '2026-11');
+    let rr = send([Object.assign({}, R2, { items: [['作り物C', '', 1, '不明', 0]] }), Object.assign({}, R2, { ym: '2026-09', items: [['x', '', 'abc', 100, 0], 'こわれ'] })]);
+    ok(rr.errors && rr.errors.length === 2 && rr.errors.every(e => /壊れている/.test(e)) && cnt() === n0 && tot('日本料理世桜本店', '2026-11') === t0, '受け口＝数字でない明細がある店×月は書かない（前の数字のまま・0円で上書きしない）・エラーで返す');
+    // 店コード＝3桁ちょうどだけ。4桁を切り詰めて別の店に入れない・名前では探さない
+    rr = send([{ code: '1001', name: '', ym: '2026-11', src: 'usen', items: [['まちがい', '', 1, 9, 0]] }, { code: '0012', name: '', ym: '2026-11', src: 'usen', items: [['まちがい', '', 1, 9, 0]] }, { code: '', name: '001', ym: '2026-11', src: 'usen', items: [['まちがい', '', 1, 9, 0]] }]).result;
+    ok(rr.飛ばした.length === 3 && rr.新規 === 0 && rr.更新 === 0 && cnt() === n0 && !sheet.some(x => /まちがい/.test(String(x[6]))), '受け口＝店コードが3桁でない行・コードの無い行は、どの店にも入れない');
+    // 集計した時刻（made）＝古い送り直しで巻き戻さない。時刻だけ違うのは「変わらず」
+    const M = (made, amt) => Object.assign({}, R2, { ym: '2026-08', made, items: [['作り物G', '', 1, amt, 0]] });
+    send([M(2000, 200)]); const rowG = sheet.findIndex(x => x[2] === 'abc' && JSON.parse(x[6]).ym === '2026-08');
+    const rOld = send([M(1000, 100)]).result, afterOld = JSON.parse(sheet[rowG][6]).total;
+    const rSame = send([M(3000, 200)]).result, rNew = send([M(4000, 400)]).result;
+    ok(afterOld === 200 && rOld.更新 === 0 && rOld.飛ばした.some(e => /古い集計/.test(e)) && rSame.変わらず === 1 && rNew.更新 === 1 && JSON.parse(sheet[rowG][6]).total === 400 && JSON.parse(sheet[rowG][6]).made === 4000, '受け口＝前の分より古い集計は入れない（巻き戻さない）・時刻だけ違う送り直しは変わらず・新しい集計は入る');
+    // 1セルに入る字数の手前で止める
+    const big = Array.from({ length: 400 }, (_, i) => ['"'.repeat(58) + ('00' + i).slice(-2), '"'.repeat(30), 1, 100, 0]);
+    n0 = cnt(); rr = send([Object.assign({}, R2, { ym: '2026-07', items: big })]);
+    ok(rr.errors && /大きさが上限/.test(rr.errors[0]) && cnt() === n0, '受け口＝400品以内でも中身が大きすぎる店×月は書かずにエラーで返す');
+  }
+  // 端末に置く月＝画面と同じ note の ym で決める（item が化けていても古い月は置かない・新しい月は置く）
+  { const appSrc = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+    ok(/case 'abc': \{[\s\S]{0,400}parseNote\(r\.note\)[\s\S]{0,200}pn\.ym/.test(appSrc), '端末に置く商品別の月＝note の ym で決める（画面と同じ）'); }
   /* 取り込み側（usen_hanyou.py）＝既定では送らない。★個人のPCの場所は決め打ちしない＝環境変数 USEN_HANYOU_PY で渡されたときだけ検査する */
   const pyPath = process.env.USEN_HANYOU_PY || '';
   if (!pyPath || !fs.existsSync(pyPath)) console.log('  （飛ばした）取り込み側 usen_hanyou.py の検査＝環境変数 USEN_HANYOU_PY が無い・その場所に無い');
   else {
   const py = fs.readFileSync(pyPath, 'utf8');
-  ok(/qs = r\[ix\['D\.数量'\]\]\.strip\(\); q = 1 if qs == '' else _num\(qs\)/.test(py) && !/_num\(r\[ix\['D\.数量'\]\]\) or 1; amt = [^\n]*\n\s*name = re\.sub/.test(py), '取り込み側＝商品別は数量が空欄のときだけ1個・0は0のまま');
+  ok(/qs = r\[ix\['D\.数量'\]\]\.strip\(\)\s+try: q = 1 if qs == '' else _numx\(qs\)/.test(py) && /def _numx\(v\):/.test(py) && /o\['made'\] = made/.test(py) && /if not res\.get\('ok'\) or res\.get\('errors'\) or ABC_BAD: sys\.exit\(1\)/.test(py) && !/_num\(r\[ix\['D\.数量'\]\]\) or 1; amt = [^\n]*\n\s*name = re\.sub/.test(py), '取り込み側＝商品別は数量が空欄のときだけ1個・0は0のまま／数字でない値は黙って0にしない／集計した時刻を付ける／書けなかった分があれば成功で終わらない');
   ok(!/if not its: return None/.test(py) && /rows\.append\(_abc_row\(code, res\[code\]\['name'\], ym, 'usen'/.test(py), '取り込み側＝売上のある品が無い店×月も送る（items が空）');
   ok(/if '--send' not in argv:\s*\n\s*print\('【送っていません】/.test(py.replace(/\r\n/g, '\n')) && (py.match(/post_abc\(/g) || []).length === 2 && !/post_abc|abc_main/.test(py.slice(py.indexOf('def run_in_page'), py.indexOf('# ★2026-12-22 商品別'))), '取り込み側＝商品別は --abc --send のときだけ送る・毎朝の取り込み（run_in_page）からは呼ばれない');
   }

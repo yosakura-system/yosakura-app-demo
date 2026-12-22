@@ -16,6 +16,7 @@
  *   ・同じ送信の中に同じ 店×月 が2回あれば、後の方だけを使う（シートを触る前に1件にまとめる）
  *   ・集計し直して売上のある品が1つも無くなった 店×月（items が空）も受ける＝前の行があれば空に書き換える（前の数字を残さない）。
  *     前の行が無ければ何も書かない。CSVが取れなかった 店×月 は、PC側がそもそも送ってこない（＝前の行のまま）
+ *   ・明細に数字でない行がある 店×月・店コードが3桁でない行・前の分より古い集計（made）は書かない（0円で上書きしない・別の店に入れない・巻き戻さない）
  *   ・品数が上限（ABC_MAX_ITEMS）を超えた 店×月 は書かない＝前の行を残し、結果の「エラー」に入れて返す（黙って切り捨てない）
  *   ・読み出しは今までの門番のまま＝店舗は自分の店の行だけ・本部は全店（認証.gs の auth_row_ok_ の最後の判定）
  *   ・店舗の端末からは書けない（認証.gs の AUTH_HQ_WRITE_KINDS に 'abc'）。この受け口は USEN_POST_KEY の合言葉で守る
@@ -37,6 +38,7 @@
 
 var ABC_KIND = 'abc';
 var ABC_SRCS = ['usen', 'air', 'umat'];   // 出どころ（レジの種類）。知らない値は受けない
+var ABC_MAX_CHARS = 45000;   // 1セルに入る字数（5万）の手前で止める
 var ABC_MAX_ITEMS = 400;   // 1店1か月の品数の上限（実際は10〜50品）。超えたらその店×月は書かずにエラーで返す
 
 /* 送られてきた1行 → note に置く形（余計なキーを落とし、数を整数にそろえる）。
@@ -46,17 +48,25 @@ function abc_note_(r) {
   var src = String(r.src || 'usen');
   if (!/^\d{4}-\d{2}$/.test(ym) || !Array.isArray(r.items) || ABC_SRCS.indexOf(src) === -1) return { error: '形が違う' };
   var items = [];
+  var 壊れ = 0;
   r.items.forEach(function (x) {
-    if (!Array.isArray(x)) return;
+    if (!Array.isArray(x) || !isFinite(Number(x[2])) || !isFinite(Number(x[3])) || x[3] === '' || x[3] === null) { 壊れ++; return; }   // 数字でない行＝壊れた明細（0円とは別に数える）
     var nm = String(x[0] || '').slice(0, 60), cat = String(x[1] || '').slice(0, 30), q = Math.round(Number(x[2]) || 0), a = Math.round(Number(x[3]) || 0);
     if (!nm || !(a > 0)) return;
     items.push([nm, cat, q, a, x[4] ? 1 : 0]);
   });
+  if (壊れ) return { error: '明細が壊れている（' + 壊れ + '行）＝前の数字のまま' };   // 壊れた明細を0円として書かない
   if (items.length > ABC_MAX_ITEMS) return { error: '品数が上限（' + ABC_MAX_ITEMS + '）を超えた＝' + items.length + '品' };
   items.sort(function (a, b) { return b[3] - a[3]; });
   var total = 0; items.forEach(function (x) { total += x[3]; });
-  return { p: { src: src, ym: ym, days: Math.round(Number(r.days) || 0), first: String(r.first || '').slice(0, 10), last: String(r.last || '').slice(0, 10), total: total, items: items } };
+  var p = { src: src, ym: ym, days: Math.round(Number(r.days) || 0), first: String(r.first || '').slice(0, 10), last: String(r.last || '').slice(0, 10), total: total, items: items };
+  var made = Math.round(Number(r.made) || 0); if (made > 0) p.made = made;   // PC が集計した時刻（ミリ秒）＝古い送り直しを見分ける
+  if (JSON.stringify(p).length > ABC_MAX_CHARS) return { error: '大きさが上限（' + ABC_MAX_CHARS + '字）を超えた' };
+  return { p: p };
 }
+
+/* 中身の比べ用＝集計した時刻（made）を除いた文字列 */
+function abc_中身_(p) { var o = {}; Object.keys(p || {}).forEach(function (k) { if (k !== 'made') o[k] = p[k]; }); return JSON.stringify(o); }
 
 /* いま reports にある商品別の行＝「店|月」→ { row: 行番号, id, note: 文字列 }。同じ店×月が複数あれば下の行（新しい方） */
 function abc_既存_() {
@@ -92,8 +102,8 @@ function abc_api_(data) {
     var 順 = [], まとめ = {};
     rows.forEach(function (r) {
       r = r || {};
-      var code = ('00' + String(r.code || '').replace(/^0*(\d)/, '$1')).slice(-3);
-      var store = map[code] || map[String(r.name || '').trim()] || '';
+      var code = String(r.code || '').trim();
+      var store = /^\d{3}$/.test(code) ? (map[code] || '') : '';   // 店コードは3桁ちょうどだけ受ける（桁を切り詰めて別の店に入れない）。名前では探さない
       var 名前 = code + ' ' + (r.name || '') + ' ' + (r.ym || '');
       if (!store) { var why = '店舗の対応が無い：' + 名前; if (結果.飛ばした.indexOf(why) === -1) 結果.飛ばした.push(why); return; }
       var k = store + '|' + String(r.ym || '');
@@ -106,12 +116,14 @@ function abc_api_(data) {
       var x = まとめ[k]; var store = x.store;
       if (x.n.error) {   // 形が違う・品数が上限を超えた＝書かない（前の行はそのまま）
         var bad = x.n.error + '：' + x.名前;
-        if (/上限/.test(x.n.error)) 結果.エラー.push(bad); else 結果.飛ばした.push(bad);
+        結果.エラー.push(bad);
         return;
       }
       var p = x.n.p; var note = JSON.stringify(p); var cur = 既存[k];
       var st = 結果.店舗[store] || (結果.店舗[store] = { 新規: 0, 更新: 0, 変わらず: 0 });
-      if (cur && cur.note === note) { st.変わらず++; 結果.変わらず++; return; }
+      var 前 = null; if (cur) { try { 前 = JSON.parse(cur.note || '{}'); } catch (e) { 前 = {}; } }
+      if (前 && abc_中身_(前) === abc_中身_(p)) { st.変わらず++; 結果.変わらず++; return; }   // 集計した時刻（made）だけが違うのは「変わらず」
+      if (前 && p.made && Number(前.made) > p.made) { 結果.飛ばした.push('前の分より古い集計：' + x.名前); return; }   // 送り直しが後から届いても巻き戻さない
       if (!cur && !p.items.length) { st.変わらず++; 結果.変わらず++; return; }   // 売上のある品が無く、前の行も無い＝書くものが無い
       if (cur) {
         st.更新++; 結果.更新++;
@@ -127,9 +139,9 @@ function abc_api_(data) {
         if (書き込む) 追記.push([Utilities.getUuid(), Date.now(), ABC_KIND, store, "'" + p.ym, '', note, '[]']);
       }
     });
-    if (書き込む && 追記.length) { var 次行 = sh.getLastRow() + 1; sh.getRange(次行, 1, 追記.length, 追記[0].length).setValues(追記); }
+    if (書き込む) 追記.forEach(function (row) { sh.appendRow(row); });   // appendRow＝1行ずつ最後に足す（店からの提出が同じ時に届いても、その行を上書きしない）
     var out = { ok: true, rows: rows.length, result: 結果 };
-    if (結果.エラー.length) out.errors = 結果.エラー;
+    if (結果.エラー.length) out.errors = 結果.エラー;   // 書けなかった店×月がある＝PC 側はこれを「失敗あり」として扱う
     return out;
   } finally {
     try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }   // 書いた分を確かにシートへ入れてから鍵を放す

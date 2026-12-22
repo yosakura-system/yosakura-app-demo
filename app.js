@@ -15930,7 +15930,8 @@
         //   ただし端末に置くのは出す月の近くだけ（3か月前の月から）＝古い月はシートに残り、端末には溜めない
         case 'abc': {
           if (r.kind === 'abc') { const d0 = new Date(); const lim = new Date(d0.getFullYear(), d0.getMonth() - 3, 1);
-            if (String(r.item || '') < lim.getFullYear() + '-' + String(lim.getMonth() + 1).padStart(2, '0')) break; }
+            let ymv = String(r.item || ''); try { const pn = parseNote(r.note); if (pn && /^\d{4}-\d{2}$/.test(String(pn.ym || ''))) ymv = pn.ym; } catch (e) {}   // 月は画面と同じ note の ym で見る（item の列がシートで日付に化けていても迷わない）
+            if (!/^\d{4}-\d{2}$/.test(ymv) || ymv < lim.getFullYear() + '-' + String(lim.getMonth() + 1).padStart(2, '0')) break; }
           subs.push({ kind:r.kind, store, item:r.item, level:r.level, note:r.note, photos:r.photos||[], t, id }); break;
         }
         case 'kizuki': kz.push({ store, cat:r.item, note:r.note, photos:r.photos||[], t, id, who: String(r.level || '') }); break;   // level＝投稿者のお名前（2026-10-23）
