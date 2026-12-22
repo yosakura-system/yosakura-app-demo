@@ -9572,5 +9572,120 @@ console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報の�
   delete navigator.share;
   run(() => { localStorage.removeItem('yosakura_theme'); });
 }
+console.log('== 2026-12-22 店の数字「商品別」（売上と構成比・ABC）＝レジの種類に依らない ==');
+{
+  /* 数字はすべて作り物。月は ?ym=2026-11 で固定（今日の日付に依らない） */
+  const S1 = '牛カツ世桜 長堀橋店', S2 = '日本料理世桜本店', S3 = '日本鰻世桜 富士山店', YM = '2026-11';
+  const abcRow = (store, src, items, extra) => ({ id: 'abc-' + store + (extra && extra.id || ''), kind: 'abc', store, item: YM, level: '', photos: [], t: (extra && extra.t) || 1000,
+    note: JSON.stringify(Object.assign({ src, ym: YM, days: src === 'usen' ? 30 : 0, first: src === 'usen' ? '2026-11-01' : '', last: src === 'usen' ? '2026-11-30' : '', total: items.reduce((a, x) => a + x[3], 0), items }, extra && extra.p)) });
+  const I1 = [['作り物の定食A', 'フード', 10, 7000, 0], ['作り物の定食B', 'フード', 5, 2000, 0], ['作り物のお茶', 'ドリンク', 10, 1000, 1]];
+  const I2 = [['作り物の会席', '', 4, 6000, 0], ['作り物の小鉢', '', 8, 4000, 0]];
+  const put = (rows) => localStorage.setItem('yosakura_demo_reports', JSON.stringify(rows));
+  const rk = (x, nm) => { const m = new RegExp('<tr data-abc="([ABC])"><td[^>]*>(?:(?!</tr>)[\\s\\S])*?' + nm + '</td>').exec(x); return m ? m[1] : ''; };
+  // ① 入口＝店の数字の小窓に「商品別」が1つ足される
+  run(() => { setLS('manager', S1, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S1, 'usen', I1), abcRow(S1, 'usen', [['古い行の品', '', 1, 100, 0]], { id: 'old', t: 500 })]); });
+  location.hash = '#/home?tab=num'; let x = registry.app.innerHTML;
+  ok(/data-open="numview\?k=abc"[^>]*>[\s\S]*?<b>商品別<\/b>/.test(x), '店の数字＝小窓に「商品別」がある（押すとその場で一覧＝中継ぎの画面なし）');
+  // ② 一覧＝売上の多い順・構成比・累計・ランク（70%まで A／90%まで B／残り C）
+  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  ok(x.indexOf('作り物の定食A') > 0 && x.indexOf('作り物の定食A') < x.indexOf('作り物の定食B') && x.indexOf('作り物の定食B') < x.indexOf('作り物のお茶') && !/古い行の品/.test(x), '商品別＝売上の多い順に並ぶ・同じ店×月は新しい行だけ');
+  ok(rk(x, '作り物の定食A') === 'A' && rk(x, '作り物の定食B') === 'B' && rk(x, '作り物のお茶') === 'C', '商品別＝累計70%ちょうどまで A・90%ちょうどまで B・残り C');
+  ok(/<td>10<\/td><td>¥7,000<\/td><td>70\.0%<\/td><td>70\.0%<\/td>/.test(x) && /<td>5<\/td><td>¥2,000<\/td><td>20\.0%<\/td><td>90\.0%<\/td>/.test(x) && /<td>10\.0%<\/td><td>100\.0%<\/td>/.test(x), '商品別＝数・売上・構成比・累計が出る');
+  ok(/売上の合計/.test(x) && /¥1\.0万|¥10,000/.test(x) && />3<span class="u">品<\/span>/.test(x) && /A 1 ・ B 1 ・ C 1/.test(x) && /11\/1〜11\/30/.test(x) && /USENレジ/.test(x), '商品別＝上に合計・品数（A/B/Cの内訳）・期間・レジの名前');
+  ok(/data-open="numview\?k=abc&ym=2026-11&f=food"/.test(x) && /data-open="numview\?k=abc&ym=2026-11&f=drink"/.test(x) && (x.match(/class="hint"[^>]*>([^<]*)</) || ['', ''])[1].split('。').filter(Boolean).length <= 2 && !/客(?!単価)/.test((x.match(/class="hint"[^>]*>([^<]*)</) || ['', ''])[1]), '商品別＝フード／ドリンクの切替がある・説明文は2文まで');
+  ok(/いちばん売れている商品は必ず A/.test(x), '商品別＝説明文で、いちばん上の品が必ず A になることが分かる');
+  // ③ フード／ドリンクの絞り込み＝絞った中で構成比とランクを出し直す
+  location.hash = '#/app/numview?k=abc&ym=' + YM + '&f=food'; x = registry.app.innerHTML;
+  ok(!/作り物のお茶/.test(x) && /77\.8%/.test(x) && rk(x, '作り物の定食A') === 'A' && rk(x, '作り物の定食B') === 'C' && />2<span class="u">品<\/span>/.test(x), 'フードだけ＝ドリンクが消え、構成比は絞った合計で出し直す（いちばん上の品は必ず A）');
+  location.hash = '#/app/numview?k=abc&ym=' + YM + '&f=drink'; x = registry.app.innerHTML;
+  ok(/作り物のお茶/.test(x) && !/作り物の定食A/.test(x) && /100\.0%/.test(x) && rk(x, '作り物のお茶') === 'A', 'ドリンクだけ＝ドリンクの品だけが並ぶ');
+  // ④ 数字の無い月・0円の品・多言語
+  location.hash = '#/app/numview?k=abc&ym=2026-10'; x = registry.app.innerHTML;
+  ok(/この月の商品別の数字はまだありません/.test(x) && !/data-abc=/.test(x) && /pb-numseg/.test(x), '数字の無い月＝「この月の商品別の数字はまだありません」・月の切替は残る');
+  run(() => { setLS('manager', S1, 'en'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S1, 'usen', I1.concat([['作り物の無料の品', '', 3, 0, 0]]))]); });
+  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  ok(/Total sales/.test(x) && /Share/.test(x) && /Drinks/.test(x) && !/作り物の無料の品/.test(x) && !/売上の合計/.test(x), '英語でも出る・0円の品は並ばない');
+  // ⑤ レジの種類に依らない＝USEN でない店（本店＝UMaT）も、行があれば同じ画面で出る。無ければ「まだありません」だけ
+  run(() => { setLS('manager', S2, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S2, 'umat', I2), abcRow(S1, 'usen', I1)]); });
+  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  ok(/作り物の会席/.test(x) && /60\.0%/.test(x) && /UMaTレジ/.test(x) && !/作り物の定食A/.test(x) && !/f=drink/.test(x), 'USEN でない店（UMaT）も同じ一覧・他の店の品は出ない・フード／ドリンクの印が無ければ切替は出さない');
+  run(() => { setLS('manager', S3, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S1, 'usen', I1)]); });
+  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  ok(/この月の商品別の数字はまだありません/.test(x) && !/取り込まれていない/.test(x) && !/作り物の定食A/.test(x), '行の無い店＝「まだありません」だけ（店の種類で出し分けない）');
+  ok(!/レジの明細が取り込まれていない/.test(code) && !/USEN_STORES/.test(code.slice(code.indexOf('function pbNumAbc_'), code.indexOf('const prevYmN_ ='))), 'ソース＝商品別の画面は USEN_STORES で出し分けない');
+  // ⑥ 本部＝全店のときは数字のある最初の店・切替で別の店
+  run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.removeItem('yosakura_num_store'); put([abcRow(S2, 'umat', I2), abcRow(S1, 'usen', I1)]); });
+  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  ok(/data-abc=/.test(x) && /data-numstore="牛カツ世桜 長堀橋店"/.test(x) && /data-numstore="日本料理世桜本店"/.test(x) && !/data-numstore="\*"/.test(x), '本部（全店）＝数字のある店をそのまま出す・店の切替が並ぶ（全店の合算は無い）');
+  run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_num_store', S2); put([abcRow(S2, 'umat', I2), abcRow(S1, 'usen', I1)]); });
+  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  ok(/作り物の会席/.test(x) && !/作り物の定食A/.test(x) && /class="on" data-numstore="日本料理世桜本店"/.test(x), '本部＝店を切り替えるとその店の商品別');
+  run(() => { localStorage.removeItem('yosakura_num_store'); localStorage.removeItem('yosakura_theme'); });
+  // ⑦ kind 追加の3点セット＝同期で消えない（distribute）／KEEP判断＝90日で消えてよい／店舗の端末からは書けない
+  { const d0 = new Date(); const nowYm = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0');   // 日付に依らないよう「今月」と「ずっと前の月」で確かめる
+    FETCH_ROWS = { ok: true, reports: [Object.assign(abcRow(S1, 'usen', I1), { item: nowYm }), Object.assign(abcRow(S1, 'usen', I1, { id: '-old' }), { item: '2020-01' })] }; }
+  try { run(() => { setLS('manager', S1, 'ja'); }); } catch (e) { FAIL++; console.log('  ✗ load threw: ' + e.message); }
+}
+await new Promise(r => setTimeout(r, 50));
+{
+  ok(JSON.parse(localStorage.getItem('yosakura_demo_reports') || '[]').some(r => r.kind === 'abc'), 'abc が同期で残る（振り分けにある）');
+  FETCH_ROWS = { ok: false };
+  const rd = (f) => fs.readFileSync(new URL('../backend/' + f, import.meta.url), 'utf8');
+  ok(!JSON.parse(localStorage.getItem('yosakura_demo_reports') || '[]').some(r => r.kind === 'abc' && r.item === '2020-01'), 'abc の古い月は端末に置かない（シートには残る）');
+  ok(/'abc'/.test(rd('Code.gs').match(/PURGE_KEEP_KINDS\s*=\s*\[[\s\S]*?\];/)[0]), 'GAS＝abc は90日で消さない（神田さん 12/22「数字は消さずに残す」・要貼り替え）');
+  ok(/AUTH_HQ_WRITE_KINDS = \[[^\]]*'abc'/.test(rd('認証.gs')) && !/AUTH_HQ_READ_KINDS = \[[^\]]*'abc'/.test(rd('認証.gs')) && !/AUTH_PUBLIC_KINDS = \[[^\]]*'abc'/.test(rd('認証.gs')), '認証.gs＝店舗の端末からは書けない・読みは自分の店だけ（本部だけ・全員配布のどちらにも入れない）');
+  ok(/if \(data && data\.kind === 'abc' && typeof abc_api_ === 'function'\) return abc_api_\(data\);/.test(rd('USEN取込.gs')), 'USEN取込.gs＝受け口へ振り分ける1行（要貼り替え）');
+  /* 受け口（商品別売上.gs）を作り物のシートで動かす＝同じ店×月は行を増やさず書き換える・レジの種類を問わない・原価は写さない */
+  const sheet = [];   // 2行目以降
+  const sh = { getLastRow: () => sheet.length + 1,
+    getRange: (r, c, nr, nc) => ({ getValues: () => sheet.slice(r - 2, r - 2 + (nr || 1)).map(row => row.slice(c - 1, c - 1 + (nc || 1))),
+      setValue: (v) => { sheet[r - 2][c - 1] = v; }, setValues: (vs) => { vs.forEach((row, i) => { const cur = sheet[r - 2 + i] || (sheet[r - 2 + i] = []); row.forEach((v, j) => { cur[c - 1 + j] = typeof v === 'string' ? v.replace(/^'/, '') : v; }); }); } }) };
+  let flushed = 0, lockLog = [];
+  const api = new Function('getSheet', 'getSetting_', 'usen_storeMap_', 'HEADERS', 'LockService', 'Utilities', 'Logger', 'SpreadsheetApp', rd('商品別売上.gs') + '\nreturn abc_api_;')(
+    () => sh, (k) => k === 'USEN_POST_KEY' ? 'kagi' : '', () => ({ '001': '牛カツ世桜 長堀橋店', '101': '日本料理世桜本店' }), ['id', 'ts', 'kind', 'store', 'item', 'level', 'note', 'photos'],
+    { getScriptLock: () => ({ waitLock() {}, releaseLock() { lockLog.push('release'); } }) }, { getUuid: () => 'u' + Math.random(), formatDate: () => '' }, { log() {} }, { flush() { flushed++; lockLog.push('flush'); } });
+  const send = (rows, o) => api(Object.assign({ kind: 'abc', key: 'kagi', rows }, o));
+  const R1 = { code: '001', name: 'どこか', ym: '2026-11', src: 'usen', days: 30, first: '2026-11-01', last: '2026-11-30', items: [['作り物A', 'フード', 2, 300, 0, 999], ['作り物B', 'ドリンク', 1, 700, 1], ['無料', '', 1, 0, 0]] };
+  const R2 = { code: '101', name: '', ym: '2026-11', src: 'umat', days: 0, first: '', last: '', items: [['作り物C', '', 1, 500, 0]] };
+  ok(send([R1], { key: 'chigau' }).error === 'USEN_KEY' && send([R1], { dryRun: true }).result.新規 === 1 && sheet.length === 0, '受け口＝合言葉が違えば受けない・下見では書かない');
+  let r = send([R1, R2, { code: '999', ym: '2026-11', items: [['x', '', 1, 1, 0]] }, { code: '001', ym: '2026-10', src: 'hoka', items: [['x', '', 1, 1, 0]] }]).result;
+  const n1 = JSON.parse(sheet[0][6]);
+  ok(r.新規 === 2 && sheet.length === 2 && sheet[0][2] === 'abc' && sheet[0][3] === '牛カツ世桜 長堀橋店' && sheet[0][4] === '2026-11' && sheet[1][3] === '日本料理世桜本店' && JSON.parse(sheet[1][6]).src === 'umat' && r.飛ばした.length === 2, '受け口＝店×月で1行・レジの種類（src）を持つ・店の対応が無い行と知らないレジは飛ばす');
+  ok(n1.total === 1000 && n1.items.length === 2 && n1.items[0][0] === '作り物B' && n1.items.every(i => i.length === 5) && !/999/.test(sheet[0][6]), '受け口＝金額の多い順・0円の品は落とす・決まった5項目だけ写す（原価などの余分は入らない）');
+  r = send([R1, R2]).result; ok(r.変わらず === 2 && sheet.length === 2, '受け口＝同じ中身の送り直しは何もしない');
+  r = send([Object.assign({}, R1, { items: [['作り物A', 'フード', 5, 900, 0]] })]).result;
+  ok(r.更新 === 1 && sheet.length === 2 && JSON.parse(sheet[0][6]).total === 900 && JSON.parse(sheet[1][6]).total === 500, '受け口＝月の累計の送り直しは同じ行を書き換える（行は増えない・他の店の行は変わらない）');
+  /* ★Codex 12/22 の採用分 */
+  ok(flushed > 0 && lockLog.slice(-2).join('>') === 'flush>release', '受け口＝書いた分をシートへ入れてから（flush）鍵を放す');
+  // #1 同じ送信の中に同じ店×月が2回＝後の方だけ（新しい月でも例外にならない）
+  let threw = ''; const D1 = { code: '001', ym: '2026-12', src: 'usen', items: [['作り物D', '', 1, 100, 0]] }, D2 = { code: '001', ym: '2026-12', src: 'usen', items: [['作り物E', '', 2, 250, 0]] };
+  try { r = send([D1, D2]).result; } catch (e) { threw = String(e && e.message || e); }
+  ok(!threw && r.新規 === 1 && sheet.length === 3 && JSON.parse(sheet[2][6]).total === 250 && JSON.parse(sheet[2][6]).items[0][0] === '作り物E', '受け口＝同じ送信に同じ店×月が2回あっても落ちない・後の方を1行だけ書く' + (threw ? '（例外：' + threw + '）' : ''));
+  // #2 集計し直して売上のある品が無くなった店×月＝前の行を空に書き換える（前の数字を残さない）。前の行が無ければ書かない
+  r = send([{ code: '001', ym: '2026-12', src: 'usen', days: 3, first: '2026-12-01', last: '2026-12-03', items: [] }, { code: '101', ym: '2026-12', src: 'umat', items: [['無料', '', 1, 0, 0]] }]).result;
+  ok(r.更新 === 1 && r.変わらず === 1 && sheet.length === 3 && JSON.parse(sheet[2][6]).total === 0 && JSON.parse(sheet[2][6]).items.length === 0 && sheet[2][2] === 'abc' && sheet[2][4] === '2026-12', '受け口＝items が空でも受けて前の行を書き換える・前の行が無い店×月は行を作らない');
+  run(() => { setLS('manager', '牛カツ世桜 長堀橋店', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_demo_reports', JSON.stringify([{ id: 'e1', kind: 'abc', store: '牛カツ世桜 長堀橋店', item: '2026-11', note: JSON.stringify({ src: 'usen', ym: '2026-11', total: 0, items: [] }), photos: [], t: 9 }])); });
+  location.hash = '#/app/numview?k=abc&ym=2026-11';
+  ok(/この月の商品別の数字はまだありません/.test(registry.app.innerHTML) && !/data-abc=/.test(registry.app.innerHTML), '画面＝items が空の行は「この月の商品別の数字はまだありません」');
+  run(() => { localStorage.removeItem('yosakura_theme'); });
+  // #4 品数の上限＝黙って切らない。超えた店×月は書かずにエラーで返し、前の行を残す
+  const many = (n) => Array.from({ length: n }, (_, i) => ['作り物' + i, '', 1, 100, 0]);
+  const before = sheet[0][6]; const res401 = send([Object.assign({}, R1, { items: many(401) }), Object.assign({}, R2, { items: many(400) })]);
+  ok(res401.ok && Array.isArray(res401.errors) && res401.errors.length === 1 && /上限/.test(res401.errors[0]) && sheet[0][6] === before && JSON.parse(sheet[1][6]).items.length === 400 && JSON.parse(sheet[1][6]).total === 40000, '受け口＝401品は書かずにエラーで返す（前の行のまま）・400品は全部入り、合計も全部の合計');
+  // 書き換える直前に行がずれていたら（90日の自動削除は鍵を取らない）別の行を上書きしない
+  sheet.unshift(['x1', 1, 'kizuki', '牛カツ世桜 長堀橋店', '', '', 'よその行', '[]']); const moved = sheet[1][0];
+  { const realGet = sh.getRange; let n = 0; sh.getRange = function (r0, c0, nr, nc) { if (nc === 3 && !n) { n = 1; sheet.shift(); } return realGet(r0, c0, nr, nc); };   // 全部読み終わって、書く直前の確かめ（3列だけ読む）の瞬間に上の1行が消える
+    r = send([Object.assign({}, R1, { items: [['作り物F', '', 1, 123, 0]] })]).result; sh.getRange = realGet; }
+  ok(sheet[0][0] === moved && JSON.parse(sheet[0][6]).total === 123 && sheet.filter(v => v[2] === 'abc' && v[3] === '牛カツ世桜 長堀橋店' && JSON.parse(v[6]).ym === '2026-11').length === 1 && !sheet.some(v => v[2] !== 'abc'), '受け口＝読んだあとに行がずれても、同じ id の行を探し直して書く（別の行を上書きしない）');
+  /* 取り込み側（usen_hanyou.py）＝既定では送らない。★個人のPCの場所は決め打ちしない＝環境変数 USEN_HANYOU_PY で渡されたときだけ検査する */
+  const pyPath = process.env.USEN_HANYOU_PY || '';
+  if (!pyPath || !fs.existsSync(pyPath)) console.log('  （飛ばした）取り込み側 usen_hanyou.py の検査＝環境変数 USEN_HANYOU_PY が無い・その場所に無い');
+  else {
+  const py = fs.readFileSync(pyPath, 'utf8');
+  ok(/qs = r\[ix\['D\.数量'\]\]\.strip\(\); q = 1 if qs == '' else _num\(qs\)/.test(py) && !/_num\(r\[ix\['D\.数量'\]\]\) or 1; amt = [^\n]*\n\s*name = re\.sub/.test(py), '取り込み側＝商品別は数量が空欄のときだけ1個・0は0のまま');
+  ok(!/if not its: return None/.test(py) && /rows\.append\(_abc_row\(code, res\[code\]\['name'\], ym, 'usen'/.test(py), '取り込み側＝売上のある品が無い店×月も送る（items が空）');
+  ok(/if '--send' not in argv:\s*\n\s*print\('【送っていません】/.test(py.replace(/\r\n/g, '\n')) && (py.match(/post_abc\(/g) || []).length === 2 && !/post_abc|abc_main/.test(py.slice(py.indexOf('def run_in_page'), py.indexOf('# ★2026-12-22 商品別'))), '取り込み側＝商品別は --abc --send のときだけ送る・毎朝の取り込み（run_in_page）からは呼ばれない');
+  }
+}
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);

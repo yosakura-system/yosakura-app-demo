@@ -2571,7 +2571,8 @@
       ['tip',     'num_tip',         { ja:'チップ', en:'Tips', vi:'Tiền tip' },                         { ja:'日別・月の合計', en:'daily, month total', vi:'theo ngày, tổng tháng' }],
       ['greview', 'hq_notice',       { ja:'Google<br>口コミ', en:'Google<br>reviews', vi:'Đánh giá<br>Google' },   { ja:'件数・評価', en:'count, rating', vi:'số, điểm' }, '3l'],
       ['survey',  'kyou_survey_smile',     { ja:'サーベイ', en:'Survey', vi:'Khảo sát' },                     { ja:'満足度', en:'score', vi:'điểm' }],
-      ['cty',     'num_cty',         { ja:'国別のお客様', en:'Guests by country', vi:'Khách theo quốc gia' }, { ja:'今月の内訳', en:'this month', vi:'tháng này' }]
+      ['cty',     'num_cty',         { ja:'国別のお客様', en:'Guests by country', vi:'Khách theo quốc gia' }, { ja:'今月の内訳', en:'this month', vi:'tháng này' }],
+      ['abc',     'num_register',    { ja:'商品別', en:'By item', vi:'Theo món' },                      { ja:'売上の多い順', en:'top sellers', vi:'bán chạy' }]   // ★2026-12-22 商品別の売上と構成比（pbNumAbc_）
     ];
     const more = head(L({ja:'くわしく',en:'Details',vi:'Chi tiết'}), L({ja:'押すと日別の一覧とグラフ',en:'Tap for the daily list and chart',vi:'Chạm để xem theo ngày'}))
       + `<div class="pb-chips pb-chips--num">${NUM_TILES_.map(t => `<button class="pb-chip${t[4] === '3l' ? ' pb-chip--3l' : ''}" data-open="numview?k=${t[0]}">${pbImg_(t[1], 'pb-chipimg')}<b>${L(t[2])}</b><small>${L(t[3])}</small></button>`).join('')}</div>`
@@ -2698,7 +2699,7 @@
     const labels = pts.map((p, i) => (i % step === 0) ? `<text x="${(4 + i * bw + bw / 2).toFixed(1)}" y="${H - 4}" text-anchor="middle">${esc(p.lb)}</text>` : '').join('');
     return `<svg class="pb-barchart" viewBox="0 0 ${W} ${H}" aria-hidden="true">${bars}${zero}${labels}</svg>`;
   };
-  const NUMVIEW_T_ = { sales:{ ja:'売上・客数・客単価・レジ誤差', en:'Sales, guests, per guest, reg. diff', vi:'Doanh thu, khách, đơn giá, lệch két' }, buy:{ ja:'仕入', en:'Purchases', vi:'Nhập hàng' }, cost:{ ja:'原価率', en:'Cost rate', vi:'Giá vốn' }, tip:{ ja:'チップ', en:'Tips', vi:'Tiền tip' }, greview:{ ja:'Google口コミ', en:'Google reviews', vi:'Đánh giá Google' }, survey:{ ja:'サーベイ', en:'Survey', vi:'Khảo sát' }, cty:{ ja:'国別のお客様', en:'Guests by country', vi:'Khách theo quốc gia' } };
+  const NUMVIEW_T_ = { sales:{ ja:'売上・客数・客単価・レジ誤差', en:'Sales, guests, per guest, reg. diff', vi:'Doanh thu, khách, đơn giá, lệch két' }, buy:{ ja:'仕入', en:'Purchases', vi:'Nhập hàng' }, cost:{ ja:'原価率', en:'Cost rate', vi:'Giá vốn' }, tip:{ ja:'チップ', en:'Tips', vi:'Tiền tip' }, greview:{ ja:'Google口コミ', en:'Google reviews', vi:'Đánh giá Google' }, survey:{ ja:'サーベイ', en:'Survey', vi:'Khảo sát' }, cty:{ ja:'国別のお客様', en:'Guests by country', vi:'Khách theo quốc gia' }, abc:{ ja:'商品別の売上', en:'Sales by item', vi:'Doanh thu theo món' } };
   /* 月の仕入＝店ごとに「日別の合計」と「総括表の仕入台帳（当月仕入高）」の大きい方を採ってから足す（1店のときも同じ）。from＝台帳を使った店があれば 'drive'／'app' */
   function numBuyMonth_(stores, ym, dailyByStore) {
     let buy = 0, from = 'daily';
@@ -2717,6 +2718,7 @@
     if (k === 'guests') { k = 'sales'; mode = 'guests'; }
     if (k === 'sales' && ['sales', 'guests', 'per', 'err'].includes(q.get('m') || '')) mode = q.get('m');
     if (!NUMVIEW_T_[k]) k = 'sales';
+    if (k === 'abc') return pbNumAbc_(ns);   // ★2026-12-22 商品別は1店ずつ見る（全店の合算はしない）＝店の決め方が違うので別の関数
     const today = dateKeyFor(store, Date.now()); const ymNow = ymOfDate(today);
     const ymQ = q.get('ym') || '';
     const ym = /^\d{4}-\d{2}$/.test(ymQ) ? ymQ : ymNow;
@@ -2906,6 +2908,58 @@
     }
     _pbHead = { t: L(NUMVIEW_T_[k]), d: `${storeLb} ・ ${mlab(ym)} ・ ${L({ ja:'見るだけ。入力は日報だけです', en:'View only. Enter numbers in the daily report.', vi:'Chỉ xem. Nhập ở báo cáo ngày.' })}` };
     return `${k === 'cost' ? '' : seg}${body}<div class="pb-card" style="margin-top:12px"><button class="pb-row" data-open="numdetail">${pbImg_('num_detail')}<span class="pb-rowtx"><span class="pb-nm">${L({ ja:'3か月の平均と今月の日別', en:'3-month avg & daily', vi:'TB 3 tháng & theo ngày' })}</span><span class="pb-sub">${L({ ja:'レジ・Google口コミ・サーベイをまとめて', en:'Register, reviews and survey together', vi:'Tổng hợp' })}</span></span><span class="pb-rt">${svg('chev')}</span></button></div>`;
+  }
+  /* ★2026-12-22 商品別の売上と構成比（ABC）＝店の数字の小窓の1つ（numview?k=abc）。
+     出どころ＝レジの商品別を神田さんのPCがまとめ直した「店×月」の1行（kind 'abc'・note＝{ src, ym, days, first, last, total, items:[[商品名, カテゴリ, 数量, 金額, ドリンクなら1]…] }）。
+     ★レジの種類に依らない＝src（'usen'・'air'・'umat'）は表示の名前に使うだけ。その店・その月の行があれば出し、無ければ「まだありません」（店の種類で出し分けない）。
+     端末の控えは reports の中の1店1か月1行（約1〜2KB）だけ＝専用の控えは作らない。数字は見るだけ。
+     ランク＝売上の多い順に足していき、累計が70%までを A、90%までを B、残りを C（いちばん上の品は必ず A）。
+     店＝1店ずつ（業態が違うので全店は合算しない）。全店を選んでいるときは、その月の数字がある最初の店を出す。切替は店の数字と同じ yosakura_num_store */
+  const abcOf_ = (store, ym) => {
+    let best = null;
+    try { getReports().forEach(r => { if (!r || r.kind !== 'abc' || r.store !== store) return; const p = parseNote(r.note); if (!p || p.ym !== ym || !Array.isArray(p.items)) return; const t = Number(r.t) || 0; if (!best || t >= best._t) best = Object.assign({}, p, { _t: t }); }); } catch (e) {}
+    return best;
+  };
+  /* 並べ替えとランク付け。items＝[[名前, カテゴリ, 数, 金額, ドリンク]…]／f＝'all'・'food'・'drink' */
+  const abcRank_ = (items, f) => {
+    const rows = (items || []).filter(x => Array.isArray(x) && Number(x[3]) > 0 && (f === 'drink' ? !!x[4] : f === 'food' ? !x[4] : true))
+      .map(x => ({ nm: String(x[0] || ''), q: Number(x[2]) || 0, amt: Number(x[3]) || 0 }))
+      .sort((a, b) => (b.amt - a.amt) || (a.nm < b.nm ? -1 : a.nm > b.nm ? 1 : 0));
+    const total = rows.reduce((a, x) => a + x.amt, 0); let cum = 0;
+    rows.forEach((x, i) => { cum += x.amt; x.share = total ? x.amt / total * 100 : 0; x.cum = total ? cum / total * 100 : 0; x.rank = (i === 0 || cum * 100 <= total * 70) ? 'A' : (cum * 100 <= total * 90) ? 'B' : 'C'; });
+    return { rows, total };
+  };
+  function pbNumAbc_(ns) {
+    const q = currentRoute().params;
+    const cand = ns.vis.slice();
+    const ymNow = ymOfDate(dateKeyFor(ns.store, Date.now()));
+    const ymQ = q.get('ym') || ''; const ym = /^\d{4}-\d{2}$/.test(ymQ) ? ymQ : ymNow;
+    const has = (x) => Array.isArray(x) && Number(x[3]) > 0;
+    const store = ns.all ? (cand.find(s => { const r0 = abcOf_(s, ym); return !!(r0 && r0.items.some(has)); }) || ns.store) : ns.store;
+    const f = ['food', 'drink'].includes(q.get('f') || '') ? q.get('f') : 'all';
+    const mlab = (m) => `${Number(String(m).slice(0, 4))}/${Number(String(m).slice(5, 7))}`;
+    const n = (v) => Number(v).toLocaleString('en-US');
+    const empty = (tx) => `<div class="pb-card"><div class="muted">${tx}</div></div>`;
+    const storeSeg = (ns.canPick && cand.length > 1) ? `<div class="pb-numseg">${cand.map(s => `<button type="button" class="${s === store ? 'on' : ''}" data-numstore="${esc(s)}">${esc(storeShort(s))}</button>`).join('')}</div>` : '';
+    const seg = `<div class="pb-numseg">${[0, 1, 2].map(i => prevYmN_(ymNow, i)).map(m => `<button type="button" class="${m === ym ? 'on' : ''}" data-open="numview?k=abc&ym=${m}&f=${f}">${mlab(m)}${m === ymNow ? L({ ja:'（今月）', en:' (now)', vi:' (nay)' }) : ''}</button>`).join('')}</div>`;
+    _pbHead = { t: L(NUMVIEW_T_.abc), d: `${storeShort(store)} ・ ${mlab(ym)} ・ ${L({ ja:'見るだけ。レジから自動で入ります', en:'View only. Filled in from the register.', vi:'Chỉ xem. Tự động từ két.' })}` };
+    const rec = abcOf_(store, ym);
+    if (!rec || !rec.items.some(has)) return storeSeg + seg + empty(L({ ja:'この月の商品別の数字はまだありません', en:'No item data for this month yet.', vi:'Chưa có số liệu theo món cho tháng này.' }));
+    const hasDrink = rec.items.some(x => has(x) && x[4]), hasFood = rec.items.some(x => has(x) && !x[4]);
+    const fSeg = (hasDrink && hasFood) ? `<div class="pb-numseg pb-numseg--mode">${[['all', { ja:'すべて', en:'All', vi:'Tất cả' }], ['food', { ja:'フード', en:'Food', vi:'Món ăn' }], ['drink', { ja:'ドリンク', en:'Drinks', vi:'Đồ uống' }]].map(([v, lb]) => `<button type="button" class="${v === f ? 'on' : ''}" data-open="numview?k=abc&ym=${ym}&f=${v}">${L(lb)}</button>`).join('')}</div>` : '';
+    const { rows, total } = abcRank_(rec.items, fSeg ? f : 'all');
+    const cnt = (rk) => rows.filter(x => x.rank === rk).length;
+    const RK = { A: 'background:var(--suou-d,#8b2e3a);color:#fff', B: 'background:#E9D8A6;color:#5a4a12', C: 'background:#e4e4e4;color:#555' };
+    const badge = (rk) => `<b style="display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border-radius:6px;font-size:12px;${RK[rk]}">${rk}</b>`;
+    const span = (rec.first && rec.last) ? `${mdLabel(rec.first)}〜${mdLabel(rec.last)}` : mlab(ym);
+    const regi = ({ usen: 'USEN', air: 'Air', umat: 'UMaT' })[rec.src] || '';   // レジの名前は添えるだけ（出し分けには使わない）
+    const kpi = `<div class="pb-card"><div class="pb-kpi"><div><div class="l">${L({ ja:'売上の合計', en:'Total sales', vi:'Tổng doanh thu' })}</div><div class="v">${yenShort(total)}</div><div class="d">${span}${rec.days ? ` ・ ${rec.days} ${L({ ja:'日分', en:'days', vi:'ngày' })}` : ''}${regi ? ` ・ ${regi}${L({ ja:'レジ', en:' register', vi:'' })}` : ''}</div></div>`
+      + `<div><div class="l">${L({ ja:'品数', en:'Items', vi:'Số món' })}</div><div class="v">${rows.length}<span class="u">${L({ ja:'品', en:'', vi:'' })}</span></div><div class="d">A ${cnt('A')} ・ B ${cnt('B')} ・ C ${cnt('C')}</div></div></div></div>`;
+    const tbl = rows.length ? `<div class="pb-card pb-tblwrap"><table class="pb-tbl"><thead><tr><th>${L({ ja:'商品', en:'Item', vi:'Món' })}</th><th>${L({ ja:'数', en:'Qty', vi:'SL' })}</th><th>${L({ ja:'売上', en:'Sales', vi:'Doanh thu' })}</th><th>${L({ ja:'構成比', en:'Share', vi:'Tỷ trọng' })}</th><th>${L({ ja:'累計', en:'Cum.', vi:'Lũy kế' })}</th></tr></thead><tbody>`
+      + rows.map(x => `<tr data-abc="${x.rank}"><td style="white-space:normal">${badge(x.rank)} ${esc(x.nm)}</td><td>${n(x.q)}</td><td>${yen(x.amt)}</td><td>${x.share.toFixed(1)}%</td><td>${x.cum.toFixed(1)}%</td></tr>`).join('')
+      + `</tbody></table></div>` : empty(L({ ja:'この月の商品別の数字はまだありません', en:'No item data for this month yet.', vi:'Chưa có số liệu theo món cho tháng này.' }));
+    return storeSeg + seg + fSeg + kpi + tbl
+      + `<p class="hint" style="display:block;margin-top:10px">${L({ ja:'※ 売上の多い順に、累計70%までを A、90%までを B、残りを C にしています（いちばん売れている商品は必ず A）。レジの数字から作り、0円の品は入れていません。', en:'Sorted by sales: A up to 70% cumulative, B up to 90%, C the rest (the top seller is always A). Built from the register; ¥0 items are left out.', vi:'Xếp theo doanh thu: A đến 70% lũy kế, B đến 90%, còn lại là C (món bán chạy nhất luôn là A). Lấy từ số liệu két; không gồm món 0 yên.' })}</p>`;
   }
   const prevYmN_ = (ym, k) => { const [y, m] = String(ym).split('-').map(Number); const d = new Date(y, m - 1 - k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
   /* ★2026-10-20 神田さん「B案のデモの方がしっくりくる」＝案Bの見本の「見る・注文する」。
@@ -15872,7 +15926,13 @@
         // ★2026-11-07 追加＝rvissue（本部の口コミ・盛付チェック表の写し）。KEEP判断＝恒久（Code.gs に追加済み）。本部だけに返る（認証.gs）
         //   ＝初回配信（v481）でここに無く、本番で「まだ記録がありません」のまま＝取りこぼしの4回目。3点セット（distribute＋KEEP＋テスト）
         case 'rvissue':
+        // ★2026-12-22 追加＝abc（商品別の売上＝店×月で1行・レジの種類は問わない・商品別売上.gs が同じ行を書き換える）。KEEP判断＝恒久（神田さん「数字は消さずに残す」＝Code.gs の PURGE_KEEP_KINDS に 'abc'）。
+        //   ただし端末に置くのは出す月の近くだけ（3か月前の月から）＝古い月はシートに残り、端末には溜めない
+        case 'abc': {
+          if (r.kind === 'abc') { const d0 = new Date(); const lim = new Date(d0.getFullYear(), d0.getMonth() - 3, 1);
+            if (String(r.item || '') < lim.getFullYear() + '-' + String(lim.getMonth() + 1).padStart(2, '0')) break; }
           subs.push({ kind:r.kind, store, item:r.item, level:r.level, note:r.note, photos:r.photos||[], t, id }); break;
+        }
         case 'kizuki': kz.push({ store, cat:r.item, note:r.note, photos:r.photos||[], t, id, who: String(r.level || '') }); break;   // level＝投稿者のお名前（2026-10-23）
         // ★2026-11-11 追加＝kzvote（気づきグランプリの1票）。本部の端末だけ残す（店舗端末には認証.gs が返さないが、念のため役割でも絞る・Codex#11）。KEEP判断＝90日で消えてよい（結果はお知らせで恒久に残る）。3点セット（distribute＋KEEP判断＋テスト）
         case 'kzvote': if (getRole() === 'hq') subs.push({ kind:r.kind, store:'', item:r.item, level:'', note:r.note, photos:[], t, id }); break;
