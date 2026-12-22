@@ -2948,6 +2948,14 @@
     const hasDrink = rec.items.some(x => has(x) && x[4]), hasFood = rec.items.some(x => has(x) && !x[4]);
     const fSeg = (hasDrink && hasFood) ? `<div class="pb-numseg pb-numseg--mode">${[['all', { ja:'すべて', en:'All', vi:'Tất cả' }], ['food', { ja:'フード', en:'Food', vi:'Món ăn' }], ['drink', { ja:'ドリンク', en:'Drinks', vi:'Đồ uống' }]].map(([v, lb]) => `<button type="button" class="${v === f ? 'on' : ''}" data-open="numview?k=abc&ym=${ym}&f=${v}">${L(lb)}</button>`).join('')}</div>` : '';
     const { rows, total } = abcRank_(rec.items, fSeg ? f : 'all');
+    /* ★2026-12-22 前の月との比べ（神田さん「前月比は出してあげて」）＝構成比の差（ポイント）で出す。今月は途中の日数なので、金額でなく割合で比べる。
+       前の月の行が無い・その品が前の月に無いときは、差を出さない（無かった品は「新」）。同じ絞り込み（すべて・フード・ドリンク）どうしで比べる */
+    const prevRec = abcOf_(store, prevYmN_(ym, 1));
+    const prevShare = (prevRec && prevRec.items.some(has)) ? abcRank_(prevRec.items, fSeg ? f : 'all').rows.reduce((m, x) => { m[x.nm] = x.share; return m; }, {}) : null;
+    const diff = (x) => { if (!prevShare) return ''; const st = 'font-size:11px;line-height:1.2;';
+      if (!(x.nm in prevShare)) return `<div data-abcd="new" style="${st}color:#8a6d1a">${L({ ja:'新', en:'new', vi:'mới' })}</div>`;
+      const d = Math.round((x.share - prevShare[x.nm]) * 10) / 10;
+      return d > 0 ? `<div data-abcd="up" style="${st}color:#2e7d4f">▲${d.toFixed(1)}</div>` : d < 0 ? `<div data-abcd="down" style="${st}color:#b03a3a">▼${Math.abs(d).toFixed(1)}</div>` : `<div data-abcd="same" style="${st}color:#888">±0.0</div>`; };
     const cnt = (rk) => rows.filter(x => x.rank === rk).length;
     const RK = { A: 'background:var(--suou-d,#8b2e3a);color:#fff', B: 'background:#E9D8A6;color:#5a4a12', C: 'background:#e4e4e4;color:#555' };
     const badge = (rk) => `<b style="display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border-radius:6px;font-size:12px;${RK[rk]}">${rk}</b>`;
@@ -2956,10 +2964,10 @@
     const kpi = `<div class="pb-card"><div class="pb-kpi"><div><div class="l">${L({ ja:'売上の合計', en:'Total sales', vi:'Tổng doanh thu' })}</div><div class="v">${yenShort(total)}</div><div class="d">${span}${rec.days ? ` ・ ${rec.days} ${L({ ja:'日分', en:'days', vi:'ngày' })}` : ''}${regi ? ` ・ ${regi}${L({ ja:'レジ', en:' register', vi:'' })}` : ''}</div></div>`
       + `<div><div class="l">${L({ ja:'品数', en:'Items', vi:'Số món' })}</div><div class="v">${rows.length}<span class="u">${L({ ja:'品', en:'', vi:'' })}</span></div><div class="d">A ${cnt('A')} ・ B ${cnt('B')} ・ C ${cnt('C')}</div></div></div></div>`;
     const tbl = rows.length ? `<div class="pb-card pb-tblwrap"><table class="pb-tbl"><thead><tr><th>${L({ ja:'商品', en:'Item', vi:'Món' })}</th><th>${L({ ja:'数', en:'Qty', vi:'SL' })}</th><th>${L({ ja:'売上', en:'Sales', vi:'Doanh thu' })}</th><th>${L({ ja:'構成比', en:'Share', vi:'Tỷ trọng' })}</th><th>${L({ ja:'累計', en:'Cum.', vi:'Lũy kế' })}</th></tr></thead><tbody>`
-      + rows.map(x => `<tr data-abc="${x.rank}"><td style="white-space:normal">${badge(x.rank)} ${esc(x.nm)}</td><td>${n(x.q)}</td><td>${yen(x.amt)}</td><td>${x.share.toFixed(1)}%</td><td>${x.cum.toFixed(1)}%</td></tr>`).join('')
+      + rows.map(x => `<tr data-abc="${x.rank}"><td style="white-space:normal">${badge(x.rank)} ${esc(x.nm)}</td><td>${n(x.q)}</td><td>${yen(x.amt)}</td><td>${x.share.toFixed(1)}%${diff(x)}</td><td>${x.cum.toFixed(1)}%</td></tr>`).join('')
       + `</tbody></table></div>` : empty(L({ ja:'この月の商品別の数字はまだありません', en:'No item data for this month yet.', vi:'Chưa có số liệu theo món cho tháng này.' }));
     return storeSeg + seg + fSeg + kpi + tbl
-      + `<p class="hint" style="display:block;margin-top:10px">${L({ ja:'※ 売上の多い順に、累計70%までを A、90%までを B、残りを C にしています（いちばん売れている商品は必ず A）。レジの数字から作り、0円の品は入れていません。', en:'Sorted by sales: A up to 70% cumulative, B up to 90%, C the rest (the top seller is always A). Built from the register; ¥0 items are left out.', vi:'Xếp theo doanh thu: A đến 70% lũy kế, B đến 90%, còn lại là C (món bán chạy nhất luôn là A). Lấy từ số liệu két; không gồm món 0 yên.' })}</p>`;
+      + `<p class="hint" style="display:block;margin-top:10px">${L({ ja:'※ 売上の多い順に、累計70%までを A、90%までを B、残りを C にしています（いちばん売れている商品は必ず A）。レジの数字から作り、0円の品は入れていません' + (prevShare ? '（構成比の下の ▲▼ は、前の月との差）' : '') + '。', en:'Sorted by sales: A up to 70% cumulative, B up to 90%, C the rest (the top seller is always A). Built from the register; ¥0 items are left out' + (prevShare ? ' (▲▼ = change in share vs. last month)' : '') + '.', vi:'Xếp theo doanh thu: A đến 70% lũy kế, B đến 90%, còn lại là C (món bán chạy nhất luôn là A). Lấy từ số liệu két; không gồm món 0 yên' + (prevShare ? ' (▲▼ = thay đổi tỷ trọng so với tháng trước)' : '') + '.' })}</p>`;
   }
   const prevYmN_ = (ym, k) => { const [y, m] = String(ym).split('-').map(Number); const d = new Date(y, m - 1 - k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
   /* ★2026-10-20 神田さん「B案のデモの方がしっくりくる」＝案Bの見本の「見る・注文する」。

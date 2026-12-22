@@ -9594,6 +9594,17 @@ console.log('== 2026-12-22 店の数字「商品別」（売上と構成比・AB
   ok(/売上の合計/.test(x) && /¥1\.0万|¥10,000/.test(x) && />3<span class="u">品<\/span>/.test(x) && /A 1 ・ B 1 ・ C 1/.test(x) && /11\/1〜11\/30/.test(x) && /USENレジ/.test(x), '商品別＝上に合計・品数（A/B/Cの内訳）・期間・レジの名前');
   ok(/data-open="numview\?k=abc&ym=2026-11&f=food"/.test(x) && /data-open="numview\?k=abc&ym=2026-11&f=drink"/.test(x) && (x.match(/class="hint"[^>]*>([^<]*)</) || ['', ''])[1].split('。').filter(Boolean).length <= 2 && !/客(?!単価)/.test((x.match(/class="hint"[^>]*>([^<]*)</) || ['', ''])[1]), '商品別＝フード／ドリンクの切替がある・説明文は2文まで');
   ok(/いちばん売れている商品は必ず A/.test(x), '商品別＝説明文で、いちばん上の品が必ず A になることが分かる');
+  // ②b 前の月との比べ（2026-12-22）＝構成比の差（ポイント）。前の月の行が無ければ何も出さない
+  ok(!/data-abcd=/.test(x) && !/前の月との差/.test(x), '商品別＝前の月の数字が無いときは、差を出さない');
+  const IP = [['作り物の定食A', 'フード', 10, 6000, 0], ['作り物の定食B', 'フード', 5, 3000, 0], ['作り物の消えた品', '', 1, 1000, 0]];
+  run(() => { setLS('manager', S1, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S1, 'usen', I1), abcRow(S1, 'usen', IP, { id: 'prev', p: { ym: '2026-10' } })]); });
+  location.hash = '#/home?tab=num'; location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  ok(/<td>70\.0%<div data-abcd="up"[^>]*>▲10\.0<\/div><\/td>/.test(x) && /<td>20\.0%<div data-abcd="down"[^>]*>▼10\.0<\/div><\/td>/.test(x) && /<td>10\.0%<div data-abcd="new"[^>]*>新<\/div><\/td>/.test(x) && !/作り物の消えた品/.test(x), '商品別＝構成比の下に前の月との差（▲▼ポイント）・前の月に無かった品は「新」');
+  ok((x.match(/class="hint"[^>]*>([^<]*)</) || ['', ''])[1].split('。').filter(Boolean).length <= 2 && /前の月との差/.test(x), '商品別＝差が出るときだけ説明に一言・説明文は2文のまま');
+  location.hash = '#/app/numview?k=abc&ym=2026-10'; x = registry.app.innerHTML;
+  ok(/作り物の消えた品/.test(x) && !/data-abcd=/.test(x), '商品別＝前の月を開くと、その前の月が無いので差は出ない');
+  run(() => { setLS('manager', S1, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S1, 'usen', I1), abcRow(S1, 'usen', [['古い行の品', '', 1, 100, 0]], { id: 'old', t: 500 })]); });
+  location.hash = '#/home?tab=num';
   // ③ フード／ドリンクの絞り込み＝絞った中で構成比とランクを出し直す
   location.hash = '#/app/numview?k=abc&ym=' + YM + '&f=food'; x = registry.app.innerHTML;
   ok(!/作り物のお茶/.test(x) && /77\.8%/.test(x) && rk(x, '作り物の定食A') === 'A' && rk(x, '作り物の定食B') === 'C' && />2<span class="u">品<\/span>/.test(x), 'フードだけ＝ドリンクが消え、構成比は絞った合計で出し直す（いちばん上の品は必ず A）');
