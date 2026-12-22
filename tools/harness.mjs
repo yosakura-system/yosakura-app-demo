@@ -9587,49 +9587,53 @@ console.log('== 2026-12-22 店の数字「商品別」（売上と構成比・AB
   location.hash = '#/home?tab=num'; let x = registry.app.innerHTML;
   ok(/data-open="numview\?k=abc"[^>]*>[\s\S]*?<b>商品別<\/b>/.test(x), '店の数字＝小窓に「商品別」がある（押すとその場で一覧＝中継ぎの画面なし）');
   // ② 一覧＝売上の多い順・構成比・累計・ランク（70%まで A／90%まで B／残り C）
-  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  location.hash = '#/app/numview?k=abc&v=t&ym=' + YM; x = registry.app.innerHTML;
   ok(x.indexOf('作り物の定食A') > 0 && x.indexOf('作り物の定食A') < x.indexOf('作り物の定食B') && x.indexOf('作り物の定食B') < x.indexOf('作り物のお茶') && !/古い行の品/.test(x), '商品別＝売上の多い順に並ぶ・同じ店×月は新しい行だけ');
   ok(rk(x, '作り物の定食A') === 'A' && rk(x, '作り物の定食B') === 'B' && rk(x, '作り物のお茶') === 'C', '商品別＝累計70%ちょうどまで A・90%ちょうどまで B・残り C');
   ok(/<td>10<\/td><td>¥7,000<\/td><td>70\.0%<\/td><td>70\.0%<\/td>/.test(x) && /<td>5<\/td><td>¥2,000<\/td><td>20\.0%<\/td><td>90\.0%<\/td>/.test(x) && /<td>10\.0%<\/td><td>100\.0%<\/td>/.test(x), '商品別＝数・売上・構成比・累計が出る');
   ok(/売上の合計/.test(x) && /¥1\.0万|¥10,000/.test(x) && />3<span class="u">品<\/span>/.test(x) && /A 1 ・ B 1 ・ C 1/.test(x) && /11\/1〜11\/30/.test(x) && /USENレジ/.test(x), '商品別＝上に合計・品数（A/B/Cの内訳）・期間・レジの名前');
-  ok(/data-open="numview\?k=abc&ym=2026-11&f=food"/.test(x) && /data-open="numview\?k=abc&ym=2026-11&f=drink"/.test(x) && (x.match(/class="hint"[^>]*>([^<]*)</) || ['', ''])[1].split('。').filter(Boolean).length <= 2 && !/客(?!単価)/.test((x.match(/class="hint"[^>]*>([^<]*)</) || ['', ''])[1]), '商品別＝フード／ドリンクの切替がある・説明文は2文まで');
+  ok(/data-open="numview\?k=abc&ym=2026-11&f=food&v=t"/.test(x) && /data-open="numview\?k=abc&ym=2026-11&f=drink&v=t"/.test(x) && (x.match(/class="hint"[^>]*>([^<]*)</) || ['', ''])[1].split('。').filter(Boolean).length <= 2 && !/客(?!単価)/.test((x.match(/class="hint"[^>]*>([^<]*)</) || ['', ''])[1]), '商品別＝フード／ドリンクの切替がある・説明文は2文まで');
   ok(/いちばん売れている商品は必ず A/.test(x), '商品別＝説明文で、いちばん上の品が必ず A になることが分かる');
+  // ②c 見え方＝横棒のグラフが既定・表は切替（2026-12-22）
+  location.hash = '#/home?tab=num'; location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  ok(/data-abcg="A"[^>]*>(?:(?!data-abcg)[\s\S])*?作り物の定食A(?:(?!data-abcg)[\s\S])*?data-abcw="100"/.test(x) && /data-abcg="B"[^>]*>(?:(?!data-abcg)[\s\S])*?作り物の定食B(?:(?!data-abcg)[\s\S])*?data-abcw="28\.6"/.test(x) && /data-abcg="C"[^>]*>(?:(?!data-abcg)[\s\S])*?作り物のお茶(?:(?!data-abcg)[\s\S])*?data-abcw="14\.3"/.test(x) && !/<table class="pb-tbl"/.test(x), '商品別＝開くと横棒のグラフ（いちばん売れている品が端まで・売上に比例）・表は積まない');
+  ok(/class="on" data-open="numview\?k=abc&ym=2026-11&f=all">グラフ</.test(x) && /class="" data-open="numview\?k=abc&ym=2026-11&f=all&v=t">表</.test(x) && /¥7,000/.test(x) && /70\.0%/.test(x), '商品別＝「グラフ／表」の切替がある・棒の横に売上と構成比');
   // ②b 前の月との比べ（2026-12-22）＝構成比の差（ポイント）。前の月の行が無ければ何も出さない
   ok(!/data-abcd=/.test(x) && !/前の月との差/.test(x), '商品別＝前の月の数字が無いときは、差を出さない');
   const IP = [['作り物の定食A', 'フード', 10, 6000, 0], ['作り物の定食B', 'フード', 5, 3000, 0], ['作り物の消えた品', '', 1, 1000, 0]];
   run(() => { setLS('manager', S1, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S1, 'usen', I1), abcRow(S1, 'usen', IP, { id: 'prev', p: { ym: '2026-10' } })]); });
-  location.hash = '#/home?tab=num'; location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
-  ok(/<td>70\.0%<div data-abcd="up"[^>]*>▲10\.0<\/div><\/td>/.test(x) && /<td>20\.0%<div data-abcd="down"[^>]*>▼10\.0<\/div><\/td>/.test(x) && /<td>10\.0%<div data-abcd="new"[^>]*>新<\/div><\/td>/.test(x) && !/作り物の消えた品/.test(x), '商品別＝構成比の下に前の月との差（▲▼ポイント）・前の月に無かった品は「新」');
+  location.hash = '#/home?tab=num'; location.hash = '#/app/numview?k=abc&v=t&ym=' + YM; x = registry.app.innerHTML;
+  ok(/<td>70\.0%<div data-abcd="up"[^>]*>▲10\.0<\/div><\/td>/.test(x) && /<td>20\.0%<div data-abcd="down"[^>]*>▼10\.0<\/div><\/td>/.test(x) && /<td>10\.0%<div data-abcd="new"[^>]*>前月なし<\/div><\/td>/.test(x) && !/作り物の消えた品/.test(x), '商品別＝構成比の下に前の月との差（▲▼ポイント）・前の月に同じ名前が無い品は「前月なし」');
   ok((x.match(/class="hint"[^>]*>([^<]*)</) || ['', ''])[1].split('。').filter(Boolean).length <= 2 && /前の月との差/.test(x), '商品別＝差が出るときだけ説明に一言・説明文は2文のまま');
-  location.hash = '#/app/numview?k=abc&ym=2026-10'; x = registry.app.innerHTML;
+  location.hash = '#/app/numview?k=abc&v=t&ym=2026-10'; x = registry.app.innerHTML;
   ok(/作り物の消えた品/.test(x) && !/data-abcd=/.test(x), '商品別＝前の月を開くと、その前の月が無いので差は出ない');
   run(() => { setLS('manager', S1, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S1, 'usen', I1), abcRow(S1, 'usen', [['古い行の品', '', 1, 100, 0]], { id: 'old', t: 500 })]); });
   location.hash = '#/home?tab=num';
   // ③ フード／ドリンクの絞り込み＝絞った中で構成比とランクを出し直す
-  location.hash = '#/app/numview?k=abc&ym=' + YM + '&f=food'; x = registry.app.innerHTML;
+  location.hash = '#/app/numview?k=abc&v=t&ym=' + YM + '&f=food'; x = registry.app.innerHTML;
   ok(!/作り物のお茶/.test(x) && /77\.8%/.test(x) && rk(x, '作り物の定食A') === 'A' && rk(x, '作り物の定食B') === 'C' && />2<span class="u">品<\/span>/.test(x), 'フードだけ＝ドリンクが消え、構成比は絞った合計で出し直す（いちばん上の品は必ず A）');
-  location.hash = '#/app/numview?k=abc&ym=' + YM + '&f=drink'; x = registry.app.innerHTML;
+  location.hash = '#/app/numview?k=abc&v=t&ym=' + YM + '&f=drink'; x = registry.app.innerHTML;
   ok(/作り物のお茶/.test(x) && !/作り物の定食A/.test(x) && /100\.0%/.test(x) && rk(x, '作り物のお茶') === 'A', 'ドリンクだけ＝ドリンクの品だけが並ぶ');
   // ④ 数字の無い月・0円の品・多言語
-  location.hash = '#/app/numview?k=abc&ym=2026-10'; x = registry.app.innerHTML;
+  location.hash = '#/app/numview?k=abc&v=t&ym=2026-10'; x = registry.app.innerHTML;
   ok(/この月の商品別の数字はまだありません/.test(x) && !/data-abc=/.test(x) && /pb-numseg/.test(x), '数字の無い月＝「この月の商品別の数字はまだありません」・月の切替は残る');
   run(() => { setLS('manager', S1, 'en'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S1, 'usen', I1.concat([['作り物の無料の品', '', 3, 0, 0]]))]); });
-  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  location.hash = '#/app/numview?k=abc&v=t&ym=' + YM; x = registry.app.innerHTML;
   ok(/Total sales/.test(x) && /Share/.test(x) && /Drinks/.test(x) && !/作り物の無料の品/.test(x) && !/売上の合計/.test(x), '英語でも出る・0円の品は並ばない');
   // ⑤ レジの種類に依らない＝USEN でない店（本店＝UMaT）も、行があれば同じ画面で出る。無ければ「まだありません」だけ
   run(() => { setLS('manager', S2, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S2, 'umat', I2), abcRow(S1, 'usen', I1)]); });
-  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  location.hash = '#/app/numview?k=abc&v=t&ym=' + YM; x = registry.app.innerHTML;
   ok(/作り物の会席/.test(x) && /60\.0%/.test(x) && /UMaTレジ/.test(x) && !/作り物の定食A/.test(x) && !/f=drink/.test(x), 'USEN でない店（UMaT）も同じ一覧・他の店の品は出ない・フード／ドリンクの印が無ければ切替は出さない');
   run(() => { setLS('manager', S3, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); put([abcRow(S1, 'usen', I1)]); });
-  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  location.hash = '#/app/numview?k=abc&v=t&ym=' + YM; x = registry.app.innerHTML;
   ok(/この月の商品別の数字はまだありません/.test(x) && !/取り込まれていない/.test(x) && !/作り物の定食A/.test(x), '行の無い店＝「まだありません」だけ（店の種類で出し分けない）');
   ok(!/レジの明細が取り込まれていない/.test(code) && !/USEN_STORES/.test(code.slice(code.indexOf('function pbNumAbc_'), code.indexOf('const prevYmN_ ='))), 'ソース＝商品別の画面は USEN_STORES で出し分けない');
   // ⑥ 本部＝全店のときは数字のある最初の店・切替で別の店
   run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.removeItem('yosakura_num_store'); put([abcRow(S2, 'umat', I2), abcRow(S1, 'usen', I1)]); });
-  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  location.hash = '#/app/numview?k=abc&v=t&ym=' + YM; x = registry.app.innerHTML;
   ok(/data-abc=/.test(x) && /data-numstore="牛カツ世桜 長堀橋店"/.test(x) && /data-numstore="日本料理世桜本店"/.test(x) && !/data-numstore="\*"/.test(x), '本部（全店）＝数字のある店をそのまま出す・店の切替が並ぶ（全店の合算は無い）');
   run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_num_store', S2); put([abcRow(S2, 'umat', I2), abcRow(S1, 'usen', I1)]); });
-  location.hash = '#/app/numview?k=abc&ym=' + YM; x = registry.app.innerHTML;
+  location.hash = '#/app/numview?k=abc&v=t&ym=' + YM; x = registry.app.innerHTML;
   ok(/作り物の会席/.test(x) && !/作り物の定食A/.test(x) && /class="on" data-numstore="日本料理世桜本店"/.test(x), '本部＝店を切り替えるとその店の商品別');
   run(() => { localStorage.removeItem('yosakura_num_store'); localStorage.removeItem('yosakura_theme'); });
   // ⑦ kind 追加の3点セット＝同期で消えない（distribute）／KEEP判断＝90日で消えてよい／店舗の端末からは書けない
