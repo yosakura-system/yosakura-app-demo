@@ -11830,8 +11830,9 @@
       const sales = Number((m && m.sales) || rec.sales) || 0, guests = Number((m && m.guests) || rec.guests) || 0;
       const out = [`【${storeShort(rec.store)}】${mdLabel(rec.date)} ${J('日報', 'Daily report', 'Báo cáo ngày')}`];
       if (sales > 0) out.push(`${J('売上', 'Sales', 'Doanh thu')} ${yen(sales)}` + (guests > 0 ? `　${J('客数', 'Guests', 'Khách')} ${guests}${J('名', '', '')}　${J('客単価', 'Avg', 'TB/khách')} ${yen(Math.round(sales / guests))}` : ''));
-      else out.push(J('売上・客数：レジの数字がまだ届いていません（届いたあと「店の数字」で見られます）', 'Sales: not yet received from the register', 'Doanh thu: chưa nhận từ máy tính tiền'));
-      const yenRow = (k, lb) => { if (has(rec[k])) out.push(`${lb} ${yen(num(rec[k]))}`); };
+      else if (!skNoRegi_(rec.store)) out.push(J('売上・客数：レジの数字がまだ届いていません（届いたあと「店の数字」で見られます）', 'Sales: not yet received from the register', 'Doanh thu: chưa nhận từ máy tính tiền'));   /* Codex：レジの無い店（手で入れる店）には「レジの数字が…」と出さない */
+      const isNum = (x) => /^-?\d+(\.\d+)?$/.test(String(x == null ? '' : x).normalize('NFKC').replace(/[,，¥円\s]/g, ''));
+      const yenRow = (k, lb) => { if (has(rec[k]) && isNum(rec[k])) out.push(`${lb} ${yen(num(rec[k]))}`); };   /* Codex：数字に読めない入力は 0円 と出さずに省く */
       const txtRow = (k, lb) => { if (has(rec[k])) out.push(`${lb}：${String(rec[k]).trim()}`); };
       yenRow('buy', J('仕入 合計（税抜）', 'Purchases (excl. tax)', 'Nhập hàng (chưa thuế)'));
       yenRow('supply', J('消耗品金額', 'Supplies', 'Vật tư'));
