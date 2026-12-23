@@ -9929,17 +9929,17 @@ console.log('== 2026-12-23 全店を並べて見る＝着地見込み（今月�
   const rowOf = (hh, st) => { const i = hh.indexOf(`data-numgo="${st}"`); return i < 0 ? '' : hh.slice(i, hh.indexOf('</tr>', i)); };
   if (now.getDate() >= 4) {
     const rows = [1, 2].map(d => ({ store: A, date: `${YM}-0${d}`, net: 100000, sales: 110000, guests: 50, t: 5000 + d }));
-    rows.push({ store: A, date: `${PYM}-01`, net: 1000000, sales: 1100000, guests: 100, t: 4000 });
+    for (let d = 1; d <= 20; d++) rows.push({ store: A, date: `${PYM}-${String(d).padStart(2, '0')}`, net: 50000, sales: 55000, guests: 20, t: 4000 + d });
     run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_demo_soukatsu', JSON.stringify(rows)); localStorage.setItem('yosakura_demo_monthly', '[]'); });
     location.hash = '#/app/numall';
     let h = registry.app.innerHTML;
     const fc = 200000 + 100000 * (N - 2);
     ok(/着地見込み/.test(h) && rowOf(h, A).includes('¥' + fc.toLocaleString('en-US')), '着地見込み＝きのうまでの累計＋直近の平均×残りの日数（' + fc + '）');
     ok(/先月比/.test(rowOf(h, A)), '着地見込みの下に先月比が出る');
-    ok(/の着地見込み（全店）/.test(h), '全店の着地見込みの合計が上に出る');
+    ok(/の着地見込み（1店の合計）/.test(h) && /同じ店の先月/.test(h), '着地見込みの合計＝見込みが出た店の数を添え、同じ店の先月と並べる');
     location.hash = '#/app/numall?ym=' + PYM;
     h = registry.app.innerHTML;
-    ok(!/着地見込み｜|着地見込み<br>/.test(h) && !/の着地見込み（全店）/.test(h), '前月の表には着地見込みの列を出さない');
+    ok(!/着地見込み｜|着地見込み<br>/.test(h) && !/の着地見込み（\d+店の合計）/.test(h), '前月の表には着地見込みの列を出さない');
   } else { ok(true, '月初3日までは着地見込みの検査を飛ばす（きのうまでの日が足りない）'); }
 }
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
