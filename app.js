@@ -11750,7 +11750,7 @@
     /* ★2026-12-21 神田さん「前日分を LINE に送りたいのに送れない」＝前の営業日の日報を出したときも送れる。そのときは、どの提出物もその日付で数える（きょうの状況と混ぜない） */
     const past = dk !== dateKeyFor(store, Date.now());
     const its = past
-      ? (isHoliday(store, dk) ? [] : todayItemsFor(store).filter(it => it.m.freq === 'daily' && !it.manual).map(it => ({ n: L(it.m.name), on: !!detectSubmitted(store, it.m, dk) })))
+      ? (isHoliday(store, dk) ? [] : todayItemsFor(store).filter(it => it.m.freq === 'daily' && !it.manual && !odPmNotYet_(it.m, dk)).map(it => ({ n: L(it.m.name), on: !!detectSubmitted(store, it.m, dk) })))   /* ★2026-12-23 Codex：閉店後の温度を始める前の日は数えない（前の日の日報を出したとき「まだ」に入れない） */
       : todayItemsFor(store).filter(it => it.m.freq === 'daily' && !it.manual && !(it.prev ? isHoliday(store, dk) : it.holiday)).map(it => ({ n: L(it.m.name), on: !!(it.prev ? detectSubmitted(store, it.m, dk) : it.submitted) }));
     if (!its.length) return '';
     const on = its.filter(x => x.on).length, left = its.length - on;

@@ -9478,6 +9478,7 @@ console.log('== 2026-12-14 温度の2回化・Codex の3点＝2部制の店の�
   const mst = (S, t) => ({ kind:'ondomaster', store:S, item:S, note: JSON.stringify({ items:[{ n:'冷蔵庫1', k:'r' }, { n:'冷凍庫1', k:'f' }] }), photos:[], t });
   const START = (code.match(/const OD_PM_START_DK = '(\d{4}-\d{2}-\d{2})';/) || [])[1] || '';
   ok(!!START, 'ソース＝閉店後を始める日は定数1か所（OD_PM_START_DK）：' + START);
+  ok(/!it\.manual && !odPmNotYet_\(it\.m, dk\)\)\.map\(it => \(\{ n: L\(it\.m\.name\), on: !!detectSubmitted\(store, it\.m, dk\)/.test(code), 'ソース＝前の日の日報のあとの LINE のまとめ：閉店後の温度を始める前の日は数えない（2026-12-23 Codex）');
   // ① 2部制の店（心斎橋）＝開店前は昼の部だけ・閉店後は夜の部だけ。午前の開店前の記録・境より前の閉店後の記録でも済み
   { const S = '寿司世桜 心斎橋店';
     const dk = new Date(Date.now() - 5 * 3600e3).toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' }); const cut = Date.parse(dk + 'T17:00:00+09:00');
