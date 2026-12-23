@@ -472,7 +472,7 @@
     { id:'zaiko', group:'genba', icon:'box', roles:['staff','manager','owner','hq'],
       name:{ ja:'在庫（数と発注）', en:'Stock (counts & orders)', vi:'Tồn kho (đếm & đặt hàng)' },
       desc:{ ja:'締めに在庫数を入力→基準を下回った品目が発注リストに出る', en:'Enter counts at close; low items go to the order list', vi:'Nhập tồn kho lúc chốt ca; hàng thấp vào danh sách đặt' } },
-    /* 冷蔵・冷凍庫の温度（2026-12-09 構築MTG）＝紙の温度管理表の代わり。機器は店が登録・開店前と閉店後に入れる（2026-12-14〜）・月ごとにCSVで出せる */
+    /* 冷蔵・冷凍庫の温度（2026-12-09 構築MTG）＝紙の温度管理表の代わり。機器は店が登録・開店前と閉店後に入れる（2026-12-14 に決定・本番は 2026-12-23〜）・月ごとにCSVで出せる */
     { id:'ondo', group:'genba', icon:'box', tabHide:true, roles:['staff','manager','owner','hq'],
       name:{ ja:'冷蔵・冷凍庫の温度', en:'Fridge & freezer temperature', vi:'Nhiệt độ tủ lạnh & tủ đông' },
       desc:{ ja:'開店前と閉店後に、庫内の温度を入れる。月ごとの記録をCSVで出せる', en:'Enter temperatures before opening and after closing; export the monthly log as CSV', vi:'Nhập nhiệt độ trước khi mở cửa và sau khi đóng cửa; xuất nhật ký tháng dạng CSV' } },
@@ -4937,8 +4937,8 @@
      もとの様式＝本部の「HACCPの考え方を取り入れた衛生管理資料」③冷蔵・冷凍庫(温度管理)
        （日付・計測時間・担当者・機器ごとの温度／基準値 冷蔵庫10℃以下・冷凍庫−15℃以下／基準より高いときは再測定）
      ・機器の登録（ondomaster）＝店舗ごと最新が正。店が自分で登録する（冷蔵庫1・冷凍庫2 など）
-     ・温度（ondo）＝1日に何回でも送れる。その日の最初の提出の時刻・担当者を「計測時間・担当者」とする。
-       同じ機器を同じ日にもう一度入れたら「再計測」（前の値も残る）。表とCSVには最後の値を出す
+     ・温度（ondo）＝1日に何回でも送れる。その日の区分（開店前・閉店後）ごとに、最初の提出の時刻・担当者を「計測時間・担当者」とする。
+       同じ機器を同じ日・同じ区分にもう一度入れたら「再計測」（前の値も残る）。表とCSVには最後の値を出す
      ・★2026-12-14 開店前と閉店後の2回（増田さん「2回が推奨」・神田さんが決定）。記録の note に区分 s（'am'＝開店前／'pm'＝閉店後）を足す。
        s の無い記録（12/14 より前）は開店前として読む＝過去の記録・バックエンドはそのまま。時刻・担当者・再計測・済みの判定は区分ごと。
        提出物（本部へ）ではなく店の記録（本部は巡回のときに見る）＝区分は oblig:'store' のまま
@@ -7077,7 +7077,7 @@
     { no:48, pt:3, ph:'E', t:"お冷が半分になってから即時対応できているか", p:"グラスの残量を見て動けているか。", c:["半分になったら声を掛ける（3分以上放置は×）", "お代わりを聞くときにお客様の会話を遮らない"], man:['mn018'], std:'半分になってから即時対応→○／3分以上→×' },
     { no:70, pt:3, ph:'F', t:"ダスターは用途に分けて使用しているか", p:"色・置き場で用途が分かれているか。", c:["用途ごとに色か置き場が分かれている", "床用と卓用が混ざっていない", "洗って干す場所が決まっている"], man:['mn039','mn047'] },
     { no:71, pt:3, ph:'F', t:"不衛生な行動がないか", p:"髪・顔・スマホに触れた手で、そのまま食材に触れていないか。", c:["触れたら手を洗う", "調理中にスマホを触らない", "手袋の運用が決まっている"], man:['mn036','mn035'] },
-    { no:87, pt:3, ph:'F', t:"冷凍・冷蔵庫の庫内温度は適切か", p:"庫内温度計を見る。記録があるか。", c:["冷蔵 5℃（±3℃＝8℃まで可）", "冷凍 −18℃（±3℃＝−15℃まで可）", "温度の記録が毎日ある（OPENチェック）"], man:['mn038'], std:'冷蔵5℃以下・冷凍−18℃以下（原本1シート目は表記が入れ替わっている＝本部へお伝え済み）' },
+    { no:87, pt:3, ph:'F', t:"冷凍・冷蔵庫の庫内温度は適切か", p:"庫内温度計を見る。記録があるか。", c:["冷蔵 5℃（±3℃＝8℃まで可）", "冷凍 −18℃（±3℃＝−15℃まで可）", "温度の記録が毎日ある（開店前・閉店後の2回）"], man:['mn038'], std:'冷蔵5℃以下・冷凍−18℃以下（原本1シート目は表記が入れ替わっている＝本部へお伝え済み）' },
     { no:88, pt:3, ph:'F', t:"食品の賞味期限管理として期限シールを貼れているか", p:"開封した容器・仕込み品にラベルがあるか。", c:["開封日・期限のラベルがある", "文字が読める", "ラベルの運用が全員同じ"], man:['mn038','mn093'] },
     { no:91, pt:3, ph:'F', t:"賞味期限切れの食材がないか", p:"冷蔵庫・常温棚を1つずつ見る。", c:["期限切れが1つも無い", "先入先出になっている", "怪しいものは使わず責任者に聞く"], man:['mn038'] },
     { no:92, pt:3, ph:'F', t:"破損した機材や保存容器・什器などはないか", p:"器・容器・まな板の欠け・ひびを見る。", c:["欠けた器・ひびの入った容器を使っていない", "破損したものは分けて置いてある"], man:['mn046'] },
@@ -10613,7 +10613,7 @@
       { id:'ck_open_photo', name:{ja:'OPENチェック表の写真',en:'Opening check sheet photo',vi:'Ảnh bảng kiểm mở cửa'}, oblig:'store', freq:'daily', due:'11:00', target:'stores', stores:['牛カツ世桜 長堀橋店', '手巻き寿司世桜 難波店', '日本鰻世桜 長堀橋店'], hqReview:'none', detect:'subrec', linkApp:'openphoto', slot:'asa', autoAdd:true, after:'ichishoku',
         how:{ja:'記入したOPENチェック表を撮って提出してください',en:'Photograph the filled opening check sheet',vi:'Chụp bảng kiểm mở cửa đã điền'} },
       { id:'ck_open',    name:{ja:'オープンチェックリスト',en:'Opening checklist',vi:'Checklist mở cửa'}, oblig:'store',  freq:'daily', due:'11:00', target:'all', hqReview:'none',      detect:'ckdone', ckMode:'open',   linkApp:'checklist' },
-      /* ★冷蔵・冷凍庫の温度（2026-12-09 構築MTG＝全店で統一・毎日の朝の作業・アプリに入れて出力できる形に）。
+      /* ★冷蔵・冷凍庫の温度（2026-12-09 構築MTG＝全店で統一・毎日の作業（12/23〜 開店前と閉店後の2回）・アプリに入れて出力できる形に）。
          autoAdd＝本部が提出物マスタを保存済みでも足す。機器は店が登録する（登録が無い店は、開くと登録の案内が出る） */
       { id:'ondo', name:{ja:'冷蔵・冷凍庫の温度（開店前）',en:'Fridge & freezer temperature (before opening)',vi:'Nhiệt độ tủ lạnh & tủ đông (trước mở cửa)'}, oblig:'store', freq:'daily', due:'11:00', target:'all', hqReview:'none', detect:'ondo', linkApp:'ondo', slot:'asa', autoAdd:true, after:'ck_open',
         how:{ja:'キッチンの仕事を始めてすぐ、扉を開ける前に温度を計って入れてください',en:'Right after starting kitchen work, read each temperature before opening the door',vi:'Ngay khi bắt đầu việc bếp, đo nhiệt độ trước khi mở cửa tủ'} },
