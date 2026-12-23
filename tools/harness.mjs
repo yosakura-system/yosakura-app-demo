@@ -9288,8 +9288,8 @@ console.log('== 2026-12-09 冷蔵・冷凍庫の温度（構築MTG）＝機器�
   const seed = (role, tab, rows) => run(() => { setLS(role, S, 'ja'); localStorage.setItem('yosakura_demo_reports', JSON.stringify(rows || [])); localStorage.setItem('yosakura_od_tab', tab); });
   ok(/const OD_STD = \{ r: 10, f: -15 \};/.test(code), 'ソース＝基準値は本部の様式のとおり（冷蔵庫10℃以下・冷凍庫−15℃以下）');
   ok(/\{ id:'ondo', group:'genba', icon:'box', tabHide:true,/.test(code), 'ソース＝報告タブには並べない（きょうやることの行から開く）');
-  ok(/id:'ondo', name:\{ja:'冷蔵・冷凍庫の温度'[^\n]*freq:'daily', due:'11:00', target:'all'[^\n]*detect:'ondo', linkApp:'ondo', slot:'asa', autoAdd:true, after:'ck_open'/.test(code), 'ソース＝提出物マスタ：毎日・全店・朝・OPENチェックの次・保存済みのマスタにも足す');
-  ok(/'zaiko', 'ondo', 'kizuki', 'nippou'\];/.test(code), 'ソース＝絞った毎日の一覧（DAILY_KEEP_）にも入っている');
+  ok(/id:'ondo', name:\{ja:'冷蔵・冷凍庫の温度（開店前）'[^\n]*freq:'daily', due:'11:00', target:'all'[^\n]*detect:'ondo', linkApp:'ondo', slot:'asa', autoAdd:true, after:'ck_open'/.test(code), 'ソース＝提出物マスタ：毎日・全店・朝・OPENチェックの次・保存済みのマスタにも足す');
+  ok(/'zaiko', 'ondo', 'ondo_pm', 'kizuki', 'nippou'\];/.test(code), 'ソース＝絞った毎日の一覧（DAILY_KEEP_）にも入っている');
   ok(/case 'ondo': case 'ondomaster':/.test(code), 'ソース＝同期の振り分けに ondo・ondomaster がある');
   // ① 登録が無い店＝案内と登録ボタン
   seed('staff', 'in'); location.hash = '#/app/kyou'; location.hash = '#/app/ondo';
@@ -9322,7 +9322,7 @@ console.log('== 2026-12-09 冷蔵・冷凍庫の温度（構築MTG）＝機器�
   ok(od.length === 1 && od[0].store === S && /^\d{4}-\d{2}-\d{2}$/.test(od[0].item) && n1.v['冷蔵庫1'] === 4 && n1.v['冷凍庫1'] === -12 && n1.tm === '09:40' && n1.by === '山田', '記録＝ondo 1件（冷蔵庫1 4℃・冷凍庫1 −12℃・時刻・担当者）。全角の数字も読む');
   // ④ 冷凍庫 −12℃ は基準（−15℃）より高い＝赤い案内・画面はそのまま
   h = registry.app.innerHTML;
-  ok(/基準より高い機器があります：冷凍庫1/.test(h) && /もう一度計って、入れ直してください/.test(h) && !/30分後/.test(h) && !/基準より高い機器があります：[^<]*冷蔵庫1/.test(h), '基準より高い機器＝赤い案内（冷凍庫1 だけ）・30分後に計り直す');
+  ok(/基準より高い機器があります：冷凍庫1/.test(h) && /・扉がきちんと閉まっているか、物がはさまっていないかを見る/.test(h) && /店舗責任者が判断する/.test(h) && !/もう一度計って、入れ直してください/.test(h) && !/30分後/.test(h) && !/基準より高い機器があります：[^<]*冷蔵庫1/.test(h), '基準より高い機器＝赤い案内（冷凍庫1 だけ）・対処の手順を出す（12/14〜。数字や時間は書かない）');
   // ⑤ 変えずに送る＝増えない／冷凍庫だけ計り直す＝再計測
   doc.getElementById('od_q0').value = '4'; doc.getElementById('od_s0').value = '1';
   doc.getElementById('od_q1').value = '12'; doc.getElementById('od_s1').value = '-1'; doc.getElementById('od_tm').value = '09:40';
@@ -9339,7 +9339,7 @@ console.log('== 2026-12-09 冷蔵・冷凍庫の温度（構築MTG）＝機器�
   // ⑤-2 基準より高いまま同じ値＝時刻を変えて送れば再計測として残る／数字でない・無限大は送らない
   { const before = reps().filter(r => r.kind === 'ondo').length; const S2 = S;
     localStorage.setItem('yosakura_demo_reports', JSON.stringify(reps().concat([{ kind:'ondo', store:S2, item: od[0].item, note: JSON.stringify({ v:{ '冷蔵庫1': 13 }, k:{ '冷蔵庫1':'r' }, tm:'11:00', by:'山田' }), photos:[], t: Date.now() }])));
-    location.hash = '#/app/kyou'; location.hash = '#/app/ondo';
+    location.hash = '#/app/kyou'; location.hash = '#/app/ondo?s=am';   // 12/14〜 開店前が全部入ると既定は閉店後＝開店前を名指しで開く
     doc.getElementById('od_q0').value = '13'; doc.getElementById('od_s0').value = '1'; doc.getElementById('od_q1').value = ''; doc.getElementById('od_tm').value = '11:30';
     doc.getElementById('submitOd').onclick();
     const last = reps().filter(r => r.kind === 'ondo').slice(-1)[0]; const ln = JSON.parse(last.note);
@@ -9350,7 +9350,7 @@ console.log('== 2026-12-09 冷蔵・冷凍庫の温度（構築MTG）＝機器�
     // 元に戻す（冷蔵庫1 を 4℃ に計り直した形）
     doc.getElementById('od_q0').value = '4'; doc.getElementById('od_s0').value = '1'; doc.getElementById('od_q1').value = ''; doc.getElementById('od_tm').value = '11:45';
     doc.getElementById('submitOd').onclick(); }
-  ok(/const got = Object\.create\(null\); let any = false;/.test(code) && /return um\.length \? um\.every\(it => got\[it\.n\]\) : any;/.test(code), 'ソース＝済みの判定は、登録した機器の全部にその日の値があること（1台だけでは済みにしない）');
+  ok(/r\.store === store && odDkOfRep_\(store, r\) === dk\)/.test(code) && /const got = Object\.create\(null\); let any = false;/.test(code) && /return um\.length \? um\.every\(it => got\[it\.n\]\) : any;/.test(code), 'ソース＝済みの判定は、登録した機器の全部にその日の値があること（1台だけでは済みにしない）');
   ok(/if \(!f \|\| f\.store !== store \|\| f\.dk !== today\)/.test(code), 'ソース＝欄を出したあとに店・営業日が変わっていたら送らない（別の日・別の機器に付けない）');
   ok(/const tx = \(s\) => \{ s = String\(s == null \? '' : s\); return \/\^\[=\+\\-@\\t\\r\]\/\.test\(s\) \? "'" \+ s : s; \};/.test(code), 'ソース＝CSV の名前が = や + で始まっても式として動かさない');
   // ⑥ きょうやること＝済み
@@ -9380,6 +9380,156 @@ console.log('== 2026-12-09 冷蔵・冷凍庫の温度（構築MTG）＝機器�
   await new Promise(r => setTimeout(r, 80));
   ok(reps().some(r => r.kind === 'ondo') && reps().some(r => r.kind === 'ondomaster'), 'ondo・ondomaster の行が同期のあとも端末の控えに残る');
   FETCH_ROWS = { ok:false };
+}
+console.log('== 2026-12-14 冷蔵・冷凍庫の温度＝開店前と閉店後の2回（区分 s）・基準より高いときの対処・法令の一言 ==');
+{
+  const S = '日本鰻世桜 浅草橋店';
+  const reps = () => JSON.parse(localStorage.getItem('yosakura_demo_reports') || '[]');
+  const M0 = () => ({ kind:'ondomaster', store:S, item:S, note: JSON.stringify({ items:[{ n:'冷蔵庫1', k:'r' }, { n:'冷凍庫1', k:'f' }] }), photos:[], t: Date.now() - 9000 });
+  const seed = (role, tab, rows) => run(() => { setLS(role, S, 'ja'); localStorage.setItem('yosakura_demo_reports', JSON.stringify(rows || [])); localStorage.setItem('yosakura_od_tab', tab); });
+  /* きょうやることの行が済みかどうか（区分ごと）。行の作りは2通り（写真つきの行＝done の印／これまでの行＝提出済）なので、その行のタグの前後だけを見る */
+  const blkOf = (h, s) => { const i = h.indexOf(`data-tsubq="s=${s}"`); if (i < 0) return null; const tag = h.slice(h.lastIndexOf('<button', i), i); return /class="pb-row/.test(tag) ? h.slice(h.lastIndexOf('<button', i), h.indexOf('</button>', i)) : h.slice(h.lastIndexOf('<div class="rep">', i), i); };
+  const doneOf = (h, s) => { const b = blkOf(h, s); if (b == null) return null; return /^<button/.test(b) ? /class="pb-row done/.test(b) : /class="kind b">提出済</.test(b); };
+  // ソース
+  ok(/\{ id:'ondo_pm', name:\{ja:'冷蔵・冷凍庫の温度（閉店後）'[^\n]*oblig:'store', freq:'daily', due:'23:59', target:'all'[^\n]*detect:'ondo', odS:'pm', linkApp:'ondo', slot:'shime', autoAdd:true, after:'ck_close_photo'/.test(code), 'ソース＝提出物マスタ：閉店後の行（毎日・全店・締め・CLOSEチェックの後ろ・締切は同じ23:59・保存済みのマスタにも足す・店の記録のまま）');
+  ok(/const odSOfNote_ = \(p\) => \(p && p\.s === 'pm'\) \? 'pm' : 'am';/.test(code), 'ソース＝区分の無い過去の記録は開店前として読む');
+  ok(/note: JSON\.stringify\(\{ v, k, tm, by: by \|\| submitterLabel\(\), s: sl \}\)/.test(code), 'ソース＝記録の note に区分 s を足す（kind は ondo のまま＝バックエンドは変えない）');
+  ok(/if \(t\.dataset\.odslot !== undefined\) \{ go\('\/app\/ondo\?s=' \+ \(t\.dataset\.odslot === 'pm' \? 'pm' : 'am'\)\); return; \}/.test(code) && /\[data-odslot\],/.test(code), 'ソース＝開店前／閉店後の切替を押すと、その区分で開き直す（押した所を拾う一覧にも入っている）');
+  ok(!/毎朝、庫内の温度/.test(code) && /ja:'開店前と閉店後に、庫内の温度を入れる。[^\n]*en:'Enter temperatures before opening and after closing;[^\n]*vi:'Nhập nhiệt độ trước khi mở cửa và sau khi đóng cửa;/.test(code), 'ソース＝アプリの説明は「開店前と閉店後」（日・英・越）');
+  ok((code.match(/OD_FIX = \[[\s\S]*?\n  \];/) || [''])[0].split('\n').filter(l => /ja:'[^']+', en:'[^']+', vi:'[^']+'/.test(l)).length === 5 && !/店長/.test((code.match(/OD_FIX = \[[\s\S]*?\n  \];/) || [''])[0]), 'ソース＝対処は5つ・日英越がそろっている・「店長」と書かない');
+  // ① 開店前＝既定・法令の一言・切替
+  seed('staff', 'in', [M0()]); location.hash = '#/app/kyou'; location.hash = '#/app/ondo';
+  let h = registry.app.innerHTML;
+  ok(/class="on" data-odslot="am">開店前</.test(h) && /class="" data-odslot="pm">閉店後</.test(h), '入力＝上に「開店前／閉店後」の切替・開店前がまだなら開店前が既定');
+  ok(/食品衛生法（HACCP）で、すべての飲食店に衛生管理の実施と記録が決められています。本部の指示ではなく法令です。/.test(h) && /開店前の温度を記録する/.test(h), '法令の一言（2文）・ボタンは「開店前の温度を記録する」');
+  doc.getElementById('od_q0').value = '4'; doc.getElementById('od_s0').value = '1';
+  doc.getElementById('od_q1').value = '18'; doc.getElementById('od_s1').value = '-1';
+  doc.getElementById('od_tm').value = '09:30'; doc.getElementById('od_by').value = '山田';
+  doc.getElementById('submitOd').onclick();
+  let od = reps().filter(r => r.kind === 'ondo'); const today = od[0] ? od[0].item : '';
+  ok(od.length === 1 && JSON.parse(od[0].note).s === 'am' && /^\d{4}-\d{2}-\d{2}$/.test(today), '開店前の記録＝note の s は am');
+  // ② きょうやること＝開店前は済み・閉店後は残る
+  location.hash = '#/app/kyou'; h = registry.app.innerHTML;
+  ok(/冷蔵・冷凍庫の温度（開店前）/.test(h) && /冷蔵・冷凍庫の温度（閉店後）/.test(h), 'きょうやることに「（開店前）」「（閉店後）」の2行');
+  ok(doneOf(h, 'am') === true && doneOf(h, 'pm') === false, '開店前を入れても、閉店後の行は済みにならない（区分ごとの判定）');
+  ok(blkOf(h, 'pm') != null && !/本部へ|必須/.test(blkOf(h, 'pm')) && !/本部へ|必須/.test(blkOf(h, 'am')), '開店前・閉店後の行に「本部へ」「必須」の札は付かない（店の記録）');
+  // ③ 開店前が済んでいれば、閉店後が既定
+  location.hash = '#/app/ondo'; h = registry.app.innerHTML;
+  ok(/class="on" data-odslot="pm">閉店後</.test(h) && /data-odslot="am">開店前 ✓</.test(h) && /閉店後の温度を記録する/.test(h) && /id="od_q0" value=""/.test(h), '開店前が全部入っていれば閉店後が既定・開店前に ✓・欄は空（開店前の値を持ち込まない）');
+  doc.getElementById('od_q0').value = '12'; doc.getElementById('od_s0').value = '1';
+  doc.getElementById('od_q1').value = '20'; doc.getElementById('od_s1').value = '-1';
+  doc.getElementById('od_tm').value = '23:10'; doc.getElementById('od_by').value = '佐藤';
+  doc.getElementById('submitOd').onclick();
+  od = reps().filter(r => r.kind === 'ondo'); const n2 = od[1] ? JSON.parse(od[1].note) : { v: {} };
+  ok(od.length === 2 && n2.s === 'pm' && n2.v['冷蔵庫1'] === 12 && n2.v['冷凍庫1'] === -20 && od[1].item === today, '閉店後の記録＝s は pm・開店前と同じ値でなくても「変えていない」にしない');
+  h = registry.app.innerHTML;
+  ok(location.hash.replace(/^#/, '') === '/app/ondo?s=pm' && /class="on" data-odslot="pm"/.test(h) && /基準より高い機器があります：冷蔵庫1</.test(h), '基準より高い＝閉店後の画面のまま案内を出す');
+  ok(['扉がきちんと閉まっているか、物がはさまっていないかを見る', '詰め込みすぎて、冷気の出口をふさいでいないかを見る', '少し時間をおいてもう一度計り、数字を入れ直す', '下がらないときは、食材を別の庫へ移し、店舗責任者に伝える（修理の依頼）', '食材を使えるかどうかは、店舗責任者が判断する'].every(x => h.includes('<br>・' + x)) && !/\d+\s*分後|\d+\s*時間/.test(h.slice(h.indexOf('基準より高い機器があります'), h.indexOf('id="od_q0"'))), '対処の5つ（扉・詰め込み・計り直し・別の庫へ移して店舗責任者へ・使えるかの判断）・数字や時間は書かない');
+  // ④ 閉店後だけ計り直す＝開店前の値は変わらない
+  doc.getElementById('od_q0').value = '6'; doc.getElementById('od_tm').value = '23:40';
+  doc.getElementById('submitOd').onclick();
+  od = reps().filter(r => r.kind === 'ondo');
+  ok(od.length === 3 && JSON.parse(od[2].note).s === 'pm' && !('冷凍庫1' in JSON.parse(od[2].note).v), '閉店後の計り直し＝変えた機器だけ・s は pm');
+  location.hash = '#/app/kyou'; location.hash = '#/app/ondo?s=am'; h = registry.app.innerHTML;
+  ok(/class="on" data-odslot="am"/.test(h) && /id="od_q0" value="4"/.test(h) && !/基準より高い機器があります/.test(h) && !/冷蔵庫<\/small>|再計測<\/small>/.test(h.slice(h.indexOf('for="od_q0"'), h.indexOf('id="od_s0"')).replace(/冷蔵庫<\/small>/, '')), '開店前を開くと開店前の値（4℃）のまま・閉店後の再計測の印は付かない');
+  location.hash = '#/app/kyou'; h = registry.app.innerHTML;
+  ok(doneOf(h, 'am') === true && doneOf(h, 'pm') === true, '両方入れると、2行とも済み');
+  // ⑤ 記録（月ごと）＝1日2行／CSV
+  localStorage.setItem('yosakura_od_tab', 'rec'); location.hash = '#/app/ondo'; h = registry.app.innerHTML;
+  ok(/>区分<\/th>/.test(h) && (h.match(/<td rowspan="2"/g) || []).length >= 28 && />開店前<\/td><td[^>]*>09:30<\/td><td[^>]*>山田<\/td>/.test(h) && />閉店後<\/td><td[^>]*>23:10<\/td><td[^>]*>佐藤<\/td>/.test(h) && /記録のある日 1日／/.test(h), '月の表＝1日に開店前・閉店後の2行（時刻・担当者は区分ごと）・記録のある日は1日と数える');
+  { let csv = ''; const B0 = sandbox.Blob; sandbox.Blob = function (parts) { csv = String(parts[0]); };
+    try { doc.getElementById('odCsv').onclick(); } catch (e) {} sandbox.Blob = B0;
+    const ls = csv.replace(/^﻿/, '').split('\r\n').filter(Boolean); const nd = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0).getDate();
+    ok(ls.length === 4 + nd * 2 && ls[3] === '"日付","区分","計測時間","担当者","冷蔵庫1（冷蔵庫）℃","冷凍庫1（冷凍庫）℃","再計測"', 'CSV＝見出しに「区分」・1日2行（' + (ls.length - 4) + '行）');
+    ok(ls.includes(`"${today}","開店前","09:30","山田","4","-18",""`) && ls.includes(`"${today}","閉店後","23:10","佐藤","6","-20","冷蔵庫1 12℃(23:10)→6℃(23:40)"`), 'CSV＝その日の開店前の行と閉店後の行（閉店後の再計測は前の値も）');
+    ok(!/基準より高いときは再計測"/.test(csv) && /基準より高いとき＝扉と詰め込みを確かめて再計測。下がらなければ食材を別の庫へ移し、店舗責任者へ伝える/.test(ls[1]) && /開店前と閉店後の1日2回/.test(ls[2]), 'CSV＝基準の行は対処に合わせた文・計測は1日2回と書く'); }
+  // ⑥ 区分の無い過去の記録＝開店前として読む／閉店後は1台だけでは済みにしない
+  seed('staff', 'in', [M0(),
+    { kind:'ondo', store:S, item: today, note: JSON.stringify({ v:{ '冷蔵庫1': 5, '冷凍庫1': -18 }, k:{ '冷蔵庫1':'r', '冷凍庫1':'f' }, tm:'09:00', by:'旧' }), photos:[], t: Date.now() - 3000 },
+    { kind:'ondo', store:S, item: today, note: JSON.stringify({ v:{ '冷蔵庫1': 5 }, k:{ '冷蔵庫1':'r' }, tm:'23:00', by:'新', s:'pm' }), photos:[], t: Date.now() - 1000 } ]);
+  location.hash = '#/app/kyou'; h = registry.app.innerHTML;
+  ok(doneOf(h, 'am') === true && doneOf(h, 'pm') === false, '区分の無い記録は開店前の済みに数える／閉店後は登録した機器の全部に値が無いと済みにしない');
+  location.hash = '#/app/ondo?s=am'; h = registry.app.innerHTML;
+  ok(/id="od_q0" value="5"/.test(h) && /id="od_q1" value="18"/.test(h), '区分の無い記録の値は、開店前の欄に出る');
+  // ⑦ 閉店後だけある日＝開店前は済みにならない・既定は開店前
+  seed('staff', 'in', [M0(), { kind:'ondo', store:S, item: today, note: JSON.stringify({ v:{ '冷蔵庫1': 5, '冷凍庫1': -18 }, tm:'23:00', by:'新', s:'pm' }), photos:[], t: Date.now() - 1000 } ]);
+  location.hash = '#/app/kyou'; h = registry.app.innerHTML;
+  ok(doneOf(h, 'am') === false && doneOf(h, 'pm') === true, '閉店後だけ入れた日＝開店前の行は残る');
+  location.hash = '#/app/ondo'; h = registry.app.innerHTML;
+  ok(/class="on" data-odslot="am"/.test(h) && /data-odslot="pm">閉店後 ✓</.test(h) && /id="od_q0" value=""/.test(h), '区分を名指ししないで開くと開店前（まだ入っていない方）');
+  // ⑧ 本部が提出物マスタを保存済みの店にも、閉店後の行が足される
+  run(() => { setLS('staff', S, 'ja'); localStorage.setItem('yosakura_demo_reports', JSON.stringify([M0()]));
+    localStorage.setItem('yosakura_sub_master_v2', JSON.stringify([
+      { id:'openphoto', name:{ja:'オープン写真',en:'o',vi:'o'}, oblig:'required', freq:'daily', due:'11:00', target:'all', hqReview:'none', detect:'subrec', linkApp:'openphoto' },
+      { id:'ck_open', name:{ja:'オープンチェックリスト',en:'o',vi:'o'}, oblig:'store', freq:'daily', due:'11:00', target:'all', hqReview:'none', detect:'ckdone', ckMode:'open', linkApp:'checklist' },
+      { id:'ondo', name:{ja:'冷蔵・冷凍庫の温度',en:'t',vi:'t'}, oblig:'store', freq:'daily', due:'11:00', target:'all', hqReview:'none', detect:'ondo', linkApp:'ondo', slot:'asa' },
+      { id:'ck_close', name:{ja:'クローズチェックリスト',en:'c',vi:'c'}, oblig:'store', freq:'daily', due:'23:59', target:'all', hqReview:'none', detect:'ckdone', ckMode:'close', linkApp:'checklist' } ])); });
+  location.hash = '#/app/kyou'; h = registry.app.innerHTML;
+  ok(/data-tsubq="s=am"/.test(h) && /data-tsubq="s=pm"/.test(h) && h.indexOf('data-tsubq="s=pm"') > h.indexOf('data-tsubq="s=am"'), '保存済みのマスタ（閉店後の行が無い・開店前の行に区分の印が無い）でも、開店前と閉店後の2行が出る');
+}
+console.log('== 2026-12-14 温度の2回化・Codex の3点＝2部制の店の行の振り分け／済みの判定は記録の営業日（item）＋区分／始める前の日の閉店後は「—」 ==');
+{
+  const reps = () => JSON.parse(localStorage.getItem('yosakura_demo_reports') || '[]');
+  const mst = (S, t) => ({ kind:'ondomaster', store:S, item:S, note: JSON.stringify({ items:[{ n:'冷蔵庫1', k:'r' }, { n:'冷凍庫1', k:'f' }] }), photos:[], t });
+  const START = (code.match(/const OD_PM_START_DK = '(\d{4}-\d{2}-\d{2})';/) || [])[1] || '';
+  ok(!!START, 'ソース＝閉店後を始める日は定数1か所（OD_PM_START_DK）：' + START);
+  // ① 2部制の店（心斎橋）＝開店前は昼の部だけ・閉店後は夜の部だけ。午前の開店前の記録・境より前の閉店後の記録でも済み
+  { const S = '寿司世桜 心斎橋店';
+    const dk = new Date(Date.now() - 5 * 3600e3).toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' }); const cut = Date.parse(dk + 'T17:00:00+09:00');
+    const cutAt = (x) => ({ am: x.slice(x.indexOf('id="pbslot-am"'), x.indexOf('id="pbslot-pm"')), pm: x.slice(x.indexOf('id="pbslot-pm"'), x.indexOf('<div class="pb-sec"', x.indexOf('id="pbslot-pm"'))) });
+    const rowDone = (x, name) => { const i = x.indexOf(name); if (i < 0) return null; const a = Math.max(x.lastIndexOf('<button', i), x.lastIndexOf('<div class="pb-row', i)); return /^<(button|div) class="pb-row done/.test(x.slice(a, i)); };
+    const seed = (rows) => run(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_demo_reports', JSON.stringify(rows)); });
+    const AM = { kind:'ondo', store:S, item: dk, note: JSON.stringify({ v:{ '冷蔵庫1': 5, '冷凍庫1': -18 }, tm:'10:00', by:'朝' }), photos:[], t: cut - 7 * 3600e3 };
+    const PM = { kind:'ondo', store:S, item: dk, note: JSON.stringify({ v:{ '冷蔵庫1': 5, '冷凍庫1': -18 }, tm:'16:00', by:'夜', s:'pm' }), photos:[], t: cut - 3600e3 };
+    seed([mst(S, cut - 9 * 3600e3), AM]); location.hash = '#/home'; let p = cutAt(registry.app.innerHTML);
+    ok(/冷蔵・冷凍庫の温度（開店前）/.test(p.am) && !/冷蔵・冷凍庫の温度（閉店後）/.test(p.am) && /冷蔵・冷凍庫の温度（閉店後）/.test(p.pm) && !/冷蔵・冷凍庫の温度（開店前）/.test(p.pm), '2部制の店＝開店前の行は昼の部だけ・閉店後の行は夜の部だけ');
+    ok(rowDone(p.am, '冷蔵・冷凍庫の温度（開店前）') === true && rowDone(p.pm, '冷蔵・冷凍庫の温度（閉店後）') === false, '午前に入れた開店前＝昼の部で済み（夜の部に未済の行を出さない）・閉店後は残る');
+    seed([mst(S, cut - 9 * 3600e3), AM, PM]); location.hash = '#/home'; p = cutAt(registry.app.innerHTML);
+    ok(rowDone(p.pm, '冷蔵・冷凍庫の温度（閉店後）') === true && rowDone(p.am, '冷蔵・冷凍庫の温度（開店前）') === true, '閉店後の済み＝営業日（item）＋区分で数える（境の17:00より前の時刻の記録でも、温度の画面と同じく済み）');
+    ok(/data-tsub="ondo" data-tsubq="s=am"/.test(p.am) && (/data-tsub="ondo" data-tsubq="s=pm"/.test(p.pm) || /から出せます/.test(p.pm)), '行は区分を渡して開く'); }
+  // ② 保存時刻を月初の 00:30・04:59・05:00 に固定＝保存する営業日・済みの判定・CSV の所属月が同じ
+  { const S = '日本鰻世桜 浅草橋店'; const RD = sandbox.Date;
+    const at = (iso, fn) => { const T = new RD(iso).getTime(); class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(T); } static now() { return T; } } sandbox.Date = FD; try { fn(T); } finally { sandbox.Date = RD; } };
+    const blk = (h, s) => { const i = h.indexOf(`data-tsubq="s=${s}"`); if (i < 0) return ''; const tag = h.slice(h.lastIndexOf('<button', i), i); return /class="pb-row/.test(tag) ? tag : h.slice(h.lastIndexOf('<div class="rep">', i), i); };
+    const done = (h, s) => { const b = blk(h, s); return /^<button/.test(b) ? /class="pb-row done/.test(b) : /class="kind b">提出済</.test(b); };
+    [['2027-01-01T00:30:00+09:00', '2026-12-31', '2026年12月'], ['2027-01-01T04:59:00+09:00', '2026-12-31', '2026年12月'], ['2027-01-01T05:00:00+09:00', '2027-01-01', '2027年1月']].forEach(([iso, wantDk, wantYm]) => at(iso, (T) => {
+      const lb = iso.slice(11, 16);
+      run(() => { setLS('staff', S, 'ja'); localStorage.setItem('yosakura_demo_reports', JSON.stringify([mst(S, T - 9000)])); localStorage.setItem('yosakura_od_tab', 'in'); });
+      location.hash = '#/app/kyou'; location.hash = '#/app/ondo?s=pm';
+      doc.getElementById('od_q0').value = '5'; doc.getElementById('od_s0').value = '1'; doc.getElementById('od_q1').value = '18'; doc.getElementById('od_s1').value = '-1'; doc.getElementById('od_tm').value = lb;
+      doc.getElementById('submitOd').onclick();
+      const r = reps().filter(x => x.kind === 'ondo')[0];
+      ok(r && r.item === wantDk && JSON.parse(r.note).s === 'pm' && r.t === T, `${lb} に保存＝営業日は ${wantDk}（朝5時までは前の日）`);
+      location.hash = '#/app/kyou'; const h = registry.app.innerHTML;
+      ok(done(h, 'pm') === true && done(h, 'am') === false, `${lb}＝きょうやることの閉店後が済み（開店前は別）`);
+      localStorage.setItem('yosakura_od_tab', 'rec'); location.hash = '#/app/ondo';
+      let csv = ''; const B0 = sandbox.Blob; sandbox.Blob = function (parts) { csv = String(parts[0]); };
+      try { doc.getElementById('odCsv').onclick(); } catch (e) {} sandbox.Blob = B0;
+      const ls = csv.replace(/^﻿/, '').split('\r\n');
+      ok(ls[0].includes(`"${wantYm}"`) && ls.some(l => l.startsWith(`"${wantDk}","閉店後","${lb}"`) && l.includes('"5","-18"')) && ls.includes(`"${wantDk}","開店前","","","","",""`), `${lb}＝CSV は ${wantYm} の表・${wantDk} の閉店後の行に入る`);
+    }));
+    // 送った時刻と item がずれている行（あとから届いた行など）＝item の営業日で数える
+    at('2027-01-10T12:00:00+09:00', (T) => {
+      run(() => { setLS('staff', S, 'ja'); localStorage.setItem('yosakura_demo_reports', JSON.stringify([mst(S, T - 9e6), { kind:'ondo', store:S, item:'2027-01-10', note: JSON.stringify({ v:{ '冷蔵庫1': 5, '冷凍庫1': -18 }, tm:'09:00', by:'x' }), photos:[], t: T - 3 * 86400e3 }])); });
+      location.hash = '#/app/kyou'; ok(done(registry.app.innerHTML, 'am') === true, '済みの判定は記録の item（営業日）で数える＝月の表・CSV と同じ参照');
+      run(() => { setLS('staff', S, 'ja'); localStorage.setItem('yosakura_demo_reports', JSON.stringify([mst(S, T - 9e6), { kind:'ondo', store:S, item:'2027-01-07', note: JSON.stringify({ v:{ '冷蔵庫1': 5, '冷凍庫1': -18 }, tm:'09:00', by:'x' }), photos:[], t: T - 1000 }])); });
+      location.hash = '#/app/kyou'; ok(done(registry.app.innerHTML, 'am') === false, '別の営業日の item の記録は、きょうの済みに数えない');
+    }); }
+  // ③ 提出履歴＝始める前の日の閉店後は「—」・始めた日からは ✓／✗
+  { const S = '和牛世桜 広島店'; const RD = sandbox.Date; const nm = '冷蔵・冷凍庫の温度（閉店後）';
+    const T = new RD(START + 'T12:00:00+09:00').getTime() + 2 * 86400e3;   // 始める日の2日後の昼
+    class FD extends RD { constructor(...a) { if (a.length) super(...a); else super(T); } static now() { return T; } } sandbox.Date = FD;
+    try {
+      const dOf = (n) => new RD(T - n * 86400e3 + 9 * 3600e3).toISOString().slice(0, 10);
+      run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_demo_reports', JSON.stringify([mst(S, T - 20 * 86400e3),
+        { kind:'ondo', store:S, item: dOf(1), note: JSON.stringify({ v:{ '冷蔵庫1': 5, '冷凍庫1': -18 }, tm:'23:00', by:'x', s:'pm' }), photos:[], t: T - 86400e3 + 11 * 3600e3 } ])); });
+      location.hash = '#/app/history?s=' + encodeURIComponent(S); const h = registry.app.innerHTML;
+      const dayBlk = (dk) => { const i = h.indexOf(`<div class="l1">${dk}`); return i < 0 ? '' : h.slice(i, h.indexOf('<div class="rep">', i + 10) < 0 ? h.length : h.indexOf('<div class="rep">', i + 10)); };
+      const mark = (dk) => { const b = dayBlk(dk); const i = b.indexOf(nm); if (i < 0) return ''; const tail = b.slice(i + nm.length, b.indexOf('</span>', i)); return /✓/.test(tail) ? '✓' : /✗/.test(tail) ? '✗' : /—$/.test(tail) ? '—' : '?' + tail; };
+      ok(dOf(2) === START && mark(dOf(0)) === '✗' && mark(dOf(1)) === '✓' && mark(dOf(2)) === '✗', '提出履歴＝始めた日からは閉店後に ✓／✗（' + [0, 1, 2].map(n => mark(dOf(n))).join('') + '）');
+      ok([3, 4, 5, 6].every(n => mark(dOf(n)) === '—'), '提出履歴＝始める前の日の閉店後は「—」（✗ を並べない）：' + [3, 4, 5, 6].map(n => mark(dOf(n))).join(''));
+      ok([3, 4, 5, 6].every(n => /冷蔵・冷凍庫の温度（開店前）[^<]*✗/.test(dayBlk(dOf(n)))), '開店前は、始める前の日も今までどおり ✓／✗');
+    } finally { sandbox.Date = RD; } }
 }
 console.log('== 2026-12-09 マニュアルの「動画」タブ（社長 OK の動画だけ・項目ごとのフォルダ） ==');
 {
