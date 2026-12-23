@@ -9921,5 +9921,26 @@ console.log('== 2026-12-23 本部「全店を並べて見る」（店の数字�
   location.hash = '#/app/numall';
   ok(!/pb-alltbl/.test(registry.app.innerHTML), '店舗責任者が直接開いても表は出ない');
 }
+console.log('== 2026-12-23 全店を並べて見る＝着地見込み（今月だけ・店の数字と同じ式） ==');
+{
+  const now = new Date(); const Y = now.getFullYear(), M = now.getMonth() + 1; const YM = Y + '-' + String(M).padStart(2, '0');
+  const N = new Date(Y, M, 0).getDate(); const A = '牛カツ世桜 長堀橋店';
+  const pd = new Date(Y, M - 2, 1); const PYM = pd.getFullYear() + '-' + String(pd.getMonth() + 1).padStart(2, '0');
+  const rowOf = (hh, st) => { const i = hh.indexOf(`data-numgo="${st}"`); return i < 0 ? '' : hh.slice(i, hh.indexOf('</tr>', i)); };
+  if (now.getDate() >= 4) {
+    const rows = [1, 2].map(d => ({ store: A, date: `${YM}-0${d}`, net: 100000, sales: 110000, guests: 50, t: 5000 + d }));
+    rows.push({ store: A, date: `${PYM}-01`, net: 1000000, sales: 1100000, guests: 100, t: 4000 });
+    run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_demo_soukatsu', JSON.stringify(rows)); localStorage.setItem('yosakura_demo_monthly', '[]'); });
+    location.hash = '#/app/numall';
+    let h = registry.app.innerHTML;
+    const fc = 200000 + 100000 * (N - 2);
+    ok(/着地見込み/.test(h) && rowOf(h, A).includes('¥' + fc.toLocaleString('en-US')), '着地見込み＝きのうまでの累計＋直近の平均×残りの日数（' + fc + '）');
+    ok(/先月比/.test(rowOf(h, A)), '着地見込みの下に先月比が出る');
+    ok(/の着地見込み（全店）/.test(h), '全店の着地見込みの合計が上に出る');
+    location.hash = '#/app/numall?ym=' + PYM;
+    h = registry.app.innerHTML;
+    ok(!/着地見込み｜|着地見込み<br>/.test(h) && !/の着地見込み（全店）/.test(h), '前月の表には着地見込みの列を出さない');
+  } else { ok(true, '月初3日までは着地見込みの検査を飛ばす（きのうまでの日が足りない）'); }
+}
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);

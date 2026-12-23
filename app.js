@@ -2669,14 +2669,17 @@
       const sales = sold.reduce((a, r) => a + val(r), 0); const gDays = sold.filter(r => Number(r.guests) > 0); const guests = gDays.reduce((a, r) => a + Number(r.guests), 0); const gSales = gDays.reduce((a, r) => a + val(r), 0);   // 客単価＝客数のある日どうしで割る（Codex）
       let loss = 0, labor = 0, lossIn = false; const lp = []; rs.forEach(r => { if (hasVal(r.loss)) lossIn = true; loss += Number(r.loss) || 0; labor += Number(r.laborcost) || 0; if (Number(r.labor) > 0) lp.push(Number(r.labor)); });
       const regi = REGI_STORES.includes(st) ? rs.filter(r => (r.src === 'usen' || r.pos) && hasVal(r.err)) : null;
-      return { days: sold.length, sales, guests, gSales, perDay: sold.length ? sales / sold.length : null, per: guests ? Math.round(gSales / guests) : null,
+      /* ★2026-12-23 神田さん「12月度の売上着地予測もだしてほしい」＝店の数字の着地見込みと同じ式（きのうまでの累計＋直近7営業日の平均×残りの日数）。今月だけ */
+      let fc = null; if (m === ymNow && sold.length) { const dl = daysOfYm(m); const ds = sold.slice().sort((a, b) => a.date < b.date ? -1 : 1); const lastIdx = dl.indexOf(ds[ds.length - 1].date); const l7 = ds.slice(-7); const pace = l7.reduce((a, r) => a + val(r), 0) / l7.length; if (lastIdx >= 0) fc = Math.round(sales + pace * Math.max(0, dl.length - 1 - lastIdx)); }
+      return { days: sold.length, sales, fc, guests, gSales, perDay: sold.length ? sales / sold.length : null, per: guests ? Math.round(gSales / guests) : null,
         loss: sales > 0 && lossIn ? loss / sales * 100 : null, labor: sales > 0 && labor > 0 ? labor / sales * 100 : (lp.length ? lp.reduce((a, b) => a + b, 0) / lp.length : null),
         err: regi && regi.length ? regi.reduce((a, r) => a + (Number(r.err) || 0), 0) : null, errDays: regi ? regi.filter(r => Number(r.err)).length : 0 }; };
     const rows = STORES.map(st => { const c = monthOf(st, ym), p = monthOf(st, prevYmN_(ym, 1));
       let cost = null; try { const pm = plMonthsOf(st).find(r => r.ym === cm); if (pm) { const pc = plCalc(pm); if (pc.complete) cost = pc.costRate; } } catch (e) {}
-      return { st, sales: c.days ? c.sales : null, days: c.days, diff: (c.perDay && p.perDay) ? (c.perDay - p.perDay) / p.perDay * 100 : null, guests: c.days && c.guests ? c.guests : null, gSales: c.gSales, per: c.per, cost, labor: c.labor, loss: c.loss, err: c.err, errDays: c.errDays }; });
+      return { st, sales: c.days ? c.sales : null, fc: c.fc, prevSales: p.days ? p.sales : null, days: c.days, diff: (c.perDay && p.perDay) ? (c.perDay - p.perDay) / p.perDay * 100 : null, guests: c.days && c.guests ? c.guests : null, gSales: c.gSales, per: c.per, cost, labor: c.labor, loss: c.loss, err: c.err, errDays: c.errDays }; });
     const COLS = [
       ['sales', { ja:'売上（税抜）', en:'Sales', vi:'Doanh thu' }],
+      ...(isNow ? [['fc', { ja:`着地見込み｜${mlab(ym)}末`, en:'Forecast｜month end', vi:'Dự kiến｜cuối tháng' }]] : []),
       ['diff', { ja:'前月比｜1日平均', en:'vs prev｜per day', vi:'So tháng trước｜TB ngày' }],
       ['guests', { ja:'客数', en:'Guests', vi:'Khách' }],
       ['per', { ja:'客単価', en:'Per guest', vi:'Đơn giá' }],
@@ -2694,6 +2697,7 @@
     const mx = Math.max(1, ...rows.map(r => r.sales || 0));
     const cell = {
       sales: (r) => r.sales == null ? '—' : `${yv(r.sales)}<span class="pb-allbar"><i style="width:${Math.round(r.sales / mx * 100)}%"></i></span>`,
+      fc: (r) => r.fc == null ? '—' : `${yv(r.fc)}${r.prevSales ? `<small style="display:block;color:${r.fc >= r.prevSales ? '#2a7' : '#B5533C'}">${L({ ja:'先月比', en:'vs last', vi:'so tháng trước' })} ${r.fc >= r.prevSales ? '+' : '−'}${Math.abs((r.fc - r.prevSales) / r.prevSales * 100).toFixed(1)}%</small>` : ''}`,
       diff: (r) => r.diff == null ? '—' : `<span style="color:${r.diff >= 0 ? '#2a7' : '#B5533C'}">${r.diff >= 0 ? '+' : '−'}${Math.abs(r.diff).toFixed(1)}%</span>`,
       guests: (r) => n(r.guests), per: (r) => yv(r.per), cost: (r) => pc1(r.cost), labor: (r) => pc1(r.labor), loss: (r) => pc1(r.loss),
       err: (r) => r.err == null ? '—' : (r.err ? `<span style="color:#B5533C">${r.err < 0 ? '−' : '+'}${yen(Math.abs(r.err))}</span><small> ${r.errDays}${L({ ja:'日', en:'d', vi:'ng' })}</small>` : '¥0'),
@@ -2702,12 +2706,12 @@
     const seg = `<div class="pb-numseg">${[[ymNow, L({ ja:'今月', en:'This month', vi:'Tháng này' })], [ymPrev, L({ ja:'前月', en:'Last month', vi:'Tháng trước' })]].map(([m, lb]) => `<button type="button" class="${m === ym ? 'on' : ''}" data-open="numall${qs({ ym: m === ymNow ? '' : m })}">${lb}（${mlab(m)}）</button>`).join('')}</div>`;
     const th = COLS.map(([k, t]) => `<th><button type="button" class="pb-allth${k === sKey ? ' on' : ''}" data-open="numall${qs({ s: k === 'sales' ? '' : k })}">${esc(L(t)).replace('｜', '<br>')}${k === sKey ? ' ▼' : ''}</button></th>`).join('');
     const body = rows.map(r => `<tr class="pb-allrow" data-numgo="${esc(r.st)}"><td><b>${esc(storeShort(r.st))}</b>${r.days ? `<small> ${r.days}${L({ ja:'日', en:'d', vi:'ng' })}</small>` : ''}</td>${COLS.map(([k]) => `<td${k === sKey ? ' class="on"' : ''}>${cell[k](r)}</td>`).join('')}</tr>`).join('');
-    const tot = rows.reduce((a, r) => { a.sales += r.sales || 0; a.guests += r.guests || 0; a.gSales += r.guests ? (r.gSales || 0) : 0; return a; }, { sales: 0, guests: 0, gSales: 0 });
-    const kpi = `<div class="pb-card"><div class="pb-kpi"><div><div class="l">${L({ ja:`全店の売上（${mlab(ym)}${isNow ? '・きのうまで' : ''}）`, en:'All stores sales', vi:'Doanh thu tất cả' })}</div><div class="v">${tot.sales ? yenShort(tot.sales) : '—'}</div><div class="d">${rows.filter(r => r.days).length}${L({ ja:'店に数字があります', en:' stores with data', vi:' CH có số liệu' })}</div></div><div><div class="l">${L({ ja:'客数 ・ 客単価', en:'Guests / per guest', vi:'Khách / đơn giá' })}</div><div class="v">${tot.guests ? n(tot.guests) : '—'}</div><div class="d">${tot.guests ? yv(Math.round(tot.gSales / tot.guests)) : '—'}</div></div></div></div>`;
+    const tot = rows.reduce((a, r) => { a.sales += r.sales || 0; a.guests += r.guests || 0; a.gSales += r.guests ? (r.gSales || 0) : 0; a.fc += r.fc || 0; a.prev += r.prevSales || 0; return a; }, { sales: 0, guests: 0, gSales: 0, fc: 0, prev: 0 });
+    const kpi = `<div class="pb-card"><div class="pb-kpi"><div><div class="l">${L({ ja:`全店の売上（${mlab(ym)}${isNow ? '・きのうまで' : ''}）`, en:'All stores sales', vi:'Doanh thu tất cả' })}</div><div class="v">${tot.sales ? yenShort(tot.sales) : '—'}</div><div class="d">${rows.filter(r => r.days).length}${L({ ja:'店に数字があります', en:' stores with data', vi:' CH có số liệu' })}</div></div>${isNow && tot.fc ? `<div><div class="l">${L({ ja:`${mlab(ym)}の着地見込み（全店）`, en:'Month-end forecast', vi:'Dự kiến cuối tháng' })}</div><div class="v">${yenShort(tot.fc)}</div><div class="d">${tot.prev ? `${L({ ja:'先月', en:'Last month', vi:'Tháng trước' })} ${yenShort(tot.prev)}` : ''}</div></div>` : ''}<div><div class="l">${L({ ja:'客数 ・ 客単価', en:'Guests / per guest', vi:'Khách / đơn giá' })}</div><div class="v">${tot.guests ? n(tot.guests) : '—'}</div><div class="d">${tot.guests ? yv(Math.round(tot.gSales / tot.guests)) : '—'}</div></div></div></div>`;
     return `<main class="screen pb-num"><p class="pb-lead">${L({ ja:'見出しを押すと大きい順に並びます。店の行を押すと、その店のくわしい数字が開きます', en:'Tap a heading to sort. Tap a store for details.', vi:'Chạm tiêu đề để sắp xếp. Chạm cửa hàng để xem chi tiết.' })}</p>
       ${seg}${kpi}
       <div class="pb-card pb-tblwrap"><table class="pb-tbl pb-alltbl"><thead><tr><th>${L({ ja:'店', en:'Store', vi:'CH' })}</th>${th}</tr></thead><tbody>${body}</tbody></table></div>
-      <div class="pb-hqnote">${L({ ja:'売上は日ごとに純売上（税抜）、無い日だけ税込。「—」＝その数字がまだ無い店。原価率は、月初と月末の在庫がそろった月だけ出ます。人件費率・ロス率は日報の数字から。ロス率は、日報にロスの金額が入った店だけ。客単価は、客数のある日で割っています。レジの過不足は、レジの取込がある店だけ', en:'Sales are net of tax where available. “—” means no data. Cost % needs both opening and closing stock.', vi:'Doanh thu chưa thuế nếu có. “—” = chưa có số liệu.' })}</div>
+      <div class="pb-hqnote">${L({ ja:'売上は日ごとに純売上（税抜）、無い日だけ税込。「—」＝その数字がまだ無い店。原価率は、月初と月末の在庫がそろった月だけ出ます。人件費率・ロス率は日報の数字から。ロス率は、日報にロスの金額が入った店だけ。客単価は、客数のある日で割っています。レジの過不足は、レジの取込がある店だけ。着地見込みは、きのうまでの売上に「直近7営業日の平均 × 残りの日数」を足した目安です（定休日や年末年始の休みは見ていません）', en:'Sales are net of tax where available. “—” means no data. Cost % needs both opening and closing stock.', vi:'Doanh thu chưa thuế nếu có. “—” = chưa có số liệu.' })}</div>
       <div class="footer-note">${L({ ja:'世桜アプリ', en:'YOSAKURA app', vi:'Ứng dụng YOSAKURA' })}${buildNote()}</div></main>`;
   }
   function numStores_() {
