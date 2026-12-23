@@ -11811,7 +11811,7 @@
     const tx = o.st === 'ng' ? out + L({ ja:'この端末では LINE へ送る画面を開けませんでした。', en:' This device could not open the share screen.', vi:' Thiết bị này không mở được màn hình chia sẻ.' })
       : o.st === 'cancel' ? out + L({ ja:'LINE にはまだ送っていません。', en:' Not sent to LINE yet.', vi:' Chưa gửi LINE.' })
       : photo ? out + L({ ja:'LINE を選び、お店のグループへ送ってください。', en:' Choose LINE, then your store chat.', vi:' Chọn LINE rồi chọn nhóm của cửa hàng.' })
-      : o.where === 'day' ? out + L({ ja:'「きょうのまとめ」を、お店の LINE へ送れます。', en:' You can send today’s summary to your store chat.', vi:' Có thể gửi tổng kết hôm nay vào nhóm LINE.' })
+      : o.where === 'day' ? out + L({ ja:'日報の内容と「きょうのまとめ」を、お店の LINE へ送れます。', en:' You can send today’s summary to your store chat.', vi:' Có thể gửi tổng kết hôm nay vào nhóm LINE.' })
       : out + L({ ja:'お店の LINE にも送れます。', en:' You can also send it to your store chat.', vi:' Có thể gửi vào nhóm LINE của cửa hàng.' });
     const pv = o.text ? `<div class="hint" style="display:block;white-space:pre-wrap;background:#fff;border:1px solid #ddd;border-radius:8px;padding:8px 10px;margin-bottom:8px;text-align:left">${esc(o.text)}</div>` : '';
     return `<div class="svready" id="opLine"><div class="svready-t">${esc(tx)}</div>${pv}<button type="button" class="btn-primary" data-opline="share" style="width:100%;margin-bottom:8px">${esc(L({ ja:'LINEへ送る', en:'Send to LINE', vi:'Gửi LINE' }))}</button><button type="button" class="mini" data-opline="${photo ? 'home' : 'close'}" style="width:100%">${esc(photo ? L({ ja:'きょうやることへ', en:'Back to Today', vi:'Về Hôm nay' }) : L({ ja:'閉じる', en:'Close', vi:'Đóng' }))}</button></div>`; };
