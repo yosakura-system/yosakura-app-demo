@@ -7875,6 +7875,11 @@ console.log('== 2026-10-22 神田さん「食物アレルギーをカードボ�
   seed('hq', '牛カツ世桜 富士山店'); location.hash = '#/home'; location.hash = '#/home?tab=miru'; h = registry.app.innerHTML;   // 本部のホームは本部画面（カード無し）＝見る・注文するのタイルで見る（12/10）
   ok(new RegExp('class="pb-tile" data-openurl="' + PDF + 'allergy_gyukatsu\\.pdf">').test(h), '本部が店を選んで見るとき＝見る・注文するの食物アレルギーはその店の業態の表が1回で開く');
   ok(['allergy_gyukatsu.pdf', 'allergy_unagi.pdf', 'allergy_wagyu.pdf'].every(f => fs.existsSync(new URL('../manual/' + f, import.meta.url)) && fs.statSync(new URL('../manual/' + f, import.meta.url)).size > 100000), 'アレルギー表のPDF3本が manual/ に実在する（各100KB超）');
+  /* ★2026-12-23 ベトナム語の表示のときは、ベトナム語版の表を開く（海外2店の業態＝牛カツ・日本鰻だけ。和牛はもとの表） */
+  ok(/const allergyPdf_ = \(a\) => \(LANG === 'vi' && a\.vi\) \? a\.vi : a\.pdf;/.test(code), 'ソース＝ベトナム語の表示のときだけ、ベトナム語版の表を開く（無い業態はもとの表）');
+  ok(/gyukatsu: \{[^}]*vi:'allergy_gyukatsu_vi\.pdf'[^}]*\}/.test(code) && /unagi:\s*\{[^}]*vi:'allergy_unagi_vi\.pdf'[^}]*\}/.test(code) && !/wagyu:\s*\{[^}]*vi:/.test(code), 'ソース＝ベトナム語版があるのは牛カツと日本鰻（和牛には付けていない）');
+  ok(!/KANTAN_PDF_BASE \+ a\.pdf/.test(code), 'ソース＝アレルギー表を開く所は、どれも allergyPdf_ を通している（日本語の表を直接開く所が残っていない）');
+  { const fs2 = await import('node:fs'); const dir = APP.replace(/app\.js$/, 'manual/'); ok(['allergy_gyukatsu_vi.pdf', 'allergy_unagi_vi.pdf'].every(f => fs2.existsSync(dir + f)), '同梱＝ベトナム語版の表（PDF）が2つとも manual にある'); }
   ok(/ALLERGY_TABLES = \{[\s\S]*?gyukatsu: \{ pdf:'allergy_gyukatsu\.pdf', id:'1fkax360lOtD15t1DibYCzpNBJ_cfZBOTMu_az5-lq5c', d:'2026-10-05'[^}]*\}/.test(code), 'ソース＝牛カツは 10/5 の新しいスライド（9行）の方を元にしている');
   ok(/html\[data-theme="pb"\] \.pb-chips--home \{ grid-template-columns: 1fr 1fr; \}/.test(fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8')), 'CSS＝ホームのカード4枚は2列（3列だと「食物アレルギー」がはみ出す）');
 }

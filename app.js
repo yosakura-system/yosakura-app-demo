@@ -4955,8 +4955,8 @@
   const odSlotName_ = (s) => L((OD_SLOTS.find(x => x[0] === s) || OD_SLOTS[0])[1]);
   const odSOfNote_ = (p) => (p && p.s === 'pm') ? 'pm' : 'am';   // 区分の無い過去の記録＝開店前
   /* ★閉店後の記録を始める日（営業日）。これより前の日は、提出履歴で閉店後を「—」（対象外）にする＝始める前の日に ✗ を並べない。
-     ★配信日が未定のため仮の日付。配信する日に合わせて、ここ1か所を直す（2026-12-14 Codex） */
-  const OD_PM_START_DK = '2026-12-15';
+     ★2026-12-23 配信（構築MTG「1日2回・霜取りの時間は考慮」→ 神田さん「本日すぐ」）＝配信日にそろえた */
+  const OD_PM_START_DK = '2026-12-23';
   const odPmNotYet_ = (m, dk) => !!m && m.detect === 'ondo' && odSOfMaster_(m) === 'pm' && String(dk) < OD_PM_START_DK;
   const odDkOfRep_ = (store, r) => dateKeyOfItem(r.item) || dateKeyFor(store, r.t);   // 記録の営業日＝保存のときに入れた item（月の表・CSV・済みの判定で同じものを見る）。item が無い行だけ時刻から
   const odSOfMaster_ = (m) => (m && (m.odS === 'pm' || m.id === 'ondo_pm')) ? 'pm' : 'am';   // 提出物マスタの行がどちらの区分か（本部が保存した一覧に odS が無くても id で分かる）
@@ -5011,7 +5011,7 @@
     return String.fromCharCode(0xFEFF) + lines.join('\r\n') + '\r\n';
   }
   APP_VIEWS.ondo = () => {
-    if (isPb() && getRole() !== 'hq') _pbHead = { t: L({ ja:'冷蔵・冷凍庫の温度', en:'Fridge & freezer temperature', vi:'Nhiệt độ tủ lạnh & tủ đông' }), d: L({ ja:'開店前と閉店後の2回、扉を開ける前に計ります。', en:'Twice a day, before opening and after closing. Read each temperature before opening the door.', vi:'Mỗi ngày 2 lần, trước khi mở cửa và sau khi đóng cửa. Đo trước khi mở cửa tủ.' }) };
+    if (isPb() && getRole() !== 'hq') _pbHead = { t: L({ ja:'冷蔵・冷凍庫の温度', en:'Fridge & freezer temperature', vi:'Nhiệt độ tủ lạnh & tủ đông' }), d: L({ ja:'開店前と閉店後の2回、扉を開ける前に計ります。霜取りの最中と直後は高く出るので、終わってから計ります。', en:'Twice a day, before opening and after closing. Read each temperature before opening the door. During and right after defrosting it reads high, so measure after it finishes.', vi:'Mỗi ngày 2 lần, trước khi mở cửa và sau khi đóng cửa. Đo trước khi mở cửa tủ. Trong và ngay sau khi xả đá, nhiệt độ hiển thị cao, nên hãy đo sau khi xả đá xong.' }) };
     const vis = visibleStores(); const store = zkStore();
     let tab = ''; try { tab = localStorage.getItem(OD_LS_TAB) || ''; } catch (e) {}
     if (!['in', 'rec', 'items'].includes(tab)) tab = 'in';
@@ -6497,17 +6497,19 @@
   /* ★2026-10-27 神田さん了承（本部への質問B7）＝料理・原材料・仕入先を変えて表を直すまでのあいだは checking:true にして配信する。
      カードと表の一覧に「確認中・案内の前に責任者へ」が出る（表はそのまま開く）。本部の依頼でアプリ担当が切り替える。既定は全業態 false */
   const ALLERGY_TABLES = {
-    gyukatsu: { pdf:'allergy_gyukatsu.pdf', id:'1fkax360lOtD15t1DibYCzpNBJ_cfZBOTMu_az5-lq5c', d:'2026-10-05', checking:false },
-    unagi:    { pdf:'allergy_unagi.pdf',    id:'1pqpMH_70AFvOSVOxlw7gQkV498zW_0bKiCbOBFTmJnw', d:'2026-07-14', checking:false },
+    gyukatsu: { pdf:'allergy_gyukatsu.pdf', id:'1fkax360lOtD15t1DibYCzpNBJ_cfZBOTMu_az5-lq5c', d:'2026-10-05', vi:'allergy_gyukatsu_vi.pdf', checking:false },
+    unagi:    { pdf:'allergy_unagi.pdf', id:'1pqpMH_70AFvOSVOxlw7gQkV498zW_0bKiCbOBFTmJnw', d:'2026-07-14', vi:'allergy_unagi_vi.pdf', checking:false },
     wagyu:    { pdf:'allergy_wagyu.pdf',    id:'1yJd85_aID0z_6DnABVNzYUmLpH-FqcHUH-gj7HZaIVY', d:'2026-07-14', checking:false }
   };
   const ALLERGY_CHECKING_L = { ja:'確認中・案内の前に責任者へ', en:'Under review — ask the manager before answering', vi:'Đang kiểm tra — hỏi quản lý trước khi trả lời' };
+  /* ★2026-12-23 ベトナム語の表示のときは、ベトナム語版の表（本部の表と同じ行・同じ○を訳したもの）を開く。海外2店の業態（牛カツ・日本鰻）だけ。無い業態はもとの表 */
+  const allergyPdf_ = (a) => (LANG === 'vi' && a.vi) ? a.vi : a.pdf;
   const allergyFor_ = (store) => { const gy = store ? storeGyotai(store) : null; return gy && ALLERGY_TABLES[gy] ? Object.assign({ gy }, ALLERGY_TABLES[gy]) : null; };
   /* ボタンに付ける属性と小さい説明＝表がある業態は直接PDF（1回で開く）。無い業態と本部の「全店」は選ぶ画面（allergy）へ */
   const allergyInfo_ = (store) => {   // store＝画面が使っている店（ホームは自分の store を渡す＝同じ店で判定する）
     const hqAll = getRole() === 'hq' && getStoreSel() === 'all';
     const st = store || (hqAll ? null : visibleStores()[0]); const a = st ? allergyFor_(st) : null;
-    if (a) return { attr: `data-openurl="${esc(KANTAN_PDF_BASE + a.pdf)}"`, sub: a.checking ? ALLERGY_CHECKING_L : { ja:'押すと、この店の表', en:'Tap to open this store’s table', vi:'Chạm để mở bảng của cửa hàng' }, direct: true, checking: !!a.checking };
+    if (a) return { attr: `data-openurl="${esc(KANTAN_PDF_BASE + allergyPdf_(a))}"`, sub: a.checking ? ALLERGY_CHECKING_L : { ja:'押すと、この店の表', en:'Tap to open this store’s table', vi:'Chạm để mở bảng của cửa hàng' }, direct: true, checking: !!a.checking };
     return { attr: 'data-open="allergy"', sub: hqAll ? { ja:'業態を選んで開く', en:'Choose a business type', vi:'Chọn loại hình' } : { ja:'この業態は本部で準備中', en:'Being prepared by HQ', vi:'HQ đang chuẩn bị' }, direct: false };
   };
   const KANTAN_ST = { all: { ja:'全店', en:'All stores', vi:'Tất cả' }, test: { ja:'現場テスト中', en:'Field test', vi:'Đang thử nghiệm' }, hq: { ja:'本部確認中', en:'HQ review', vi:'HQ đang xem' }, hqonly: { ja:'本部資料', en:'HQ only', vi:'Chỉ HQ' } };
@@ -6668,7 +6670,7 @@
     const lead = mine ? '' : hqAll ? L({ ja:'業態を選んでください。店舗のホームでは、その店の業態の表が1回で開きます。', en:'Choose a type. On a store’s home, its own table opens in one tap.', vi:'Chọn loại hình. Ở trang chủ cửa hàng, bảng của cửa hàng mở trong 1 chạm.' })
       : L({ ja:`${esc(gyotaiLabel(gy) || '')}のアレルギー表は本部で準備中です。できたら、ホームの「食物アレルギー」から1回で開きます。`, en:'The table for this type is being prepared by HQ.', vi:'Bảng cho loại hình này đang được HQ chuẩn bị.' });
     const rows = GYOTAI.filter(g => ALLERGY_TABLES[g.code]).sort((a, b) => (b.code === gy) - (a.code === gy)).map(g => { const a = ALLERGY_TABLES[g.code];   // 自店の業態を先頭に
-      return `<button type="button" class="pb-orow" data-openurl="${esc(KANTAN_PDF_BASE + a.pdf)}"><span class="st">${svg('book')}</span><span><span class="nm">${esc(gyotaiLabel(g.code))}</span><br><span class="sub">${esc(a.d.replace(/-/g, '/'))} ・ ${L({ ja:'1枚', en:'1 page', vi:'1 trang' })}${a.checking ? ` ・ <b style="color:#b3261e">${L(ALLERGY_CHECKING_L)}</b>` : ''}</span></span><span class="rt">${svg('chev')}</span></button>`; }).join('');
+      return `<button type="button" class="pb-orow" data-openurl="${esc(KANTAN_PDF_BASE + allergyPdf_(a))}"><span class="st">${svg('book')}</span><span><span class="nm">${esc(gyotaiLabel(g.code))}</span><br><span class="sub">${esc(a.d.replace(/-/g, '/'))} ・ ${L({ ja:'1枚', en:'1 page', vi:'1 trang' })}${a.checking ? ` ・ <b style="color:#b3261e">${L(ALLERGY_CHECKING_L)}</b>` : ''}</span></span><span class="rt">${svg('chev')}</span></button>`; }).join('');
     return `${lead ? `<div class="pb-card"><div class="muted">${lead}</div></div>` : ''}<div class="pb-card" style="padding-top:0">${rows}</div>
       <p class="pb-note">${L({ ja:'表に無いこと・分からないことは、推測で答えずに本部へ確認します。', en:'If it is not in the table or unclear, ask HQ instead of guessing.', vi:'Nếu không có trong bảng hoặc không rõ, hỏi HQ, không đoán.' })}</p>`;
   };
