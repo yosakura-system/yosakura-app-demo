@@ -14406,9 +14406,9 @@
         render(true);
       });
       /* 対象月を変えたら、その月の保存分（無ければ前月の品目）を出し直す */
-      const tnCurYm_ = ymOfDate(dateKeyFor((visibleStores()[0] || ''), Date.now()));
-      if (byId('tn_ym')) byId('tn_ym').onchange = () => { localStorage.setItem('yosakura_tn_ym', byId('tn_ym').value + '@' + (byId('tnForm').dataset.cur || tnCurYm_)); render(); };
-      document.querySelectorAll('[data-tnym]').forEach(b => { b.onclick = () => { localStorage.setItem('yosakura_tn_ym', b.dataset.tnym + '@' + (byId('tnForm').dataset.cur || tnCurYm_)); render(); }; });   // ★2026-12-23 先月の数を見る／今月に戻る
+      const tnCurYm_ = new Date().toISOString().slice(0, 7);   // 画面（APP_VIEWS.pl の nowYm）と同じ取り方にそろえる。押した時点の今月
+      if (byId('tn_ym')) byId('tn_ym').onchange = () => { localStorage.setItem('yosakura_tn_ym', byId('tn_ym').value + '@' + tnCurYm_); render(); };
+      document.querySelectorAll('[data-tnym]').forEach(b => { b.onclick = () => { const dirty = Array.from(document.querySelectorAll('#tnForm input[id^="tn_"]')).some(i => i.id !== 'tn_ym' && i.type !== 'hidden' && i.value !== (i.getAttribute('value') || ''));   /* 入力の途中で月を切り替えると消える＝先に確かめる（Codex） */ if (dirty && !confirm(L({ ja:'入力の途中の数が消えます。月を切り替えますか？（先に「棚卸を保存する」を押すと残ります）', en:'Unsaved entries will be lost. Switch month?', vi:'Số đang nhập sẽ mất. Đổi tháng?' }))) return; localStorage.setItem('yosakura_tn_ym', b.dataset.tnym + '@' + tnCurYm_); render(); }; });   // ★2026-12-23 先月の数を見る／今月に戻る
       /* 品目のまとめて貼り付け＝最初の1回の手打ちを無くす（2026-09-01 神田さんの方針「いかに手間なく使ってもらえるか」）。
          「品名 単価」を行で貼る→下書きとして保存→行に展開。数量はその後入れて保存 */
       if (byId('tnImport')) byId('tnImport').onclick = () => {
