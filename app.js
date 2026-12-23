@@ -9710,8 +9710,16 @@
   }
   function tanaCard(store, curYm) {
     /* 対象月＝選び直した月を保持（renderで巻き戻さない）。既定は今月 */
-    const saved = localStorage.getItem('yosakura_tn_ym');
-    const nowYm = /^\d{4}-\d{2}$/.test(saved || '') ? saved : curYm;
+    /* ★2026-12-23 長田さん「提出したあとに見ると、金額も入力した数も見られなかった」＝月が変わると今月（数量は空）が開くため。
+       ①選び直した月は、その月の間だけ覚える（'2026-11@2026-12' の形。翌月まで残ると、前の月を上書きしてしまう）②今月を開いているとき、先月の保存分を1行で見せ、押すと先月の数が開く */
+    const savedRaw = String(localStorage.getItem('yosakura_tn_ym') || ''); const sp = savedRaw.split('@');
+    const nowYm = (sp.length === 2 && sp[1] === curYm && /^\d{4}-\d{2}$/.test(sp[0])) ? sp[0] : curYm;
+    const tnPrevYm_ = prevYm(curYm); const tnPrevRec_ = getMonthly().find(r => r.store === store && r.ym === tnPrevYm_);
+    const tnPrevDet_ = tnPrevRec_ && Array.isArray(tnPrevRec_.closeDetail) ? tnPrevRec_.closeDetail : [];
+    const tnMonLb_ = (m) => `${Number(String(m).slice(5, 7))}${L({ ja:'月', en:'', vi:'' })}`;
+    const tnPrevBox_ = nowYm !== curYm
+      ? `<div class="hint" style="display:block;margin:6px 0;padding:10px 12px;border:1px solid var(--line,#e5dfd2);border-radius:10px;background:#fff8e6"><b>${L({ ja:`いま開いているのは ${tnMonLb_(nowYm)}分です`, en:`Showing ${nowYm}`, vi:`Đang xem ${nowYm}` })}</b>　<button type="button" class="mini" data-tnym="${esc(curYm)}">${L({ ja:`今月（${tnMonLb_(curYm)}）に戻る`, en:'Back to this month', vi:'Về tháng này' })}</button></div>`
+      : (tnPrevDet_.length ? `<div class="hint" style="display:block;margin:6px 0;padding:10px 12px;border:1px solid var(--line,#e5dfd2);border-radius:10px">${L({ ja:`先月（${tnMonLb_(tnPrevYm_)}）の棚卸しは保存済みです`, en:'Last month is saved', vi:'Tháng trước đã lưu' })}：<b>${tnPrevDet_.filter(d => Number(d.q) > 0).length}／${tnPrevDet_.length}${L({ ja:'品目に数量', en:' items with qty', vi:' mặt hàng có SL' })}・${yen(Number(tnPrevRec_.close) || 0)}</b>　<button type="button" class="mini" data-tnym="${esc(tnPrevYm_)}">${L({ ja:`${tnMonLb_(tnPrevYm_)}の数を見る`, en:'View', vi:'Xem' })}</button></div>` : '');
     const rec = getMonthly().find(r => r.store === store && r.ym === nowYm) || {};
     const block = (type, label, rows) => `
       <div class="idlabel" style="margin-top:${type === 'f' ? '4' : '14'}px">${L(label)}</div>
@@ -9753,13 +9761,14 @@
         </details>`;
     const tnGuideRow = tnGuides.length ? `<div class="seg-chips" style="margin:2px 0 8px">${tnGuides.map(l => `<button type="button" class="chip" data-openurl="${esc(l.url)}">📖 ${esc(l.title)}</button>`).join('')}</div>` : '';
     return `
-      <div class="card" id="tnForm">
+      <div class="card" id="tnForm" data-cur="${esc(curYm)}">
         <h3>${L({ ja:'棚卸（月末・口に入れる物すべて）', en:'Stocktake (month-end: everything edible)', vi:'Kiểm kê (cuối tháng: mọi thứ ăn uống được)' })} — ${esc(storeShort(store))}</h3>
         ${tnGuideRow}
         ${/* ★2026-10-31施行の新ルール（10/9 構築MTG決定・月末棚卸マニュアル Ver0.8）＝未開封だけ数える・開封済みは0。
              仕込み前の和牛（kg）・鰻（尾）だけは開封済みも数える。旧「0.25/0.5/0.75/1で概算」（8/18決定）は廃止。
              ★2026-10-29 神田さん「棚卸の単位は kg・尾に統一」＝京都祇園の既定品目も 和牛（kg）・鰻（尾）に合わせた（石本さんの一覧は包・匹だったが統一） */''}
         <p class="hint" style="display:block">${L({ ja:'月末に数えて入力してください。対象は口に入れる物すべて（食材・飲料・酒・油・調味料）。数えるのは未開封だけ（開封済みは 0）。仕込み前の和牛（はかりで量って kg・例 500g＝0.5）と鰻（尾）だけは、開封済みも数えます。数量は単価の単位に合わせてください。包材や消耗品は数えません（PLで別に管理します）。', en:'Count at month end. Everything edible counts (food, drinks, alcohol, oil, seasonings). Count unopened items only (opened = 0). Only raw wagyu (weigh in kg, e.g. 500g = 0.5) and eel (pieces) are counted even if opened. Use the same unit as the unit price. Packaging and supplies are not counted (managed separately in P&L).', vi:'Cuối tháng đếm và nhập. Chỉ đếm hàng chưa mở (đã mở = 0). Riêng bò wagyu chưa sơ chế (cân, kg; 500g = 0.5) và lươn (con) đếm cả khi đã mở. Dùng cùng đơn vị với đơn giá. Không đếm bao bì, vật tư.' })}</p>
+        ${tnPrevBox_}
         <label class="fld"><span>${L({ ja:'対象月', en:'Month', vi:'Tháng' })}</span><input type="month" id="tn_ym" value="${esc(nowYm)}"></label>
         <input type="hidden" id="tn_fcount" value="${fRows.length}"><input type="hidden" id="tn_dcount" value="${dRows.length}">
         ${tnEmpty ? tnPaste : ''}
@@ -14397,7 +14406,9 @@
         render(true);
       });
       /* 対象月を変えたら、その月の保存分（無ければ前月の品目）を出し直す */
-      if (byId('tn_ym')) byId('tn_ym').onchange = () => { localStorage.setItem('yosakura_tn_ym', byId('tn_ym').value); render(); };
+      const tnCurYm_ = ymOfDate(dateKeyFor((visibleStores()[0] || ''), Date.now()));
+      if (byId('tn_ym')) byId('tn_ym').onchange = () => { localStorage.setItem('yosakura_tn_ym', byId('tn_ym').value + '@' + (byId('tnForm').dataset.cur || tnCurYm_)); render(); };
+      document.querySelectorAll('[data-tnym]').forEach(b => { b.onclick = () => { localStorage.setItem('yosakura_tn_ym', b.dataset.tnym + '@' + (byId('tnForm').dataset.cur || tnCurYm_)); render(); }; });   // ★2026-12-23 先月の数を見る／今月に戻る
       /* 品目のまとめて貼り付け＝最初の1回の手打ちを無くす（2026-09-01 神田さんの方針「いかに手間なく使ってもらえるか」）。
          「品名 単価」を行で貼る→下書きとして保存→行に展開。数量はその後入れて保存 */
       if (byId('tnImport')) byId('tnImport').onclick = () => {

@@ -9942,5 +9942,26 @@ console.log('== 2026-12-23 全店を並べて見る＝着地見込み（今月�
     ok(!/着地見込み｜|着地見込み<br>/.test(h) && !/の着地見込み（\d+店の合計）/.test(h), '前月の表には着地見込みの列を出さない');
   } else { ok(true, '月初3日までは着地見込みの検査を飛ばす（きのうまでの日が足りない）'); }
 }
+console.log('== 2026-12-23 棚卸し＝先月の保存分を1行で見せる・選んだ月は翌月へ持ち越さない（長田さん） ==');
+{
+  const S = '牛カツ世桜 富士山店';
+  const now = new Date(); const ym = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  const CUR = ym(now), PRV = ym(new Date(now.getFullYear(), now.getMonth() - 1, 1)), OLD = ym(new Date(now.getFullYear(), now.getMonth() - 2, 1));
+  const mon = [{ store: S, ym: PRV, close: 5000, closeDetail: [{ n: '米（袋）', t: 'f', u: 3000, r: 8, q: 2, a: 5000 }, { n: '塩（袋）', t: 'f', u: 100, r: 8, q: 0, a: 0 }], t: 1 }];
+  const seed = (tn) => run(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_pl_tab', 'tana'); localStorage.setItem('yosakura_demo_monthly', JSON.stringify(mon)); if (tn) localStorage.setItem('yosakura_tn_ym', tn); else localStorage.removeItem('yosakura_tn_ym'); });
+  seed(''); location.hash = '#/app/home'; location.hash = '#/app/pl';
+  const ymOf = () => (registry.app.innerHTML.match(/id="tn_ym" value="([^"]*)"/) || [])[1]; const q0 = () => (registry.app.innerHTML.match(/id="tn_f0_q" value="([^"]*)"/) || [])[1];
+  let h = registry.app.innerHTML;
+  ok(/の棚卸しは保存済みです/.test(h) && /1／2品目に数量/.test(h) && /¥5,000/.test(h) && h.includes(`data-tnym="${PRV}"`), '今月を開いているとき＝先月の保存分（品目数・金額）と「先月の数を見る」が出る');
+  ok(ymOf() === CUR && q0() === '', '既定は今月・数量は空のまま（今までどおり）');
+  seed(PRV + '@' + CUR); location.hash = '#/app/home'; location.hash = '#/app/pl';
+  h = registry.app.innerHTML;
+  ok(ymOf() === PRV && q0() === '2' && /いま開いているのは/.test(h) && h.includes(`data-tnym="${CUR}"`), '先月を選ぶと先月の数が出て、「今月に戻る」が出る');
+  seed(OLD + '@' + PRV); location.hash = '#/app/home'; location.hash = '#/app/pl';
+  ok(ymOf() === CUR, '前の月のうちに選んだ月は、月が変わったら持ち越さない（今月が開く）');
+  seed(PRV); location.hash = '#/app/home'; location.hash = '#/app/pl';
+  ok(ymOf() === CUR, '古い形（月だけ）の控えは使わない（今月が開く）');
+  run(() => { localStorage.removeItem('yosakura_demo_monthly'); localStorage.removeItem('yosakura_tn_ym'); localStorage.removeItem('yosakura_pl_tab'); });
+}
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);
