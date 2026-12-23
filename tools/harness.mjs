@@ -9884,5 +9884,42 @@ await new Promise(r => setTimeout(r, 50));
   ok(/if '--send' not in argv:\s*\n\s*print\('【送っていません】/.test(py.replace(/\r\n/g, '\n')) && (py.match(/post_abc\(/g) || []).length === 2 && !/post_abc|abc_main/.test(py.slice(py.indexOf('def run_in_page'), py.indexOf('# ★2026-12-22 商品別'))), '取り込み側＝商品別は --abc --send のときだけ送る・毎朝の取り込み（run_in_page）からは呼ばれない');
   }
 }
+console.log('== 2026-12-23 本部「全店を並べて見る」（店の数字の先頭・10店を1枚の表） ==');
+{
+  const now = new Date(); const pd = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const PYM = pd.getFullYear() + '-' + String(pd.getMonth() + 1).padStart(2, '0');
+  const A = '牛カツ世桜 長堀橋店', B = '和牛世桜 広島店';
+  const rows = [];
+  [1, 2, 3].forEach(d => rows.push({ store: A, date: `${PYM}-0${d}`, net: 100000, sales: 110000, guests: 50, t: 2000 + d }));
+  rows.push({ store: A, date: `${PYM}-01`, net: 999999, sales: 999999, guests: 1, t: 1 });   // 同じ日の古い行＝数えない
+  rows.push({ store: B, date: `${PYM}-01`, sales: 50000, guests: 10, loss: 5000, laborcost: 15000, t: 3000 });   // 純売上が無い日＝税込を使う
+  const mon = [{ store: A, ym: PYM, sales: 300000, open: 100000, purchase: 120000, close: 100000, t: 1 }];
+  const seed = (role) => run(() => { setLS(role, role === 'hq' ? 'all' : A, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.setItem('yosakura_demo_soukatsu', JSON.stringify(rows)); localStorage.setItem('yosakura_demo_monthly', JSON.stringify(mon)); });
+  seed('hq');
+  location.hash = '#/app/numall?ym=' + PYM;
+  let h = registry.app.innerHTML;
+  const rowOf = (hh, st) => { const i = hh.indexOf(`data-numgo="${st}"`); return i < 0 ? '' : hh.slice(i, hh.indexOf('</tr>', i)); };
+  ok(/pb-alltbl/.test(h) && rowOf(h, A) && rowOf(h, B), '全店を並べて見る＝本部で表が出て、店ごとの行がある');
+  ok(/¥300,000/.test(rowOf(h, A)) && !/999,999/.test(h), '売上＝日ごとの純売上の合計・同じ日の古い行は数えない');
+  ok(/¥50,000/.test(rowOf(h, B)), '純売上の無い日は売上（税込）を使う');
+  ok(/40\.0%/.test(rowOf(h, A)) && !/\d%<\/td><td[^>]*>—<\/td><td[^>]*>—/.test('') && rowOf(h, B).split('—').length >= 2, '原価率＝そろった月だけ（無い店は「—」）');
+  ok(/30\.0%/.test(rowOf(h, B)) && /10\.0%/.test(rowOf(h, B)), '人件費率・ロス率＝日報の数字÷売上');
+  ok(h.indexOf(`data-numgo="${A}"`) < h.indexOf(`data-numgo="${B}"`), '既定は売上の大きい順');
+  ok(!/>0\.0%/.test(rowOf(h, A)), 'ロスの金額が入っていない店のロス率は「—」（0.0% と出さない）');
+  ok(/¥2,000/.test(rowOf(h, A)) && /¥5,000/.test(rowOf(h, B)), '客単価＝客数のある日の売上÷客数');
+  ok(/e\.target\.closest\('\[data-numgo\]'\)/.test(code) && /getRole\(\) !== 'hq' \|\| !STORES\.includes\(st\)/.test(code), '店の行のクリック＝受け口より前で拾う・本部と店名を確かめる');
+  location.hash = '#/app/numall?ym=' + PYM + '&s=loss';
+  h = registry.app.innerHTML;
+  ok(h.indexOf(`data-numgo="${B}"`) < h.indexOf(`data-numgo="${A}"`), '見出しで並び替え（ロス率の大きい順）');
+  const none = rowOf(h, '日本鰻世桜 京都祇園店');
+  ok(none && !/¥|\d%/.test(none.replace(/data-numgo="[^"]*"/, '')), '数字の無い店は全部「—」（0 や 0% を出さない）');
+  location.hash = '#/home?tab=num';
+  ok(/data-open="numall"/.test(registry.app.innerHTML), '本部の「店の数字」の先頭に入口がある');
+  seed('manager');
+  location.hash = '#/home?tab=num';
+  ok(!/data-open="numall"/.test(registry.app.innerHTML), '店舗責任者の「店の数字」には入口が出ない');
+  location.hash = '#/app/numall';
+  ok(!/pb-alltbl/.test(registry.app.innerHTML), '店舗責任者が直接開いても表は出ない');
+}
 console.log(`\nRESULT: ${PASS} passed, ${FAIL} failed`);
 process.exit(FAIL ? 1 : 0);
