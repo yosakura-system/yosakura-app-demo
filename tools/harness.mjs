@@ -9663,7 +9663,7 @@ console.log('== 2026-12-21 神田さん「オープン写真には出るのに�
   ok(/id="opLine"/.test(h) && />LINEへ送る</.test(h), '本部ID（神田さん）の店長の見え方：気づきを出した直後に「LINEへ送る」の箱が出る');
   location.hash = '#/app/kyou'; location.hash = '#/app/soukatsu';
   h = registry.app.innerHTML;
-  ok(/id="submitSk">提出して、LINEへ送る</.test(h) && /「きょうのまとめ」をお店の LINE へ送れます/.test(h), '日報のボタンは「提出して、LINEへ送る」・下に一言');
+  ok(/id="submitSk">提出して、LINEへ送る</.test(h) && /日報の内容と「きょうのまとめ」をお店の LINE へ送れます/.test(h), '日報のボタンは「提出して、LINEへ送る」・下に一言');
   run(() => { localStorage.removeItem('yosakura_auth'); setLS('hq', 'all', 'ja'); });
   location.hash = '#/app/kyou'; location.hash = '#/app/kizuki';
   ok(!/アプリとLINEへ送る/.test(registry.app.innerHTML), '本部の見え方では、LINE の文字を出さない（前からの決まり）');
@@ -9701,11 +9701,13 @@ console.log('== 2026-12-17 「LINEへ送る」を共通の部品に（日報の�
   { run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_theme', 'pb'); }); location.hash = '#/app/kyou'; location.hash = '#/app/kizuki'; const e = doc.getElementById('kz_store'); if (e) { e.value = A; doc.getElementById('kz_note').value = '本部から'; doc.getElementById('submitKz').onclick(); } ok(!/id="opLine"/.test(registry.app.innerHTML), '本部の見え方では箱を出さない'); }
   /* 日報（浅草橋店）＝出すと、きょうのまとめを LINE へ */
   const sk = (st) => { shared.length = 0; run(() => { setLS('manager', st, 'ja'); localStorage.setItem('yosakura_theme', 'pb'); localStorage.removeItem('yosakura_demo_soukatsu'); }); location.hash = '#/app/kyou'; location.hash = '#/app/soukatsu?tab=input';
-    const se = doc.getElementById('sk_store'); if (se) se.value = st; doc.getElementById('sk_date').value = new Date(Date.now() - 5 * 36e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' }); skTipFill_(doc); doc.getElementById('submitSk').onclick(); return registry.app.innerHTML; };
+    const se = doc.getElementById('sk_store'); if (se) se.value = st; doc.getElementById('sk_date').value = new Date(Date.now() - 5 * 36e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Tokyo' }); skTipFill_(doc); { const e1 = doc.getElementById('sk_memo'); if (e1) e1.value = '団体のご予約が多い日でした'; const e2 = doc.getElementById('sk_loss'); if (e2) e2.value = '1200'; } doc.getElementById('submitSk').onclick(); return registry.app.innerHTML; };
   h = sk(A); const tx = (shared[0] && shared[0].text) || '';
-  ok(shared.length === 1 && !shared[0].files && /^【[^】]*浅草橋[^】]*】\d+\/\d+ きょうのまとめ（\d\d:\d\d）\n提出 \d+／\d+/.test(tx), '浅草橋店の日報＝出すと続けて共有の画面が開く（店の名前・日付つきの文）（実際 ' + JSON.stringify(tx.slice(0, 60)) + '）');
+  ok(shared.length === 1 && !shared[0].files && /^【[^】]*浅草橋[^】]*】\d+\/\d+ 日報\n/.test(tx) && /\n―\n【[^】]*浅草橋[^】]*】\d+\/\d+ きょうのまとめ（\d\d:\d\d）\n提出 \d+／\d+/.test(tx), '浅草橋店の日報＝出すと続けて共有の画面が開く（店の名前・日付つきの文）（実際 ' + JSON.stringify(tx.slice(0, 60)) + '）');
   ok(/\n✓ [^\n]*日報/.test(tx) && /\n－ [^\n]+（まだ）/.test(tx), 'まとめ＝出した物は ✓・まだの物は「（まだ）」（日報は ✓）');
-  ok(!/売上|円|¥|[0-9]{4,}/.test(tx), 'まとめに売上などの数字は入らない');
+  ok(/所感（今日の感想）：団体のご予約が多い日でした/.test(tx) && (!doc.getElementById('sk_loss') || /ロス金額 ¥1,200/.test(tx)), '★12/23 日報の中身（所感・ロス金額など入れた欄）が LINE の文に入る（実際 ' + JSON.stringify(tx.slice(0, 160)) + '）');
+  ok(/売上・客数：レジの数字がまだ届いていません/.test(tx) && !/売上 ¥/.test(tx), '★12/23 レジの数字がまだ無い日＝売上は「まだ届いていません」（うその数字を出さない）');
+  ok(/if \(sales > 0\) out\.push\(`\$\{J\('売上'/.test(code) && /skLine = \[a_, b_\]\.filter\(Boolean\)\.join\('\\n―\\n'\)/.test(code), '★12/23 売上があるときだけ 売上・客数・客単価 を入れる・日報の中身＋まとめの順で1つの文に');
   ok(/id="opLine"/.test(h) && /日報はアプリに出しました。/.test(h) && JSON.parse(localStorage.getItem('yosakura_demo_soukatsu') || '[]').length === 1, '日報はアプリに残り、画面のいちばん上に箱（やり直せる）');
   h = sk(G); ok(shared.length === 1 && /^【[^】]*祇園[^】]*】/.test((shared[0] && shared[0].text) || '') && /id="opLine"/.test(h), '★12/17 全店＝祇園店の日報でも共有が開く（店の名前はその店）');
   ok(/const LINE_ALL_ = \['photo', 'day', 'kizuki'\], LINE_STORES_ = \{\};/.test(code) && /\(LINE_STORES_\[store\] \|\| LINE_ALL_\)\.includes\(what\)/.test(code), '全店が対象・店ごとに絞るときだけ LINE_STORES_ に書く');

@@ -8249,7 +8249,7 @@
 
         <label class="fld"><span>${L({ ja:'翌日の食材発注', en:'Tomorrow ingredient order', vi:'Đặt NL ngày mai' })}</span><textarea id="sk_order" placeholder="${L({ja:'例：豆乳6／寿司のエビ2／お米 …',en:'e.g. soy milk 6 / shrimp 2 / rice …',vi:'vd: sữa đậu 6 / tôm 2 / gạo …'})}"></textarea></label>
         <button class="btn-primary" id="submitSk">${lineOn_(skFormStore_, 'day') ? L({ ja:'提出して、LINEへ送る', en:'Submit and send to LINE', vi:'Nộp và gửi LINE' }) : L({ja:'提出する',en:'Submit',vi:'Nộp'})}</button>
-        <div class="hint">${lineOn_(skFormStore_, 'day') ? L({ ja:'出すと本部に届きます。そのあと「きょうのまとめ」をお店の LINE へ送れます', en:'Goes to HQ. Then you can send today’s summary to your store chat', vi:'Gửi đến HQ. Sau đó có thể gửi tổng kết vào nhóm LINE' }) : L({ja:'出すと本部に届きます',en:'Submitting sends it to HQ',vi:'Gửi là đến HQ'})}</div>
+        <div class="hint">${lineOn_(skFormStore_, 'day') ? L({ ja:'出すと本部に届きます。そのあと、日報の内容と「きょうのまとめ」をお店の LINE へ送れます', en:'Goes to HQ. Then you can send the report and today’s summary to your store chat', vi:'Gửi đến HQ. Sau đó có thể gửi báo cáo và tổng kết vào nhóm LINE' }) : L({ja:'出すと本部に届きます',en:'Submitting sends it to HQ',vi:'Gửi là đến HQ'})}</div>
       </div>`; })()}
       ${skTab !== 'recent' ? '' : `<div class="card">
         <h3>${L({ ja:'最近の日報', en:'Recent daily reports', vi:'Báo cáo gần đây' })}</h3>
@@ -11780,7 +11780,7 @@
   /* ★2026-12-17 神田さん「アプリと LINE を連携して、色々を自分達のグループ LINE に転送できるように」＝「LINEへ送る」を共通の部品にした。
      送る物＝photo（オープン写真・1食目の写真）／day（日報のあとの「きょうのまとめ」）／kizuki（気づき）。
      ★同日 神田さん「浅草橋店だけでなく全店舗で」＝全店が3つとも対象。店ごとに絞るときだけ LINE_STORES_ に書く（例：'店名': ['photo']・[] で出さない）。
-     アプリへの提出が先＝LINE をやめてもアプリの提出は残る。送り先（グループ・オープンチャット）は人が選ぶ。売上などの数字は LINE へ出さない */
+     アプリへの提出が先＝LINE をやめてもアプリの提出は残る。送り先（グループ・オープンチャット）は人が選ぶ。★12/23〜 日報は中身（売上・仕入れ・所感など）も LINE へ出す（神田さん） */
   const LINE_ALL_ = ['photo', 'day', 'kizuki'], LINE_STORES_ = {};
   const LINE_PHOTO_TARGETS_ = ['openphoto', 'ichishoku'];
   const lineOn_ = (store, what) => !!store && (LINE_STORES_[store] || LINE_ALL_).includes(what) && getRole() !== 'hq' && isPb() && !isReadOnly_();
@@ -11818,7 +11818,41 @@
   const opLineBox_ = (store, target) => { const o = _opLine; return (!o || o.where !== 'photo' || o.store !== store || !opLineOn_(store, target) || !lineLive_(o)) ? '' : lineBoxHTML_(o); };
   /* 日報・気づきの画面のいちばん上に出す（画面を作る所＝viewApp から呼ぶ） */
   function lineBoxTop_(id) { try { const o = _opLine; return o && lineLive_(o) && ((o.where === 'day' && id === 'soukatsu') || (o.where === 'kizuki' && id === 'kizuki')) ? lineBoxHTML_(o) : ''; } catch (e) { return ''; } }
-  /* 日報のあとの「きょうのまとめ」＝毎日の提出物が出たか・まだか（文で送る＝店の名前が入る・売上などの数字は入れない） */
+  /* ★2026-12-23 神田さん「日報の内容をそのままグループ LINE に。売上も全部入れて OK。スタッフにも把握してほしい・店長や責任者が不在でもスタッフが送れば LINE で確認できる」
+     ＝日報に入れた中身（入っている欄だけ）を文にする。売上・客数は、レジの数字がアプリに届いていれば入れ、まだなら「まだ」と書く（うその数字を出さない） */
+  function lineSkText_(rec) {
+    try {
+      if (!rec || !rec.store || !rec.date) return '';
+      const has = (x) => x != null && String(x).trim() !== '';
+      const num = (x) => Number(String(x == null ? '' : x).normalize('NFKC').replace(/[,，¥円\s]/g, '')) || 0;
+      const J = (ja, en, vi) => L({ ja, en, vi });
+      let m = null; try { m = skClean(getSk()).find(r => r.store === rec.store && r.date === rec.date) || null; } catch (e) {}
+      const sales = Number((m && m.sales) || rec.sales) || 0, guests = Number((m && m.guests) || rec.guests) || 0;
+      const out = [`【${storeShort(rec.store)}】${mdLabel(rec.date)} ${J('日報', 'Daily report', 'Báo cáo ngày')}`];
+      if (sales > 0) out.push(`${J('売上', 'Sales', 'Doanh thu')} ${yen(sales)}` + (guests > 0 ? `　${J('客数', 'Guests', 'Khách')} ${guests}${J('名', '', '')}　${J('客単価', 'Avg', 'TB/khách')} ${yen(Math.round(sales / guests))}` : ''));
+      else out.push(J('売上・客数：レジの数字がまだ届いていません（届いたあと「店の数字」で見られます）', 'Sales: not yet received from the register', 'Doanh thu: chưa nhận từ máy tính tiền'));
+      const yenRow = (k, lb) => { if (has(rec[k])) out.push(`${lb} ${yen(num(rec[k]))}`); };
+      const txtRow = (k, lb) => { if (has(rec[k])) out.push(`${lb}：${String(rec[k]).trim()}`); };
+      yenRow('buy', J('仕入 合計（税抜）', 'Purchases (excl. tax)', 'Nhập hàng (chưa thuế)'));
+      yenRow('supply', J('消耗品金額', 'Supplies', 'Vật tư'));
+      yenRow('loss', J('ロス金額', 'Loss', 'Hao hụt'));
+      txtRow('lossnote', J('ロスの内容', 'Loss detail', 'Chi tiết hao hụt'));
+      yenRow('tipt', J('チップ 当日', 'Tips today', 'Tip nay'));
+      if (has(rec.staffct) || has(rec.hours)) out.push([has(rec.staffct) ? `${J('勤務人数', 'Staff', 'Số NV')} ${String(rec.staffct).trim()}${J('名', '', '')}` : '', has(rec.hours) ? `${J('総労働時間', 'Hours', 'Giờ làm')} ${String(rec.hours).trim()}h` : ''].filter(Boolean).join('　'));
+      yenRow('laborcost', J('人件費（当日）', 'Labor cost', 'Chi phí NS'));
+      if (has(rec.unagi)) out.push(`${J('鰻の使用尾数', 'Eel used', 'Số lươn')} ${String(rec.unagi).trim()}`);
+      if (has(rec.sand)) out.push(`${J('牛カツサンド販売個数', 'Sandwiches sold', 'Số sandwich')} ${String(rec.sand).trim()}`);
+      txtRow('closer', J('レジ締め担当', 'Cash-up by', 'Người chốt sổ'));
+      txtRow('errnote', J('過不足（現金）の理由', 'Cash diff reason', 'Lý do chênh lệch'));
+      txtRow('order', J('翌日の食材発注', 'Orders for tomorrow', 'Đặt hàng ngày mai'));
+      txtRow('hikin', J('引き継ぎ（朝・昼 → 夜）', 'Handover', 'Bàn giao'));
+      txtRow('bad', J('今日うまくいかなかったこと', 'What went wrong', 'Điều chưa tốt'));
+      txtRow('action', J('明日からの改善・アクション', 'Actions', 'Cải thiện'));
+      txtRow('memo', J('所感（今日の感想）', 'Notes', 'Cảm nhận'));
+      return out.join('\n');
+    } catch (e) { return ''; }
+  }
+  /* 日報のあとの「きょうのまとめ」＝毎日の提出物が出たか・まだか（★12/23〜 この前に、日報の中身（lineSkText_）を付けて送る） */
   function lineDayText_(store, dk) {
     /* ★2026-12-21 神田さん「前日分を LINE に送りたいのに送れない」＝前の営業日の日報を出したときも送れる。そのときは、どの提出物もその日付で数える（きょうの状況と混ぜない） */
     const past = dk !== dateKeyFor(store, Date.now());
@@ -15985,7 +16019,7 @@
         ? L({ ja:'日報を直しました。最新の内容に置き換わりました', en:'Daily report updated.', vi:'Đã cập nhật báo cáo.' })
         : L({ ja:'日報を提出しました。ありがとうございます！', en:'Daily report submitted. Thank you!', vi:'Đã nộp báo cáo. Cảm ơn!' }));
       /* ★2026-12-17 日報を出したら、その日の提出の状況（きょうのまとめ）を LINE にも（LINE_STORES_ の店・その営業日の日報だけ）。提出が先・途中でアプリが閉じられても消えないよう保留箱へ先に控える */
-      let skLine = ''; try { if (lineOn_(rec.store, 'day') && [0, 1, 2].some(n => rec.date === dateKeyFor(rec.store, Date.now() - n * 864e5))   /* ★12/21 神田さん「せめて前々日の分までは送付できるように」＝当日・前日・前々日 */) skLine = lineDayText_(rec.store, rec.date); } catch (e) {}
+      let skLine = ''; try { if (lineOn_(rec.store, 'day') && [0, 1, 2].some(n => rec.date === dateKeyFor(rec.store, Date.now() - n * 864e5))   /* ★12/21 神田さん「せめて前々日の分までは送付できるように」＝当日・前日・前々日 */) { const a_ = lineSkText_(rec), b_ = lineDayText_(rec.store, rec.date); skLine = [a_, b_].filter(Boolean).join('\n―\n'); } } catch (e) {}
       if (skLine) lineSet_({ store: rec.store, where: 'day', files: [], text: skLine, st: '' });
       else if (_opLine && _opLine.where === 'day') _opLine = null;   // Codex（12/21）＝まとめを出さない日の日報のあとに、前に出した別の日のまとめを残さない
       render();
