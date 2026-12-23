@@ -2579,7 +2579,7 @@
       + `<div class="pb-card"><button class="pb-row" data-open="numdetail">${pbImg_('num_detail')}<span class="pb-rowtx"><span class="pb-nm">${L({ja:'3か月の平均と今月の日別',en:'3-month avg & daily',vi:'TB 3 tháng & theo ngày'})}</span><span class="pb-sub">${L({ja:'レジ・Google口コミ・サーベイ',en:'Register, Google reviews, survey',vi:'Két, Google, khảo sát'})}</span></span><span class="pb-rt">${svg('chev')}</span></button>`   // ★2026-10-21 14:50 神田さん「本番用に実装して」＝本番にも出す
       + `<button class="pb-row" data-open="pl">${pbImg_('num_register')}<span class="pb-rowtx"><span class="pb-nm">${L({ja:'数値・原価率',en:'Numbers & cost rate',vi:'Số liệu & giá vốn'})}</span><span class="pb-sub">${L({ja:'月ごとの売上・仕入・原価率の推移',en:'Monthly trend',vi:'Xu hướng theo tháng'})}</span></span><span class="pb-rt">${svg('chev')}</span></button>`
       + `<button class="pb-row" data-tsub="soukatsu">${pbImg_('kyou_nippou')}<span class="pb-rowtx"><span class="pb-nm">${L({ja:'日報の一覧',en:'Daily reports',vi:'Báo cáo ngày'})}</span><span class="pb-sub">${L({ja:'日ごとの数字',en:'Numbers by day',vi:'Theo ngày'})}</span></span><span class="pb-rt">${svg('chev')}</span></button></div>`;
-    return `<main class="screen pb-num"><div class="pb-ttl">${L({ja:'店の数字',en:'Store numbers',vi:'Số liệu'})}</div><p class="pb-lead">${esc(storeLb)} ・ ${L({ja:'数字は見るだけ。入力は「きょうやること」の日報だけです',en:'View only. Enter numbers in the daily report.',vi:'Chỉ xem. Nhập ở báo cáo ngày.'})}</p>${storeSeg}<div class="pb-2col"><div class="pb-col">${regi}${monCard}</div><div class="pb-col">${kpi2}${voice}${more}</div></div>
+    return `<main class="screen pb-num"><div class="pb-ttl">${L({ja:'店の数字',en:'Store numbers',vi:'Số liệu'})}</div><p class="pb-lead">${esc(storeLb)} ・ ${L({ja:'数字は見るだけ。入力は「きょうやること」の日報だけです',en:'View only. Enter numbers in the daily report.',vi:'Chỉ xem. Nhập ở báo cáo ngày.'})}</p>${role === 'hq' ? `<button class="pb-row pb-allgo" data-open="numall">${pbImg_('num_detail')}<span class="pb-rowtx"><span class="pb-nm">${L({ja:'全店を並べて見る',en:'All stores side by side',vi:'So sánh tất cả cửa hàng'})}</span><span class="pb-sub">${L({ja:'売上・客数・原価率などを1枚の表で',en:'Sales, guests, cost % in one table',vi:'Doanh thu, khách, giá vốn trong một bảng'})}</span></span><span class="pb-rt">${svg('chev')}</span></button>` : ''}${storeSeg}<div class="pb-2col"><div class="pb-col">${regi}${monCard}</div><div class="pb-col">${kpi2}${voice}${more}</div></div>
       <div class="footer-note">${L({ ja:'世桜アプリ', en:'YOSAKURA app', vi:'Ứng dụng YOSAKURA' })}${buildNote()}</div></main>`;
   }
   /* ★2026-10-21 神田さん「店の数字をもう少し詳細に。前月を含む直近3か月の平均と、当月の詳細。USENレジ・Google口コミ・サーベイだけでいい。本番に入れる前にテストで見せて」
@@ -2651,6 +2651,65 @@
   /* ★2026-11-11 神田さん「本部IDで本部（全店）を選んだときは本部全体の数字を把握できるように（チップも全体で今いくら）」
      ＝店の数字（タブ）と numview は「見る店の一覧」で動く。1店＝今までどおり。全店（本部の『全店』・複数店オーナーの『全店』）＝日付ごとに店の行を合算した仮の行で同じ計算をする。
      選んだ店は端末の yosakura_num_store（'*'＝全店）。本部で店舗切替が「全店」のときの既定＝全店 */
+  /* ★2026-12-23 神田さん「本部が把握する数値で、全店舗の個店別の数値を確認できるように」＝本部だけ・全店を1枚の表に並べる（見るだけ・入力なし）。
+     出どころは店の数字と同じ（レジの行＝USEN＞総括表＞日報の整えた1行／月次の記録）。売上は日ごとに純売上（税抜）、無い日だけ売上（税込）。
+     そろっていない数字は「—」（原価率＝月初・月末の在庫がそろった月だけ）。見出しを押すと大きい順、店の行を押すとその店のくわしい画面 */
+  function pbNumAll_() {
+    if (getRole() !== 'hq') return '';
+    const q = currentRoute().params;
+    const ymNow = todayKey().slice(0, 7); const ymPrev = prevYmN_(ymNow, 1);
+    const ym = q.get('ym') === ymPrev ? ymPrev : ymNow; const isNow = ym === ymNow;
+    const cm = isNow ? ymPrev : ym;   // 原価率を出す月（今月は棚卸がまだ＝前月の分）
+    const mlab = (m) => `${Number(String(m).slice(5, 7))}${L({ ja:'月', en:'', vi:'' })}`;
+    const val = (r) => Number(r.net) > 0 ? Number(r.net) : (Number(r.sales) || 0);
+    const sk = getSk();
+    const monthOf = (st, m) => { const today = dateKeyFor(st, Date.now()); const by = {};
+      sk.forEach(r => { if (!r || r.store !== st || !r.date || r.date >= today || ymOfDate(r.date) !== m) return; if (!by[r.date] || (Number(r.t) || 0) >= (Number(by[r.date].t) || 0)) by[r.date] = r; });
+      const rs = Object.values(by); const sold = rs.filter(r => val(r) > 0);
+      const sales = sold.reduce((a, r) => a + val(r), 0); const guests = sold.reduce((a, r) => a + (Number(r.guests) || 0), 0);
+      let loss = 0, labor = 0; const lp = []; rs.forEach(r => { loss += Number(r.loss) || 0; labor += Number(r.laborcost) || 0; if (Number(r.labor) > 0) lp.push(Number(r.labor)); });
+      const regi = REGI_STORES.includes(st) ? rs.filter(r => r.src === 'usen' || r.pos) : null;
+      return { days: sold.length, sales, guests, perDay: sold.length ? Math.round(sales / sold.length) : null, per: guests ? Math.round(sales / guests) : null,
+        loss: sales > 0 ? loss / sales * 100 : null, labor: sales > 0 && labor > 0 ? labor / sales * 100 : (lp.length ? lp.reduce((a, b) => a + b, 0) / lp.length : null),
+        err: regi && regi.length ? regi.reduce((a, r) => a + (Number(r.err) || 0), 0) : null, errDays: regi ? regi.filter(r => Number(r.err)).length : 0 }; };
+    const rows = STORES.map(st => { const c = monthOf(st, ym), p = monthOf(st, prevYmN_(ym, 1));
+      let cost = null; try { const pm = plMonthsOf(st).find(r => r.ym === cm); if (pm) { const pc = plCalc(pm); if (pc.complete) cost = pc.costRate; } } catch (e) {}
+      return { st, sales: c.days ? c.sales : null, days: c.days, diff: (c.perDay && p.perDay) ? (c.perDay - p.perDay) / p.perDay * 100 : null, guests: c.days && c.guests ? c.guests : null, per: c.per, cost, labor: c.labor, loss: c.loss, err: c.err, errDays: c.errDays }; });
+    const COLS = [
+      ['sales', { ja:'売上（税抜）', en:'Sales', vi:'Doanh thu' }],
+      ['diff', { ja:'前月比｜1日平均', en:'vs prev｜per day', vi:'So tháng trước｜TB ngày' }],
+      ['guests', { ja:'客数', en:'Guests', vi:'Khách' }],
+      ['per', { ja:'客単価', en:'Per guest', vi:'Đơn giá' }],
+      ['cost', { ja:`原価率｜${mlab(cm)}`, en:`Cost %｜${mlab(cm)}`, vi:`Giá vốn｜${mlab(cm)}` }],
+      ['labor', { ja:'人件費率', en:'Labor %', vi:'% nhân sự' }],
+      ['loss', { ja:'ロス率', en:'Loss %', vi:'% hao hụt' }],
+      ['err', { ja:'レジ過不足｜月の合計', en:'Cash diff｜month', vi:'Lệch két｜tháng' }],
+    ];
+    const sKey = COLS.some(c => c[0] === q.get('s')) ? q.get('s') : 'sales';
+    const sv = (r) => sKey === 'err' ? (r.err == null ? null : Math.abs(r.err)) : r[sKey];
+    rows.sort((a, b) => { const x = sv(a), y = sv(b); if (x == null && y == null) return STORES.indexOf(a.st) - STORES.indexOf(b.st); if (x == null) return 1; if (y == null) return -1; return y - x; });
+    const n = (v) => v == null ? '—' : Number(v).toLocaleString('en-US');
+    const yv = (v) => v == null ? '—' : yen(v);
+    const pc1 = (v) => v == null ? '—' : v.toFixed(1) + '%';
+    const mx = Math.max(1, ...rows.map(r => r.sales || 0));
+    const cell = {
+      sales: (r) => r.sales == null ? '—' : `${yv(r.sales)}<span class="pb-allbar"><i style="width:${Math.round(r.sales / mx * 100)}%"></i></span>`,
+      diff: (r) => r.diff == null ? '—' : `<span style="color:${r.diff >= 0 ? '#2a7' : '#B5533C'}">${r.diff >= 0 ? '+' : '−'}${Math.abs(r.diff).toFixed(1)}%</span>`,
+      guests: (r) => n(r.guests), per: (r) => yv(r.per), cost: (r) => pc1(r.cost), labor: (r) => pc1(r.labor), loss: (r) => pc1(r.loss),
+      err: (r) => r.err == null ? '—' : (r.err ? `<span style="color:#B5533C">${r.err < 0 ? '−' : '+'}${yen(Math.abs(r.err))}</span><small> ${r.errDays}${L({ ja:'日', en:'d', vi:'ng' })}</small>` : '¥0'),
+    };
+    const qs = (o) => { const a = Object.assign({ ym: isNow ? '' : ym, s: sKey === 'sales' ? '' : sKey }, o); const parts = Object.keys(a).filter(k => a[k]).map(k => `${k}=${a[k]}`); return parts.length ? '?' + parts.join('&') : ''; };
+    const seg = `<div class="pb-numseg">${[[ymNow, L({ ja:'今月', en:'This month', vi:'Tháng này' })], [ymPrev, L({ ja:'前月', en:'Last month', vi:'Tháng trước' })]].map(([m, lb]) => `<button type="button" class="${m === ym ? 'on' : ''}" data-open="numall${qs({ ym: m === ymNow ? '' : m })}">${lb}（${mlab(m)}）</button>`).join('')}</div>`;
+    const th = COLS.map(([k, t]) => `<th><button type="button" class="pb-allth${k === sKey ? ' on' : ''}" data-open="numall${qs({ s: k === 'sales' ? '' : k })}">${esc(L(t)).replace('｜', '<br>')}${k === sKey ? ' ▼' : ''}</button></th>`).join('');
+    const body = rows.map(r => `<tr class="pb-allrow" data-numgo="${esc(r.st)}"><td><b>${esc(storeShort(r.st))}</b>${r.days ? `<small> ${r.days}${L({ ja:'日', en:'d', vi:'ng' })}</small>` : ''}</td>${COLS.map(([k]) => `<td${k === sKey ? ' class="on"' : ''}>${cell[k](r)}</td>`).join('')}</tr>`).join('');
+    const tot = rows.reduce((a, r) => { a.sales += r.sales || 0; a.guests += r.guests || 0; return a; }, { sales: 0, guests: 0 });
+    const kpi = `<div class="pb-card"><div class="pb-kpi"><div><div class="l">${L({ ja:`全店の売上（${mlab(ym)}${isNow ? '・きのうまで' : ''}）`, en:'All stores sales', vi:'Doanh thu tất cả' })}</div><div class="v">${tot.sales ? yenShort(tot.sales) : '—'}</div><div class="d">${rows.filter(r => r.days).length}${L({ ja:'店に数字があります', en:' stores with data', vi:' CH có số liệu' })}</div></div><div><div class="l">${L({ ja:'客数 ・ 客単価', en:'Guests / per guest', vi:'Khách / đơn giá' })}</div><div class="v">${tot.guests ? n(tot.guests) : '—'}</div><div class="d">${tot.guests ? yv(Math.round(tot.sales / tot.guests)) : '—'}</div></div></div></div>`;
+    return `<main class="screen pb-num"><p class="pb-lead">${L({ ja:'見出しを押すと大きい順に並びます。店の行を押すと、その店のくわしい数字が開きます', en:'Tap a heading to sort. Tap a store for details.', vi:'Chạm tiêu đề để sắp xếp. Chạm cửa hàng để xem chi tiết.' })}</p>
+      ${seg}${kpi}
+      <div class="pb-card pb-tblwrap"><table class="pb-tbl pb-alltbl"><thead><tr><th>${L({ ja:'店', en:'Store', vi:'CH' })}</th>${th}</tr></thead><tbody>${body}</tbody></table></div>
+      <div class="pb-hqnote">${L({ ja:'売上は日ごとに純売上（税抜）、無い日だけ税込。「—」＝その数字がまだ無い店。原価率は、月初と月末の在庫がそろった月だけ出ます。人件費率・ロス率は日報の数字から。レジの過不足は、レジの取込がある店だけ', en:'Sales are net of tax where available. “—” means no data. Cost % needs both opening and closing stock.', vi:'Doanh thu chưa thuế nếu có. “—” = chưa có số liệu.' })}</div>
+      <div class="footer-note">${L({ ja:'世桜アプリ', en:'YOSAKURA app', vi:'Ứng dụng YOSAKURA' })}${buildNote()}</div></main>`;
+  }
   function numStores_() {
     const role = getRole(), sel = getStoreSel(), vis = visibleStores();
     let pick = ''; try { pick = localStorage.getItem('yosakura_num_store') || ''; } catch (e) {}
@@ -11700,6 +11759,7 @@
   }
 
   APP_VIEWS.numdetail = () => pbNumDetail_();
+  APP_VIEWS.numall = () => pbNumAll_();   // ★2026-12-23 本部だけ・全店を並べて見る
   APP_VIEWS.numview = () => pbNumView_(currentRoute().params.get('k') || 'sales');   // ★2026-11-11 店の数字の小窓（項目別・日別＋グラフ）   // ★2026-10-21 店の数字（くわしく）＝14:50 神田さんOKで本番へ
   /* ★2026-12-16 神田さん「オープン写真をアプリで撮って送ったタイミングで、同時に LINE にも送る簡単な仕組みで」（浅草橋店＝全員がオープンチャットを見ている）。
      「送る」1回で、①今までどおりアプリへ提出 ②そのまま共有の画面を開く（LINE とオープンチャットは人が選ぶ。自動では送れない）。
@@ -12374,6 +12434,7 @@
       const t = e.target.closest('[data-viewstore],[data-kyou],[data-htab],[data-dtab],[data-refetch],[data-syncrefresh],[data-mtgsel],[data-zktab],[data-odslot],[data-odtab],[data-mantab],[data-zkorder],[data-numack],[data-numall],[data-voicest],[data-svhist],[data-svopen],[data-svaxis],[data-svdel],[data-svdelgo],[data-svdelno],[data-svsharego],[data-svshareopen],[data-svrefresh],[data-tsub],[data-tdid],[data-tmissing],[data-treminder],[data-tdrill],[data-tjudge],[data-thq],[data-timp],[data-topensubmit],[data-apitest],[data-apireset],[data-fbsend],[data-ackdone],[data-kzfaq],[data-ktadd],[data-ackmemo],[data-ackmemosave],[data-ackmemocancel],[data-ackundo],[data-ackfull],[data-hodone],[data-kztab],[data-usetab],[data-nwlike],[data-nwread],[data-nwcmt],[data-nwcmtsend],[data-inboxrefresh],[data-inboxdone],[data-inboxkind],[data-inboxallstores],[data-histdays],[data-ttab],[data-mtxfreq],[data-sktab],[data-nwtab],[data-svtab],[data-skedit],[data-pltab],[data-gdtab],[data-devexit],[data-viewas],[data-numstore]');
       if (!t) return;
       // 開発者ビューの戻るバナー（2026-09-01）＝本部の表示へ戻す
+      { const ng = t.closest && t.closest('[data-numgo]'); if (ng) { try { localStorage.setItem('yosakura_num_store', ng.dataset.numgo); } catch (e2) {} go('/app/numdetail'); return; } }   // ★2026-12-23 全店の表の行＝その店のくわしい数字へ
       if (t.dataset.numstore) { try { localStorage.setItem('yosakura_num_store', t.dataset.numstore); } catch (e2) {} render(); return; }
       /* ★2026-12-05 神田さん「本部IDで店舗を選択したら、店長＋店舗名になってしまう。本部IDとして入れるように」＝見え方は本部のまま、その店の画面を開く（all＝全店へ戻る） */
       if (t.dataset.viewstore) _hqAsStoreOk = '';
@@ -13824,6 +13885,11 @@
     APPS.unshift({ id:'numview', group:'storeops', icon:'chart', live:true, tabHide:true, roles:['manager', 'owner', 'hq'],
       name:{ ja:'店の数字（項目別）', en:'Store numbers (by item)', vi:'Số liệu (theo mục)' },
       desc:{ ja:'売上・客数・仕入・原価率・チップ・口コミ・サーベイ・国別を日別で', en:'Daily list and chart per item', vi:'Theo ngày từng mục' } });
+  }
+  if (!appById('numall')) {   // ★2026-12-23 全店を並べて見る＝本部だけ。下のタブには出さない（店の数字から開く）
+    APPS.unshift({ id:'numall', group:'storeops', icon:'chart', live:true, tabHide:true, roles:['hq'],
+      name:{ ja:'全店を並べて見る', en:'All stores side by side', vi:'So sánh tất cả cửa hàng' },
+      desc:{ ja:'10店の売上・客数・客単価・原価率・人件費率・ロス率・レジの過不足を1枚の表で', en:'All stores in one table', vi:'Tất cả cửa hàng trong một bảng' } });
   }
   if (!appById('numdetail')) {   // ★2026-10-21 店の数字（くわしく）＝店長・オーナー・本部。下のタブには出さない（店の数字から開く）
     APPS.unshift({ id:'numdetail', group:'storeops', icon:'chart', live:true, tabHide:true, roles:['manager', 'owner', 'hq'],

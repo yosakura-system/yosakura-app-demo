@@ -1529,3 +1529,15 @@ html[data-theme="pb"] .pb-use--ph button { padding: 0; overflow: hidden; display
 .pb-nb { display: inline-block; }
 .pb-kcard__lab--video { background: rgba(140,47,57,.93); }
 .pb-kempty { margin: 0; padding: 12px 2px; font-size: 13px; line-height: 1.6; color: var(--gray); }
+
+/* 2026-12-23 全店を並べて見る（本部） */
+html[data-theme="pb"] .pb-allgo { width: 100%; margin: 0 0 12px; background: #fff; border: 1.5px solid var(--line); border-radius: 14px; }
+html[data-theme="pb"] .pb-alltbl td, html[data-theme="pb"] .pb-alltbl th { padding: 9px 6px; vertical-align: middle; }
+html[data-theme="pb"] .pb-alltbl td:first-child, html[data-theme="pb"] .pb-alltbl th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; }
+html[data-theme="pb"] .pb-alltbl td small { color: var(--gray); font-weight: 400; }
+html[data-theme="pb"] .pb-alltbl td.on { background: var(--kinari, #f6f2ea); font-weight: 700; }
+html[data-theme="pb"] .pb-allth { all: unset; cursor: pointer; font: inherit; color: inherit; white-space: nowrap; line-height: 1.35; text-align: right; display: inline-block; }
+html[data-theme="pb"] .pb-allth.on { color: #7a1f2b; font-weight: 700; }
+html[data-theme="pb"] .pb-allrow { cursor: pointer; }
+html[data-theme="pb"] .pb-allbar { display: block; height: 4px; background: #f1ebe6; border-radius: 2px; margin-top: 3px; }
+html[data-theme="pb"] .pb-allbar i { display: block; height: 100%; background: #7a1f2b; border-radius: 2px; }
