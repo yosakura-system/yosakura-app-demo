@@ -11089,7 +11089,7 @@
       if (m.detect === 'video')  return getReports().some(r => r.kind === 'video' && r.store === store && inScope(r.t));
       // ★対象日の月で判定する（以前は常に「今月」だったため、先月ぶんの確認ができなかった）
       if (m.detect === 'monthly') return getMonthly().some(r => r.store === store && r.ym === dk.slice(0, 7));
-      if (m.detect === 'tana')    return getMonthly().some(r => r.store === store && r.ym === ((opt && opt.today) ? tnYmOfDk_(dk) : dk.slice(0, 7)) && Array.isArray(r.closeDetail) && r.closeDetail.length > 0);   // ★2026-10-28 月末棚卸＝その月の棚卸（品目の内訳）が保存されていれば済み
+      if (m.detect === 'tana')    return getMonthly().some(r => r.store === store && r.ym === ((opt && opt.today && dk === dateKeyFor(store, Date.now())) ? tnYmOfDk_(dk) : dk.slice(0, 7)) && tnValidDetail_(r).length > 0);   /* today＝きょうの営業日を見ている呼び出しだけ（一覧・本部の当日の提出状況・内訳・催促）。dk がきょうでなければ効かない。月次の集計・過去の日は対象の月をそのまま。済み＝品目として読める行がある（Codex） */   // ★2026-10-28 月末棚卸＝その月の棚卸（品目の内訳）が保存されていれば済み
       if (m.detect === 'subrec' || m.detect === 'didit') return subRows(SUB_KINDS.open).some(r => r.store === store && String(r.item || '').split('|')[0] === m.id && inScope(r.t));
     } catch (e) {}
     return false;
@@ -11641,7 +11641,7 @@
       const items = masters.filter(m => appliesToStore(m, store)).map(m0 => {
         const eo = obligFor(m0, store); const m = eo === m0.oblig ? m0 : Object.assign({}, m0, { oblig: eo });   // ★2026-11-13 その店の区分で数える
         const manual = m.detect === 'none';
-        const submitted = manual ? null : (holiday ? true : detectSubmitted(store, m, dk));
+        const submitted = manual ? null : (holiday ? true : detectSubmitted(store, m, dk, undefined, { today: true }));   // 当日＝店の一覧と同じ見方（月末棚卸は1〜5日に先月分）
         // ★未提出に数えるのは必須だけ（2026-09-02 構築MTG＝任意は分母に入れない）。任意はチップの表示のみ
         if (!manual && !submitted && !holiday && m.oblig === 'required') totalMissing++;
         return { m, submitted, manual, holiday, status: getStatus(store, m.id, dk), dk };
@@ -11725,7 +11725,7 @@
     const dk = dateKeyFor(store, Date.now());
     const masters = getMasters(store).filter(m => appliesToStore(m, store) && m.oblig !== 'off');
     const rows = masters.map(m => {
-      const submitted = detectSubmitted(store, m, dk);
+      const submitted = detectSubmitted(store, m, dk, undefined, { today: true });   // 当日＝店の一覧と同じ見方
       const st = getStatus(store, m.id, dk);
       const jbtns = ['in','check','out'].map(v => `<button class="mini ${st.judge===v?'on':''}" data-tjudge="${esc(store)}|${m.id}|${v}">${L(JUDGE_LABEL[v])}</button>`).join(' ');
       return `<div class="rep" style="align-items:flex-start"><span class="kind ${submitted?'b':'a'}">${submitted?'✓':'✗'}</span><div class="body">
@@ -12886,7 +12886,7 @@
       if (t.dataset.treminder) {
         const store = t.dataset.treminder; const dk = dateKeyFor(store, Date.now());
         // ★催促するのは必須だけ（2026-09-02 構築MTG＝任意を催促に混ぜない）。任意は参考として分けて添える
-        const missAll = getMasters(store).filter(m => appliesToStore(m, store) && m.oblig !== 'off' && m.detect !== 'none' && !detectSubmitted(store, m, dk));
+        const missAll = getMasters(store).filter(m => appliesToStore(m, store) && m.oblig !== 'off' && m.detect !== 'none' && !detectSubmitted(store, m, dk, undefined, { today: true }));   /* 当日＝店の一覧と同じ見方（1〜5日に先月分の棚卸が済みなら催促しない） */
         const miss = missAll.filter(m => m.oblig === 'required').map(m => '・' + L(m.name));
         const missOpt = missAll.filter(m => m.oblig !== 'required').map(m => '・' + L(m.name));
         const text = `${storeShort(store)} ${L({ja:'様',en:'',vi:''})}\n${L({ja:'本日分の未提出があります。ご確認をお願いします。',en:'You have missing submissions today. Please check.',vi:'Hôm nay còn mục chưa nộp. Vui lòng kiểm tra.'})}\n${miss.join('\n')}${missOpt.length ? `\n${L({ja:'（任意・店舗運用の未提出）',en:'(Optional, store-run)',vi:'(Tùy chọn)'})}\n${missOpt.join('\n')}` : ''}`;
@@ -14441,7 +14441,10 @@
       const tnIds = [];
       for (let i = 0; i < fN; i++) tnIds.push('f' + i);
       for (let i = 0; i < dN; i++) tnIds.push('d' + i);
-      const tnNum = (id) => { const v = Number((byId(id) && byId(id).value || '').toString().replace(/[^0-9.]/g, '')); return isNaN(v) ? 0 : v; };
+      /* ★Codex：全角の数字・小数点は半角に直して読む（日報のロス金額 skLossAmt_ と同じ直し方）。数字として読めない入力（「.」だけ など）は 0＝入力なし */
+      const tnNumStr_ = (id) => String(byId(id) && byId(id).value || '').replace(/[０-９．]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[^0-9.]/g, '');
+      const tnNum = (id) => { const v = Number(tnNumStr_(id)); return isNaN(v) ? 0 : v; };
+      const tnHasNum_ = (id) => { const z = tnNumStr_(id); return /[0-9]/.test(z) && !isNaN(Number(z)); };   // 0／０ は「入れた」・空や「.」だけは「入れていない」
       const tnRow = (k) => {
         const nameRaw = (byId('tn_' + k + '_n') && byId('tn_' + k + '_n').value || '').trim();
         const un = (byId('tn_' + k + '_un') && byId('tn_' + k + '_un').value || '').trim();
@@ -14518,7 +14521,7 @@
         tnIds.forEach(k => {
           const r = tnRow(k);
           if (!r.name) return;
-          { const qEl = byId('tn_' + k + '_q'); if (qEl && String(qEl.value || '').trim() !== '') anyQ = true; }   // 0 と打った行も「入れた」に数える
+          if (tnHasNum_('tn_' + k + '_q')) anyQ = true;   // 0 と打った行も「入れた」に数える。数字として読めない入力は数えない
           /* 数量は小数2桁まで（2026-10-10 マニュアルVer0.8＝和牛は kg で入れる。1.3kg が 1.25 に丸まらないように。
              旧＝0.25刻みへ寄せる（8/18決定の概算カウント）は 10/31 の新ルールで廃止） */
           const q = Math.round(r.q * 100) / 100;
