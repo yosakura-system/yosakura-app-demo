@@ -9485,7 +9485,7 @@
       if (sTab === 'tana') return `
         ${NOTE({ ja:'◆ 月末の棚卸はここから入力できます（月次の売上・仕入の入力は店長・オーナー様・本部が行います）', en:'◆ Enter the month-end stocktake here (monthly numbers are entered by manager/owner/HQ)', vi:'◆ Nhập kiểm kê cuối tháng tại đây (số liệu tháng do quản lý/chủ/HQ nhập)' })}
         ${sSeg}
-        ${tanaCard(store, nowYm)}${tablewareCard_(store)}`;
+        ${tanaCard(store, tnBaseYm_())}${tablewareCard_(store)}`;
       const m0 = rows[0];
       const c0 = m0 ? plCalc(m0) : null;
       return `
@@ -9507,7 +9507,7 @@
     return `
       ${NOTE({ ja:'◆ 月次の売上・仕入・在庫を入力→原価率を自動計算。前月末在庫は今月の月初在庫へ自動で引き継ぎます', en:'◆ Enter monthly sales/purchases/stock → cost ratio auto-calculated', vi:'◆ Nhập doanh thu/nhập hàng/tồn kho → tự tính giá vốn' })}
       ${plTabSeg}
-      ${plTab === 'tana' ? tanaCard(store, nowYm) + tablewareCard_(store) : ''}
+      ${plTab === 'tana' ? tanaCard(store, tnBaseYm_()) + tablewareCard_(store) : ''}
       ${plTab !== 'input' ? '' : `<div class="card" id="plForm"
         <h3>${L({ ja:'月次数値の入力', en:'Monthly numbers', vi:'Số liệu tháng' })} — ${esc(storeShort(store))}</h3>
         <div class="sk-grid">
@@ -9550,6 +9550,34 @@
   const TN_FOOD_N = 12, TN_DRINK_N = 6;  // 食材12行＋飲料6行（空きスロット式・貼り付け取り込みで自動的に増える）
   /* 「まとめて貼り付け」の下書き（店舗×月ごと・保存で消す）＝ゼロから手打ちしないための入口 */
   const tnDraftKey = (store, ym) => `${store}||${ym}`;
+  /* ★2026-12-25 棚卸の対象月＝日本時間で数える。毎月1〜5日は先月・6日からは今月（月末に数えて、月初に入力する店があるため）。
+     以前は new Date().toISOString().slice(0,7)（UTC）＝日本時間の1日9時に翌月へ変わっていた。画面の初期表示と「きょうやること」の済み判定（detect:'tana'）は必ずここを通す */
+  const tnYmOfDk_ = (dk) => { const s = String(dk || ''); const ym = s.slice(0, 7); const day = Number(s.slice(8, 10)); return (day >= 1 && day <= 5) ? prevYm(ym) : ym; };
+  const tnBaseYm_ = (ts) => tnYmOfDk_(new Date((Number(ts) || Date.now()) + 9 * 3600e3).toISOString().slice(0, 10));
+  /* ★2026-12-25 前月の保存分が無い店＝その店のいちばん新しい月の保存分（対象月より前を優先）から品目を引き継ぐ。
+     本店は10月の棚卸が無く、11月が白紙から始まって食材30品目が飲料の欄に入った */
+  const tnLatestRec_ = (store, ym) => {
+    const c = getMonthly().filter(r => r.store === store && r.ym !== ym && /^\d{4}-\d{2}$/.test(String(r.ym || '')) && Array.isArray(r.closeDetail) && r.closeDetail.length);
+    const pick = (a) => a.sort((x, y) => String(y.ym).localeCompare(String(x.ym)))[0] || null;
+    return pick(c.filter(r => String(r.ym) < ym)) || pick(c);
+  };
+  /* ★2026-12-25 保存前の確認に出す中身（品目数・合計・先月との比べ）。注意＝飲料／食材が0品目・数量が1つも無い・合計が先月の半分以下か2倍以上（先月の保存分があるときだけ） */
+  const tnSaveCheck_ = (store, ym, detail) => {
+    const cnt = (t) => detail.filter(d => d.t === t).length, cntQ = (t) => detail.filter(d => d.t === t && Number(d.q) > 0).length;
+    const total = detail.reduce((a, d) => a + (Number(d.a) || 0), 0);
+    const pr = getMonthly().find(r => r.store === store && r.ym === prevYm(ym));
+    const prevTotal = (pr && Array.isArray(pr.closeDetail) && pr.closeDetail.length) ? (Number(pr.close) || 0) : null;
+    const o = { fN: cnt('f'), dN: cnt('d'), fQ: cntQ('f'), dQ: cntQ('d'), total, prevTotal, warns: [] };
+    if (!o.fN) o.warns.push(L({ ja:'食材が0品目です。食材を飲料の欄に入れていませんか。', en:'No food items. Are food items in the drinks section?', vi:'Thực phẩm 0 mặt hàng. Có nhập nhầm vào ô đồ uống không?' }));
+    else if (!o.fQ) o.warns.push(L({ ja:'食材の数量が1つも入っていません。', en:'No food quantities entered.', vi:'Chưa nhập số lượng thực phẩm.' }));
+    if (!o.dN) o.warns.push(L({ ja:'飲料が0品目です。飲料も数えましたか。', en:'No drink items. Did you count drinks?', vi:'Đồ uống 0 mặt hàng. Đã đếm đồ uống chưa?' }));
+    else if (!o.dQ) o.warns.push(L({ ja:'飲料の数量が1つも入っていません。', en:'No drink quantities entered.', vi:'Chưa nhập số lượng đồ uống.' }));
+    if (prevTotal != null && prevTotal > 0) {
+      if (total <= prevTotal / 2) o.warns.push(L({ ja:'合計が先月の半分以下です。数え忘れがないか見てください。', en:'Total is half of last month or less.', vi:'Tổng chỉ bằng một nửa tháng trước hoặc ít hơn.' }));
+      else if (total >= prevTotal * 2) o.warns.push(L({ ja:'合計が先月の2倍以上です。単価と数量を見てください。', en:'Total is double last month or more.', vi:'Tổng gấp đôi tháng trước hoặc hơn.' }));
+    }
+    return o;
+  };
   /* ★画面305（2026-09-29）＝長堀橋の棚卸の品目と単価を最初から入れておく（9/30 22:30〜 実地棚卸・神田さん「まだアプリに単価反映されてません」）。
      出どころ＝総括表Ver.2.6_牛カツ世桜_長堀橋店（202609）「棚卸表」タブの仕入価格（9/29 読取・税抜）を税込に直したもの。
      使うのは「その店・その月に下書きも保存分も無く、前月の品目も無い」ときだけ＝一度保存すれば以後は保存分が正。
@@ -9661,10 +9689,12 @@
     const rec = getMonthly().find(r => r.store === store && r.ym === ym);
     const prev = getMonthly().find(r => r.store === store && r.ym === prevYm(ym));
     const draft = getTnDrafts()[tnDraftKey(store, ym)];
-    /* 貼り付けの下書き ＞ 当月の保存分 ＞ 前月の品目（名前・単価だけ引き継ぎ・数量は空） */
+    const late = (prev && Array.isArray(prev.closeDetail) && prev.closeDetail.length) ? null : tnLatestRec_(store, ym);
+    /* 貼り付けの下書き ＞ 当月の保存分 ＞ 前月の品目（名前・単価だけ引き継ぎ・数量は空）＞ いちばん新しい月の品目 ＞ 既定 */
     const detail = (Array.isArray(draft) && draft.length) ? draft
       : (rec && Array.isArray(rec.closeDetail) && rec.closeDetail.length) ? rec.closeDetail
       : (prev && Array.isArray(prev.closeDetail) && prev.closeDetail.length) ? prev.closeDetail.map(d => ({ n: d.n, t: d.t, u: d.u, r: d.r, q: null }))
+      : late ? late.closeDetail.map(d => ({ n: d.n, un: d.un, t: d.t, u: d.u, r: d.r, q: null }))   // ★2026-12-25 前月が無い＝いちばん新しい月の品目（数量は空）
       : tnDefaultDetail(store);   // 画面305＝何も無い店・月だけ既定の品目（長堀橋）
     const n = type === 'f' ? TN_FOOD_N : TN_DRINK_N;
     /* ★画面306（2026-09-29 19:20 神田さん実機「まだアプリ上に出てきてません」）＝9/25に品目だけ登録して保存した店（長堀橋）には
@@ -9709,7 +9739,7 @@
       ${tw.g.map(g => `<div class="idlabel" style="margin-top:8px">${esc(g.t)}</div>${g.r.map(r => `<div style="display:flex;gap:8px;padding:6px 2px;border-bottom:1px solid var(--line,#e5dfd2);font-size:14px"><span style="flex:1">${esc(r[0])}</span><b style="white-space:nowrap">${esc(r[1])}</b><span style="flex:1;color:${/欠け|未確認/.test(r[2]) ? '#b3261e' : 'var(--gray,#6b6b6b)'};font-size:13px">${esc(r[2])}</span></div>`).join('')}`).join('')}</div>`;
   }
   function tanaCard(store, curYm) {
-    /* 対象月＝選び直した月を保持（renderで巻き戻さない）。既定は今月 */
+    /* 対象月＝選び直した月を保持（renderで巻き戻さない）。既定（curYm）＝tnBaseYm_()：日本時間で1〜5日は先月・6日からは今月（2026-12-25） */
     /* ★2026-12-23 長田さん「提出したあとに見ると、金額も入力した数も見られなかった」＝月が変わると今月（数量は空）が開くため。
        ①選び直した月は、その月の間だけ覚える（'2026-11@2026-12' の形。翌月まで残ると、前の月を上書きしてしまう）②今月を開いているとき、先月の保存分を1行で見せ、押すと先月の数が開く */
     const savedRaw = String(localStorage.getItem('yosakura_tn_ym') || ''); const sp = savedRaw.split('@');
@@ -9718,8 +9748,8 @@
     const tnPrevDet_ = tnPrevRec_ && Array.isArray(tnPrevRec_.closeDetail) ? tnPrevRec_.closeDetail : [];
     const tnMonLb_ = (m) => `${Number(String(m).slice(5, 7))}${L({ ja:'月', en:'', vi:'' })}`;
     const tnPrevBox_ = nowYm !== curYm
-      ? `<div class="hint" style="display:block;margin:6px 0;padding:10px 12px;border:1px solid var(--line,#e5dfd2);border-radius:10px;background:#fff8e6"><b>${L({ ja:`いま開いているのは ${tnMonLb_(nowYm)}分です`, en:`Showing ${nowYm}`, vi:`Đang xem ${nowYm}` })}</b>　<button type="button" class="mini" data-tnym="${esc(curYm)}">${L({ ja:`今月（${tnMonLb_(curYm)}）に戻る`, en:'Back to this month', vi:'Về tháng này' })}</button></div>`
-      : (tnPrevDet_.length ? `<div class="hint" style="display:block;margin:6px 0;padding:10px 12px;border:1px solid var(--line,#e5dfd2);border-radius:10px">${L({ ja:`先月（${tnMonLb_(tnPrevYm_)}）の棚卸しは保存済みです`, en:'Last month is saved', vi:'Tháng trước đã lưu' })}：<b>${tnPrevDet_.filter(d => Number(d.q) > 0).length}／${tnPrevDet_.length}${L({ ja:'品目に数量', en:' items with qty', vi:' mặt hàng có SL' })}・${yen(Number(tnPrevRec_.close) || 0)}</b>　<button type="button" class="mini" data-tnym="${esc(tnPrevYm_)}">${L({ ja:`${tnMonLb_(tnPrevYm_)}の数を見る`, en:'View', vi:'Xem' })}</button></div>` : '');
+      ? `<div class="hint" style="display:block;margin:6px 0;padding:10px 12px;border:1px solid var(--line,#e5dfd2);border-radius:10px;background:#fff8e6"><b>${L({ ja:`いま開いているのは ${tnMonLb_(nowYm)}分です`, en:`Showing ${nowYm}`, vi:`Đang xem ${nowYm}` })}</b>　<button type="button" class="mini" data-tnym="${esc(curYm)}">${L({ ja:`${tnMonLb_(curYm)}分に戻る`, en:`Back to ${curYm}`, vi:`Về ${curYm}` })}</button></div>`
+      : (tnPrevDet_.length ? `<div class="hint" style="display:block;margin:6px 0;padding:10px 12px;border:1px solid var(--line,#e5dfd2);border-radius:10px">${L({ ja:`${tnMonLb_(tnPrevYm_)}分の棚卸しは保存済みです`, en:`${tnPrevYm_} is saved`, vi:`${tnPrevYm_} đã lưu` })}：<b>${tnPrevDet_.filter(d => Number(d.q) > 0).length}／${tnPrevDet_.length}${L({ ja:'品目に数量', en:' items with qty', vi:' mặt hàng có SL' })}・${yen(Number(tnPrevRec_.close) || 0)}</b>　<button type="button" class="mini" data-tnym="${esc(tnPrevYm_)}">${L({ ja:`${tnMonLb_(tnPrevYm_)}の数を見る`, en:'View', vi:'Xem' })}</button></div>` : '');
     const rec = getMonthly().find(r => r.store === store && r.ym === nowYm) || {};
     const block = (type, label, rows) => `
       <div class="idlabel" style="margin-top:${type === 'f' ? '4' : '14'}px">${L(label)}</div>
@@ -9763,6 +9793,8 @@
     return `
       <div class="card" id="tnForm" data-cur="${esc(curYm)}">
         <h3>${L({ ja:'棚卸（月末・口に入れる物すべて）', en:'Stocktake (month-end: everything edible)', vi:'Kiểm kê (cuối tháng: mọi thứ ăn uống được)' })} — ${esc(storeShort(store))}</h3>
+        ${/* ★2026-12-25 どの月の棚卸かを大きく出す（月を取り違えて保存しない） */''}
+        <div id="tnMonthHead" style="font-size:24px;font-weight:800;line-height:1.3;margin:6px 0 8px;color:var(--sumi,#222)">${L({ ja:`${Number(nowYm.slice(5, 7))}月分の棚卸です`, en:`Stocktake for ${nowYm}`, vi:`Kiểm kê tháng ${nowYm}` })}<span style="font-size:13px;font-weight:400;color:#6a6458">　${esc(nowYm.slice(0, 4))}${L({ ja:'年', en:'', vi:'' })}</span></div>
         ${tnGuideRow}
         ${/* ★2026-10-31施行の新ルール（10/9 構築MTG決定・月末棚卸マニュアル Ver0.8）＝未開封だけ数える・開封済みは0。
              仕込み前の和牛（kg）・鰻（尾）だけは開封済みも数える。旧「0.25/0.5/0.75/1で概算」（8/18決定）は廃止。
@@ -9781,6 +9813,7 @@
           <div class="stat"><div class="n" id="tn_total">¥0</div><div class="k">${L({ ja:'月末在庫（合計）', en:'Closing stock', vi:'Tồn cuối kỳ' })}</div></div>
         </div>
         <button class="btn-primary" id="tnSave">${L({ ja:'棚卸を保存する', en:'Save stocktake', vi:'Lưu kiểm kê' })}</button>
+        <div id="tnConfirm" style="display:none;margin:10px 0;padding:14px;border:2px solid var(--sumi,#222);border-radius:12px;background:#fff"></div>
         <div class="hint">${L({ ja:'※ 単価は納品書の税込のまま入れてください。金額＝単価×数量を税抜に直したもの（消費税を切り捨ててから引く。自動計算のため誤差が出ることがあります）。税率のボタンで 8%／10% を切り替えられます（お酒＝10%・お茶など＝8%）。単価が分からないものは単価を空にして、数量の欄はそのまま・金額が出ません＝本部へご相談ください。品目と単価は翌月に引き継がれ、毎月は数量を入れるだけになります。保存すると「月次数値」タブの月末在庫と原価率、翌月の月初在庫へ自動で反映されます。', en:'Amount = unit price × qty. Items and prices carry over to next month, so you only enter quantities monthly. Saving updates closing stock, cost ratio and next month’s opening stock.', vi:'Thành tiền = đơn giá × SL. Mặt hàng và giá chuyển sang tháng sau.' })}</div>
         ${rec.close != null && rec.close !== '' && !(Array.isArray(rec.closeDetail) && rec.closeDetail.length) ? `<p class="hint" style="display:block">${L({ ja:'※ この月の月末在庫は手入力済みです（内訳なし）。ここで保存すると品目からの合計で上書きされます。', en:'Closing stock was entered manually this month; saving here overwrites it with the itemised total.', vi:'Tồn cuối kỳ đã nhập tay; lưu ở đây sẽ ghi đè.' })}</p>` : ''}
       </div>`;
@@ -11047,7 +11080,7 @@
       if (m.detect === 'video')  return getReports().some(r => r.kind === 'video' && r.store === store && inScope(r.t));
       // ★対象日の月で判定する（以前は常に「今月」だったため、先月ぶんの確認ができなかった）
       if (m.detect === 'monthly') return getMonthly().some(r => r.store === store && r.ym === dk.slice(0, 7));
-      if (m.detect === 'tana')    return getMonthly().some(r => r.store === store && r.ym === dk.slice(0, 7) && Array.isArray(r.closeDetail) && r.closeDetail.length > 0);   // ★2026-10-28 月末棚卸＝その月の棚卸（品目の内訳）が保存されていれば済み
+      if (m.detect === 'tana')    return getMonthly().some(r => r.store === store && r.ym === tnYmOfDk_(dk) && Array.isArray(r.closeDetail) && r.closeDetail.length > 0);   // ★2026-10-28 月末棚卸＝その月の棚卸（品目の内訳）が保存されていれば済み
       if (m.detect === 'subrec' || m.detect === 'didit') return subRows(SUB_KINDS.open).some(r => r.store === store && String(r.item || '').split('|')[0] === m.id && inScope(r.t));
     } catch (e) {}
     return false;
@@ -14441,7 +14474,7 @@
         render(true);
       });
       /* 対象月を変えたら、その月の保存分（無ければ前月の品目）を出し直す */
-      const tnCurYm_ = new Date().toISOString().slice(0, 7);   // 画面（APP_VIEWS.pl の nowYm）と同じ取り方にそろえる。押した時点の今月
+      const tnCurYm_ = tnBaseYm_();   // 画面（tanaCard に渡す月）と同じ取り方にそろえる＝日本時間・1〜5日は先月（2026-12-25）
       if (byId('tn_ym')) byId('tn_ym').onchange = () => { localStorage.setItem('yosakura_tn_ym', byId('tn_ym').value + '@' + tnCurYm_); render(); };
       document.querySelectorAll('[data-tnym]').forEach(b => { b.onclick = () => { const dirty = Array.from(document.querySelectorAll('#tnForm input[id^="tn_"]')).some(i => i.id !== 'tn_ym' && i.type !== 'hidden' && i.value !== (i.getAttribute('value') || ''));   /* 入力の途中で月を切り替えると消える＝先に確かめる（Codex） */ if (dirty && !confirm(L({ ja:'入力の途中の数が消えます。月を切り替えますか？（先に「棚卸を保存する」を押すと残ります）', en:'Unsaved entries will be lost. Switch month?', vi:'Số đang nhập sẽ mất. Đổi tháng?' }))) return; localStorage.setItem('yosakura_tn_ym', b.dataset.tnym + '@' + tnCurYm_); render(); }; });   // ★2026-12-23 先月の数を見る／今月に戻る
       /* 品目のまとめて貼り付け＝最初の1回の手打ちを無くす（2026-09-01 神田さんの方針「いかに手間なく使ってもらえるか」）。
@@ -14468,7 +14501,7 @@
         toast(`${items.length}${L({ ja:'品目を取り込みました。数量を入れて保存してください。', en:' items imported. Enter quantities and save.', vi:' mặt hàng đã nhập.' })}`);
         render();
       };
-      if (byId('tnSave')) byId('tnSave').onclick = () => {
+      const tnGather_ = () => {
         const store = visibleStores()[0];
         const ym = (byId('tn_ym') && byId('tn_ym').value) || '';
         if (!/^\d{4}-\d{2}$/.test(ym)) { toast(L({ ja:'対象月を選んでください', en:'Pick a month', vi:'Chọn tháng' })); return; }
@@ -14482,6 +14515,29 @@
           detail.push({ n: r.name, un: r.un, t: k[0], u: r.u, q, r: r.r, a: taxNet(Math.round(r.u * q), r.r) });   // 画面304＝u は税込単価・a は税抜金額
         });
         if (!detail.length) { toast(L({ ja:'品目を1つ以上入力してください', en:'Enter at least one item', vi:'Nhập ít nhất 1 mặt hàng' })); return; }
+        return { store, ym, detail };
+      };
+      /* ★2026-12-25 保存前の確認を1回（画面の中の枠・confirm() は使わない）。「保存する」で初めて保存・送信する。入力を触ったら枠は閉じる */
+      const tnConfirmHide_ = () => { const b = byId('tnConfirm'); if (b && b.style.display !== 'none') { b.style.display = 'none'; b.innerHTML = ''; } const sv = byId('tnSave'); if (sv) sv.style.display = ''; };
+      tnIds.forEach(k => ['n', 'un', 'u', 'q'].forEach(s => { const el = byId('tn_' + k + '_' + s); if (el) { const prevIn = el.oninput; el.oninput = () => { if (prevIn) prevIn(); tnConfirmHide_(); }; } }));
+      tnIds.forEach(k => { const b = byId('tn_' + k + '_r'); if (b) { const prevCl = b.onclick; b.onclick = () => { if (prevCl) prevCl(); tnConfirmHide_(); }; } });
+      if (byId('tnSave')) byId('tnSave').onclick = () => {
+        const g = tnGather_(); if (!g) return;
+        const c = tnSaveCheck_(g.store, g.ym, g.detail);
+        const box = byId('tnConfirm'); if (!box) { tnDoSave_(g); return; }
+        const mon = Number(g.ym.slice(5, 7));
+        box.innerHTML = `<div style="font-size:18px;font-weight:800;line-height:1.4">${esc(storeShort(g.store))}・${L({ ja:`${mon}月分`, en:g.ym, vi:g.ym })}</div>
+          <div style="font-size:15px;margin-top:6px">${L({ ja:'食材', en:'Food', vi:'Thực phẩm' })} <b>${c.fN}</b>${L({ ja:'品目', en:' items', vi:' mặt hàng' })}・${L({ ja:'飲料', en:'Drinks', vi:'Đồ uống' })} <b>${c.dN}</b>${L({ ja:'品目', en:' items', vi:' mặt hàng' })}</div>
+          <div style="font-size:15px;margin-top:2px">${L({ ja:'合計', en:'Total', vi:'Tổng' })} <b>${yen(c.total)}</b>${c.prevTotal != null ? `（${L({ ja:'先月は', en:'last month', vi:'tháng trước' })} ${yen(c.prevTotal)}）` : ''}</div>
+          ${c.warns.map(w => `<div class="tn-warn" style="color:#b3261e;font-weight:700;font-size:15px;margin-top:6px">⚠ ${esc(w)}</div>`).join('')}
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn-primary" id="tnConfirmOk" style="flex:1 1 140px">${L({ ja:'保存する', en:'Save', vi:'Lưu' })}</button><button type="button" class="mini" id="tnConfirmBack" style="flex:1 1 140px;padding:12px 8px;font-size:15px">${L({ ja:'戻って直す', en:'Go back', vi:'Quay lại sửa' })}</button></div>`;
+        box.style.display = 'block'; byId('tnSave').style.display = 'none';
+        if (byId('tnConfirmOk')) byId('tnConfirmOk').onclick = () => { const g2 = tnGather_(); if (g2) tnDoSave_(g2); };   // 押した時点の画面の内容を保存する
+        if (byId('tnConfirmBack')) byId('tnConfirmBack').onclick = tnConfirmHide_;
+        try { if (box.scrollIntoView) box.scrollIntoView({ block: 'center' }); } catch (e) {}
+      };
+      const tnDoSave_ = (g) => {
+        const store = g.store, ym = g.ym, detail = g.detail;
         const total = detail.reduce((s, d) => s + d.a, 0);
         const ex = getMonthly().find(r => r.store === store && r.ym === ym) || {};
         const rec = plFill(store, ym, Object.assign({}, ex, { store, ym, close: total, closeDetail: detail, by: submitterLabel(), t: Date.now() }));
