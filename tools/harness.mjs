@@ -14,8 +14,9 @@ function skTipFill_(d) { const t = d.getElementById('sk_tipt'); if (t && !String
 
 /* ★2026-12-25 棚卸の保存＝確認の枠（tnConfirm）で「保存する」を押して初めて保存される。既存の保存テストは、保存ボタン→確認の「保存する」まで押す */
 function tnSaveGo() { doc.getElementById('tnSave').onclick(); const b = doc.getElementById('tnConfirmOk'); if (typeof b.onclick === 'function') { const f = b.onclick; b.onclick = null; f(); } }
-/* 棚卸の対象月の決まり（アプリの tnBaseYm_ と同じ）＝日本時間で1〜5日は先月・6日からは今月 */
-function tnBaseYmT(ts) { const d = new Date((ts || Date.now()) + 9 * 3600e3); const y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate(); const b = new Date(Date.UTC(y, m - (day <= 5 ? 1 : 0), 1)); return b.toISOString().slice(0, 7); }
+/* 棚卸の対象月の決まり（アプリの tnBaseYm_ と同じ・国内店）＝営業日で1〜5日は先月・6日からは今月。tnCalYmT＝選び直した月の覚えの期限（日本時間の暦の月） */
+function tnCalYmT() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 7); }
+function tnBaseYmT(ts) { const d = new Date((ts || Date.now()) + 9 * 3600e3 - 5 * 3600e3);   /* 営業日＝朝5時切替（国内店） */ const y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate(); const b = new Date(Date.UTC(y, m - (day <= 5 ? 1 : 0), 1)); return b.toISOString().slice(0, 7); }
 function ymShiftT(ym, k) { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); }
 const APP = process.env.APP_JS || 'C:/Users/Watar/OneDrive/ドキュメント/Claude Code/世桜/09_世桜アプリ_デモ/app.js';   // 作業用の写しで回すときは APP_JS にその app.js を渡す
 const code = fs.readFileSync(APP, 'utf8');
@@ -9961,10 +9962,10 @@ console.log('== 2026-12-23 棚卸し＝先月の保存分を1行で見せる・�
   let h = registry.app.innerHTML;
   ok(/の棚卸しは保存済みです/.test(h) && /1／2品目に数量/.test(h) && /¥5,000/.test(h) && h.includes(`data-tnym="${PRV}"`), '今月を開いているとき＝先月の保存分（品目数・金額）と「先月の数を見る」が出る');
   ok(ymOf() === CUR && q0() === '', '既定は今月・数量は空のまま（今までどおり）');
-  seed(PRV + '@' + CUR); location.hash = '#/app/home'; location.hash = '#/app/pl';
+  seed(PRV + '@' + tnCalYmT()); location.hash = '#/app/home'; location.hash = '#/app/pl';   // ★覚えの印＝暦の月（Codex）
   h = registry.app.innerHTML;
   ok(ymOf() === PRV && q0() === '2' && /いま開いているのは/.test(h) && h.includes(`data-tnym="${CUR}"`), '先月を選ぶと先月の数が出て、「今月に戻る」が出る');
-  seed(OLD + '@' + PRV); location.hash = '#/app/home'; location.hash = '#/app/pl';
+  seed(OLD + '@' + ymShiftT(tnCalYmT(), -1)); location.hash = '#/app/home'; location.hash = '#/app/pl';
   ok(ymOf() === CUR, '前の月のうちに選んだ月は、月が変わったら持ち越さない（今月が開く）');
   seed(PRV); location.hash = '#/app/home'; location.hash = '#/app/pl';
   ok(ymOf() === CUR, '古い形（月だけ）の控えは使わない（今月が開く）');
@@ -9995,7 +9996,8 @@ console.log('== 2026-12-25 棚卸しの入力ミスを防ぐ＝品目の引き�
     const ymAt = (iso) => { let r = ''; at(iso, () => { seed([]); const hh = open(); r = val(hh, 'tn_ym') + '|' + ((hh.match(/id="tnMonthHead"[^>]*>(\d+)月分の棚卸です/) || [])[1] || ''); }); return r; };
     ok(ymAt('2027-01-01T00:30:00+09:00') === '2026-12|12', '日本時間 1/1 0:30 ＝12月分（先月）');
     ok(ymAt('2027-01-05T23:00:00+09:00') === '2026-12|12', '日本時間 1/5 23:00 ＝12月分（先月）');
-    ok(ymAt('2027-01-06T00:30:00+09:00') === '2027-01|1', '日本時間 1/6 0:30 ＝1月分（今月）');
+    ok(ymAt('2027-01-06T00:30:00+09:00') === '2026-12|12', '日本時間 1/6 0:30 ＝12月分（営業日はまだ 1/5＝朝5時切替。済み判定と同じ境界）');
+    ok(ymAt('2027-01-06T04:59:00+09:00') === '2026-12|12' && ymAt('2027-01-06T05:00:00+09:00') === '2027-01|1', '1/6 の朝5時から1月分（今月）');
     ok(ymAt('2026-12-31T23:00:00+09:00') === '2026-12|12', '日本時間 12/31 23:00 ＝12月分（今月）');
     ok(ymAt('2026-12-01T08:00:00+09:00') === '2026-11|11' && ymAt('2026-12-06T08:00:00+09:00') === '2026-12|12', '朝9時前でも日本時間で数える（UTC の月で決めない）');
     const dec = [{ store: S, ym: '2026-12', close: 1000, closeDetail: [{ n: '米', t: 'f', u: 100, r: 8, q: 10, a: 926 }], t: 5 }];
@@ -10003,7 +10005,30 @@ console.log('== 2026-12-25 棚卸しの入力ミスを防ぐ＝品目の引き�
     ok(doneAt('2026-12-31T15:00:00+09:00', dec) === true && doneAt('2026-12-31T15:00:00+09:00', []) === false, 'きょうやること＝12/31 は12月分の棚卸で済み・未保存なら未提出');
     ok(doneAt('2027-01-03T15:00:00+09:00', dec) === true && doneAt('2027-01-03T15:00:00+09:00', []) === false, 'きょうやること＝1/3 も12月分を見る（12月分が済みなら済み）');
     ok(doneAt('2027-01-06T15:00:00+09:00', dec) === false, 'きょうやること＝1/6 からは1月分を見る（12月分だけでは済みにしない）');
+    // Codex①＝月次の提出状況（本部）の「先月」は対象の月をそのまま見る。Codex②＝6日の未明も画面と当日の判定が同じ月
+    const nov = [{ store: S, ym: '2026-11', close: 1000, closeDetail: [{ n: '米', t: 'f', u: 100, r: 8, q: 10, a: 926 }], t: 5 }];
+    const oct = [{ store: S, ym: '2026-10', close: 1000, closeDetail: [{ n: '米', t: 'f', u: 100, r: 8, q: 10, a: 926 }], t: 5 }];
+    const periodAt = (iso, mon) => { let r = ''; at(iso, () => { run(() => { setLS('hq', 'all', 'ja'); localStorage.setItem('yosakura_teishutsu_tab', 'matrix'); localStorage.setItem('yosakura_matrix_freq', 'monthly'); localStorage.setItem('yosakura_demo_monthly', JSON.stringify(mon)); }); location.hash = '#/app/teishutsu'; const hh = registry.app.innerHTML; const i = hh.indexOf('data-go="/app/history?s=' + encodeURIComponent(S) + '"'); const seg = i < 0 ? '' : hh.slice(i, hh.indexOf('</button>', i)); r = (/月末棚卸[^<]*✓/.test(seg) ? '今○' : /月末棚卸[^<]*✗/.test(seg) ? '今×' : '今?') + '|先月' + ((seg.match(/（先月 (\d+)\//) || [])[1] || '?'); }); return r; };
+    const noDet = (ym) => [{ store: S, ym, close: 1000, t: 5 }];   // 内訳なしの月次の記録＝「総括表の締め」だけ済み。棚卸の分の差（+1）を見る
+    const pv = (iso, mon) => Number(periodAt(iso, mon).split('先月')[1]);
+    ok(pv('2026-12-25T15:00:00+09:00', nov) === pv('2026-12-25T15:00:00+09:00', noDet('2026-11')) + 1 && pv('2026-12-25T15:00:00+09:00', oct) === pv('2026-12-25T15:00:00+09:00', []), '本部の月次の提出状況＝12/25 の「先月」は11月分を見る（10月分では数えない）');
+    ok(pv('2027-01-10T15:00:00+09:00', dec) === pv('2027-01-10T15:00:00+09:00', noDet('2026-12')) + 1 && pv('2027-01-10T15:00:00+09:00', nov) === pv('2027-01-10T15:00:00+09:00', []), '1/10 の「先月」は前年12月分を見る（11月分では数えない）');
+    ok(periodAt('2026-12-25T15:00:00+09:00', dec).indexOf('今○') === 0 && periodAt('2026-12-25T15:00:00+09:00', nov).indexOf('今×') === 0 && periodAt('2027-01-03T15:00:00+09:00', dec).indexOf('今×') === 0, '月次の提出状況の「今月」は暦の月をそのまま（1/3 に12月分で今月を済みにしない）');
+    ok(doneAt('2027-01-06T03:00:00+09:00', dec) === true && ymAt('2027-01-06T03:00:00+09:00') === '2026-12|12' && doneAt('2027-01-06T08:00:00+09:00', dec) === false && ymAt('2027-01-06T08:00:00+09:00') === '2027-01|1', '1/6 の3時＝画面も判定も12月分／8時＝どちらも1月分（ずれない）');
+    { const V = '牛カツ世桜 ファンケビン店'; let r = ''; at('2027-01-06T06:30:00+09:00', () => { run(() => { setLS('manager', V, 'ja'); localStorage.setItem('yosakura_pl_tab', 'tana'); }); location.hash = '#/app/home'; location.hash = '#/app/pl'; r = val(registry.app.innerHTML, 'tn_ym'); }); ok(r === '2026-12', 'ベトナムの店＝日本時間 1/6 6:30（現地 4:30）はまだ12月分（現地の営業日で数える）'); }
+    // Codex④＝選び直した月の覚えは暦の月で切れる（1/3 に、12月のうちに選んだ11月を開き直さない）
+    { let r = ''; at('2027-01-03T15:00:00+09:00', () => { run(() => { setLS('manager', S, 'ja'); localStorage.setItem('yosakura_pl_tab', 'tana'); localStorage.setItem('yosakura_tn_ym', '2026-11@2026-12'); }); location.hash = '#/app/home'; location.hash = '#/app/pl'; r = val(registry.app.innerHTML, 'tn_ym'); }); ok(r === '2026-12', '12月のうちに選んだ11月は、1/3 には持ち越さない（既定の12月分が開く）'); }
   }
+  // Codex③＝壊れた明細（null・{}）が混じっても画面が開く
+  seed([{ store: S, ym: OLD, close: 1, closeDetail: [null, {}, { n: '米（袋）', t: 'f', u: 3000, r: 8, q: 2, a: 5556 }], t: 1 }]); h = open();
+  ok(/id="tnForm"/.test(h) && val(h, 'tn_f0_n') === '米', '古い月の明細に null や {} が混じっても開ける・読める行だけ引き継ぐ');
+  seed([{ store: S, ym: OLD, close: 1, closeDetail: [null], t: 1 }, { store: S, ym: PRV, close: 9, closeDetail: [{}], t: 2 }]); h = open();
+  ok(/id="tnForm"/.test(h) && !/の棚卸しは保存済みです/.test(h), '読める行が1つも無い保存分は、引き継ぎにも「保存済み」の表示にも使わない');
+  seed([{ store: S, ym: CUR, close: 5556, closeDetail: [null, { n: '米（袋）', t: 'f', u: 3000, r: 8, q: 2, a: 5556 }], t: 1 }]); h = open();
+  ok(val(h, 'tn_f0_n') === '米' && val(h, 'tn_f0_q') === '2' && JSON.parse(localStorage.getItem('yosakura_demo_monthly'))[0].closeDetail.length === 2, '当月の保存分に null が混じっても開ける（保存分は書き換えない）');
+  // Codex⑥＝前月からの引き継ぎでも単位（un）を落とさない
+  seed([{ store: S, ym: PRV, close: 9, closeDetail: [{ n: 'サーロイン（国産）', un: 'kg', t: 'f', u: 9000, r: 8, q: 1, a: 8334 }], t: 2 }]); h = open();
+  ok(val(h, 'tn_f0_n') === 'サーロイン' && val(h, 'tn_f0_un') === 'kg', '前月からの引き継ぎ＝保存してある単位（un）を使う');
   // ③ 保存前の確認
   const monOf = () => JSON.parse(localStorage.getItem('yosakura_demo_monthly') || '[]').find(r => r.store === S && r.ym === CUR);
   const set = (id, v) => { doc.getElementById(id).value = v; };
@@ -10030,6 +10055,17 @@ console.log('== 2026-12-25 棚卸しの入力ミスを防ぐ＝品目の引き�
   set('tn_ym', CUR); set('tn_f0_n', '米'); set('tn_f0_u', '3000'); set('tn_f0_q', '1'); set('tn_d0_n', '日本酒'); set('tn_d0_u', '2000'); set('tn_d0_q', '');
   doc.getElementById('tnSave').onclick(); box = doc.getElementById('tnConfirm').innerHTML;
   ok(!/先月は/.test(box) && !/半分以下|2倍以上/.test(box) && /飲料の数量が1つも入っていません/.test(box), '先月の保存分が無い＝先月との比べは出さない／飲料の数量が全部空なら知らせる');
+  // Codex⑤＝数量が1つも入っていないときは保存させない（0 と打てば保存できる）／⑦二重押し／⑧年月の形
+  seed([{ store: S, ym: CUR, close: 5000, closeDetail: [{ n: '米（袋）', t: 'f', u: 3000, r: 8, q: 2, a: 5556 }], t: 1 }]); open();
+  set('tn_ym', CUR); set('tn_f0_n', '米'); set('tn_f0_un', '袋'); set('tn_f0_u', '3000'); set('tn_f0_q', '');
+  doc.getElementById('tnSave').onclick(); box = doc.getElementById('tnConfirm').innerHTML;
+  ok(/数量が1つも入っていません。数えた数を入れてください/.test(box) && !/id="tnConfirmOk"/.test(box) && /id="tnConfirmBack"/.test(box) && typeof doc.getElementById('tnConfirmOk').onclick !== 'function' && monOf().close === 5000, '数量が全部空＝赤字で知らせ、「保存する」は出さない（既存の金額を0円で上書きしない）');
+  set('tn_f0_q', '0'); doc.getElementById('tnSave').onclick(); box = doc.getElementById('tnConfirm').innerHTML;
+  ok(/id="tnConfirmOk"/.test(box) && !/数えた数を入れてください/.test(box), '0 と打った行があれば保存できる');
+  { const okBtn = doc.getElementById('tnConfirmOk'); const f = okBtn.onclick; f(); const t1 = monOf().t; ok(okBtn.disabled === true && monOf().close === 0, '「保存する」を押すとすぐ押せなくなる・0 の棚卸として保存される'); f(); ok(monOf().t === t1, '同じ「保存する」をもう一度押しても2回目は保存しない'); }
+  seed([]); open(); set('tn_ym', '2026-13'); set('tn_f0_n', '米'); set('tn_f0_u', '3000'); set('tn_f0_q', '1');
+  doc.getElementById('tnSave').onclick();
+  ok(!JSON.parse(localStorage.getItem('yosakura_demo_monthly') || '[]').length && doc.getElementById('tnConfirm').style.display !== 'block', '対象月が 2026-13 のような形なら確認へ進まない');
   const src = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   ok(!/tnSave[\s\S]{0,4000}?confirm\(L\(\{ ja:'[^']*保存/.test(src.slice(src.indexOf("const tnGather_"), src.indexOf("const tnDoSave_"))), '保存前の確認にブラウザの confirm() を使っていない');
   run(() => { localStorage.removeItem('yosakura_demo_monthly'); localStorage.removeItem('yosakura_tn_ym'); localStorage.removeItem('yosakura_pl_tab'); });
